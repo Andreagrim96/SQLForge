@@ -133,6 +133,8 @@ struct EquivalenzeTests {
         .init("E03.1", "SELECT id, titolo FROM libri ORDER BY 2, 1;", "ordine per posizione"),
         .init("E03.1", "SELECT l.id, l.titolo AS nome FROM libri AS l ORDER BY nome ASC, l.id ASC;", "ordine per alias"),
         .init("E03.1", "SELECT id, titolo FROM libri ORDER BY titolo COLLATE NOCASE, id;", "ordine alfabetico senza maiuscole"),
+        .init("E03.2", "WITH c(id, scorte, posto) AS (SELECT id, scorte, ROW_NUMBER() OVER (ORDER BY scorte, id) FROM prodotti) SELECT id, scorte FROM c WHERE posto <= 4 ORDER BY posto;", "posto in classifica, colonne della CTE con un nome"),
+        .init("E03.2", "SELECT id, scorte FROM (SELECT id, scorte, ROW_NUMBER() OVER w AS posto FROM prodotti WINDOW w AS (ORDER BY scorte, id)) WHERE posto <= 4 ORDER BY posto;", "posto in classifica, finestra con nome"),
         .init("E03.2", "SELECT p.id, p.scorte FROM prodotti p ORDER BY 2, 1 LIMIT 4 OFFSET 0;", "posizioni e OFFSET"),
         .init("E03.2", """
             SELECT id, scorte
@@ -179,6 +181,7 @@ struct EquivalenzeTests {
     // MARK: Modulo 2
 
     static let modulo2: [RispostaStudente] = [
+        .init("E05.1", "SELECT nome, prezzo FROM prodotti WHERE categoria = 'Carta' AND prezzo > 300 ORDER BY rowid;", "ordine di rowid"),
         .init("E05.1", "SELECT nome, prezzo FROM prodotti WHERE prezzo / 100.0 > 3 AND categoria IN ('Carta');", "confronto in euro"),
         .init("E05.1", "SELECT nome, prezzo FROM (SELECT * FROM prodotti WHERE categoria = 'Carta') WHERE prezzo >= 301;", "due passaggi"),
         .init("E05.2", "SELECT titolo FROM libri WHERE genere <> 'Romanzo';", "<> al posto di NOT"),
@@ -576,6 +579,8 @@ struct EquivalenzeTests {
             GROUP BY c.id, c.nome HAVING SUM(CASE WHEN o.stato = 'pagato' THEN 1 ELSE 0 END) = 0;
             """, "gruppi senza pagati"),
 
+        .init("E23.1", "SELECT citta FROM lettori WHERE id IN (1, 2, 3) UNION SELECT citta FROM lettori WHERE id > 3;", "id fino a 3 elencati"),
+        .init("E23.1", "SELECT citta FROM lettori WHERE id = 1 OR id = 2 OR id = 3 UNION SELECT citta FROM lettori WHERE id >= 4;", "id fino a 3 con OR"),
         .init("E23.1", "SELECT citta FROM lettori WHERE id > 3 UNION SELECT citta FROM lettori WHERE id < 4 ORDER BY citta;", "elenchi invertiti e confronti stretti"),
         .init("E23.1", "SELECT l.citta AS luogo FROM lettori l WHERE l.id BETWEEN 1 AND 3 UNION SELECT l.citta FROM lettori l WHERE NOT l.id < 4;", "BETWEEN e negazione"),
         .init("E23.2", "SELECT cliente_id FROM ordini WHERE stato = 'aperto' UNION ALL SELECT cliente_id FROM ordini WHERE stato = 'pagato';", "elenchi invertiti"),

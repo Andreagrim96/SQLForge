@@ -21,8 +21,10 @@ extension ErroreDiScrittura {
             if qui.tipo == .punto, let dopo, dopo.eNome, let precedente = caso.elemento(punto - 2), precedente.e("SET") || precedente.tipo == .virgola {
                 return "Dopo SET scrivi soltanto il nome della colonna: \(dopo.testo)."
             }
-            // «SET email IS NULL», «SET email = IS NULL»
+            // «SET email IS NULL», «SET email = IS NULL», «SET email IS 'ada@example.org'»
             if qui.e("IS") || qui.e("NULL"), let colonna = caso.elemento(prima.testo == "=" ? punto - 2 : punto - 1), colonna.eNome {
+                let valore = qui.e("IS") ? punto + 1 : punto
+                if let nuovo = caso.elemento(valore), nuovo.tipo == .testo || nuovo.tipo == .numero { return "In SET il nuovo valore va dopo =: \(colonna.testo) = \(nuovo.testo)." }
                 return "Per togliere un dato scrivi \(colonna.testo) = NULL."
             }
         }
@@ -56,6 +58,12 @@ extension ErroreDiScrittura {
             return "Dopo AS la query si scrive senza parentesi."
         }
         guard creaTabella else { return nil }
+        if AltriDatabase.numerazione.contains(qui.maiuscolo) {
+            let inizio = comando[..<punto].lastIndex { $0.tipo == .virgola && $0.profondita == 1 || $0.tipo == .apre && $0.profondita == 0 }
+            let colonna = inizio.flatMap { caso.elemento($0 + 1) }.flatMap { $0.eNome ? $0.testo : nil } ?? "id"
+            return "In SQLite si numera da sola una colonna INTEGER PRIMARY KEY: scrivi \(colonna) INTEGER PRIMARY KEY, senza \(qui.testo)."
+        }
+        if let testo = regolaDellaTabella(qui, prima) { return testo }
         if qui.e("NOTNULL") { return "NOT NULL si scrive in due parole." }
         if qui.e("AUTOINCREMENT") { return "AUTOINCREMENT va soltanto dopo INTEGER PRIMARY KEY." }
         if qui.e("FOREIGN"), prima.tipo != .virgola, prima.tipo != .apre {
@@ -68,6 +76,28 @@ extension ErroreDiScrittura {
             return "Prima di \(qui.testo) manca REFERENCES."
         }
         return nil
+    }
+
+    /// «PRIMARY KEY corso_id, persona_id», «UNIQUE nome», «PRIMARY KEY (id), nome TEXT»
+    private func regolaDellaTabella(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
+        guard qui.eNome, let aperta = caso.aperte(prima: punto).first, caso.aperte(prima: punto).count == 1 else { return nil }
+        // La voce dell'elenco che precede, o quella in corso se manca la virgola.
+        let fine = prima.tipo == .virgola ? punto - 1 : punto
+        let inizio = (comando[..<fine].lastIndex { $0.tipo == .virgola && $0.profondita == comando[aperta].profondita + 1 } ?? aperta) + 1
+        guard inizio < fine, ["PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "CONSTRAINT"].contains(comando[inizio].maiuscolo) else { return nil }
+        let nome = comando[inizio].maiuscolo + (["PRIMARY", "FOREIGN"].contains(comando[inizio].maiuscolo) ? " KEY" : "")
+        if comando[(inizio + 1)..<fine].contains(where: { $0.tipo == .apre }) {
+            return prima.tipo == .chiude && comando[inizio].e("FOREIGN") ? nil
+                : "Le regole che riguardano la tabella vanno in fondo, dopo tutte le colonne: scrivi \(qui.testo) prima di \(nome)."
+        }
+        guard comando[inizio].e("PRIMARY") || comando[inizio].e("UNIQUE") else { return nil }
+        // Fino alla parentesi che chiude la tabella, soltanto nomi separati da virgole.
+        var colonne = [qui.testo], i = punto + 1
+        while caso.elemento(i)?.tipo == .virgola, let altra = caso.elemento(i + 1), altra.eNome, [.virgola, .chiude].contains(caso.elemento(i + 2)?.tipo) {
+            colonne.append(altra.testo)
+            i += 2
+        }
+        return "Dopo \(nome) le colonne vanno fra parentesi: \(nome) (\(colonne.joined(separator: ", ")))."
     }
 
     /// «CREATE TABLE sedi ()», «VALUES ()»

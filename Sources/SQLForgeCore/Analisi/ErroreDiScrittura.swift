@@ -170,14 +170,24 @@ struct ErroreDiScrittura {
     }
 
     private func mancaNelCase(prima i: Int) -> String? {
-        switch caso.parteDiCase(i) {
+        let livello = caso.livello(i), qui = caso.elemento(i), parte = caso.parteDiCase(i)
+        let chiuso = comando[min(i, comando.count)...].prefix { $0.profondita >= livello }.contains { $0.e("END") && $0.profondita == livello }
+        switch parte {
         case "CASE": return "Dopo CASE manca WHEN con una condizione."
-        case "WHEN": return "Dopo la condizione di WHEN manca THEN con il risultato."
-        case "ELSE" where caso.elemento(i)?.e("WHEN") == true: return "ELSE va dopo l’ultimo WHEN."
-        case "THEN", "ELSE": return "Manca END alla fine di CASE."
+        case "WHEN": return "Dopo \(caso.inValoreDiCase(i) ? "il valore" : "la condizione") di WHEN manca THEN con il risultato."
+        case "ELSE" where qui?.e("WHEN") == true: return "ELSE va dopo l’ultimo WHEN."
+        case "ELSE" where qui?.e("THEN") == true: return Self.whenAlPostoDiElse
+        case "THEN", "ELSE":
+            guard chiuso else { return "Manca END alla fine di CASE." }
+            // «ELSE 'economico' AS fascia END»
+            if qui?.e("AS") == true { return "AS va dopo END, che chiude CASE." }
+            return parte == "ELSE" ? "Dopo ELSE va un valore solo." : nil
         default: return nil
         }
     }
+
+    /// «ELSE prezzo < 50 THEN 'economico'»
+    private static let whenAlPostoDiElse = "Dopo ELSE va soltanto il valore: per un’altra condizione scrivi WHEN al posto di ELSE."
 
     /// Ciò che un comando richiede ancora, quando è corretto ma troppo corto.
     private var seguito: String? {
@@ -213,7 +223,9 @@ struct ErroreDiScrittura {
         // In «ELSE END)» SQLite legge END come il nome di una colonna.
         if prima.e("END"), let valore = caso.elemento(punto - 2), valore.e("THEN") || valore.e("ELSE") { return manca(dopo: punto - 2) }
         if ["WHEN", "THEN", "ELSE", "END"].contains(qui.maiuscolo), caso.parteDiCase(punto) == nil, parolaScrittaMale(qui, prima) == nil {
-            return "Prima di \(qui.maiuscolo) manca CASE."
+            guard prima.e("END"), punto > 1 else { return "Prima di \(qui.maiuscolo) manca CASE." }
+            return qui.e("THEN") && caso.parteDiCase(punto - 1) == "ELSE" ? Self.whenAlPostoDiElse
+                : "END ha già chiuso CASE: \(qui.maiuscolo) va prima di END."
         }
         if comando.indices.contains(where: { $0 < punto - 1 && comando[$0].e("OVER") && comando[$0 + 1].tipo == .parolaChiave }) {
             return Self.over
@@ -268,14 +280,14 @@ struct ErroreDiScrittura {
     }
 
     /// Che cosa manca prima dell'elemento `i`, secondo la parte della query in cui si trova.
-    private func manca(fra i: Int) -> String? {
+    func manca(fra i: Int) -> String? {
         let nome = comando[i].tipo == .apre ? "questa parentesi" : caso.riferimento(i)
         let virgola = "Forse manca una virgola prima di \(nome)."
         let condizioni = valoreInPiu(i) ?? "Fra due condizioni serve AND oppure OR.", confronto = senzaConfronto(i, nome)
         if let parte = caso.parteDiCase(i) {
             if parte == "THEN" { return "Dopo il risultato di THEN va un altro WHEN, ELSE oppure END." }
             guard parte == "WHEN" else { return mancaNelCase(prima: i) }
-            guard caso.confronta(prima: i) else { return confronto }
+            guard caso.inValoreDiCase(i) || caso.confronta(prima: i) else { return confronto }
             // Se THEN c'è, più avanti, le condizioni sono due.
             let seguente = comando[i...].first { $0.e("THEN") || $0.e("WHEN") || $0.e("END") }
             return seguente?.e("THEN") == true ? condizioni : mancaNelCase(prima: i)

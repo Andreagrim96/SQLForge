@@ -42,12 +42,7 @@ struct SchedaEsercizio: View {
     var body: some View {
         Riquadro {
             VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 10) {
-                    Sovratitolo(esercizio.id)
-                    EtichettaStato.esercizio(progresso.stato, dichiarato: progresso.soloDichiarato)
-                    Spacer()
-                    EtichettaArchivio(scenario: area.scenario, serie: area.serie)
-                }
+                testata
                 Paragrafo(esercizio.consegna)
                 if area.serie == .variante {
                     NotaBreve("Stai lavorando su dati diversi da quelli della scheda: controlla le righe con una SELECT.")
@@ -87,6 +82,19 @@ struct SchedaEsercizio: View {
             Button("Continuo da solo", role: .cancel) {}
         } message: {
             Text("L’esercizio non conterà come svolto in autonomia. Potrai ripeterlo su dati diversi.")
+        }
+    }
+
+    /// In una finestra stretta l'archivio passa nella riga sotto.
+    private var testata: some View {
+        let archivio = EtichettaArchivio(scenario: area.scenario, serie: area.serie)
+        let stato = Group {
+            Sovratitolo(esercizio.id)
+            EtichettaStato.esercizio(progresso.stato, dichiarato: progresso.soloDichiarato)
+        }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { stato; Spacer(); archivio }
+            VStack(alignment: .leading, spacing: 8) { HStack(spacing: 10) { stato }; archivio }
         }
     }
 

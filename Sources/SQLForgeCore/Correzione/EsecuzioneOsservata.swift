@@ -59,6 +59,8 @@ struct DifferenzaDiControllo {
     var colonna: String?
     /// La risposta arrotonda valori che la consegna vuole interi.
     var arrotondata = false
+    /// Mancano soltanto delle righe.
+    var soloMancanti = false
 
     init(_ testo: String) { self.testo = testo }
 
@@ -66,6 +68,7 @@ struct DifferenzaDiControllo {
     init(_ inizio: String, _ esempio: Confronto.Esempio, colonne: [String] = []) {
         testo = inizio + esempio.testo + "."
         ripetizioni = esempio.ripetizioni
+        soloMancanti = esempio.soloMancanti
         colonna = esempio.colonna.flatMap { $0 < colonne.count ? colonne[$0] : nil }
     }
 }
@@ -102,11 +105,11 @@ struct ProvaDiControllo {
                                              colonne: attesa.colonne)
             }
         }
+        let interne = osservata.lettureInterne.compactMap(\.tabella)
         if let attesa = soluzione.osservata.lettureInterne.first?.tabella,
-           !osservata.lettureInterne.compactMap(\.tabella).contains(where: {
-               ConfrontoLettura($0, attesa, decimali: nil).differenza == .nessuna
-           }) {
-            return DifferenzaDiControllo("la lettura intermedia non mostra il valore previsto.")
+           !interne.contains(where: { ConfrontoLettura($0, attesa, decimali: nil).differenza == .nessuna }) {
+            return DifferenzaDiControllo((interne.last.map { ConfrontoLettura.descriviInterna($0, attesa, .iniziale) }
+                ?? "manca la lettura intermedia.").replacingOccurrences(of: " sui dati iniziali.", with: ".").conInizialeMinuscola)
         }
         return nil
     }

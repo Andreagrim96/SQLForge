@@ -9,6 +9,8 @@ struct ConsigliSQL: StrutturaComando {
     private let analisi: AnalisiIstruzione
     private let esito: EsitoIstruzione
     private let archivio: ConnessioneSQLite
+    /// Dopo questo momento non si fanno altre prove: toglierebbero tempo alle istruzioni che seguono.
+    private let termine = DispatchTime.now() + 0.5
 
     /// - Parameter archivio: la copia su cui il comando è stato eseguito, per riconoscere tabelle e colonne.
     init(_ esito: EsitoIstruzione, _ analisi: AnalisiIstruzione, archivio: ConnessioneSQLite) {
@@ -24,7 +26,7 @@ struct ConsigliSQL: StrutturaComando {
         let regole = [
             virgoletteDoppie, nullFraApici, confrontoConNull, nullInElenco, valoreDaSolo, colonnaDaSola, confrontiDiSeguito,
             maiVeroOSempre, segniFraCondizioni, calcoliConTesti, colonnaFraApici, modelloDiLike, percentualeSenzaLike, elencoInUnTesto,
-            limitiInvertiti, andFraColonne, tipoComeNome, assegnazioneConSegno, dataSenzaApici, dataInAltraForma, migliaia, decimaliConVirgola, divisioneIntera, virgolaMancante,
+            limitiInvertiti, andFraColonne, tipoComeNome, numerazioneAutomatica, assegnazioneConSegno, dataSenzaApici, dataInAltraForma, migliaia, decimaliConVirgola, divisioneIntera, virgolaMancante,
             distinctFraParentesi, soloLaPrimaRiga, senzaGruppi, fuoriDaiGruppi, senzaCollegamento, leftJoinFiltrato, conteggioConLeftJoin,
             notInConNull,
         ]
@@ -66,6 +68,15 @@ struct ConsigliSQL: StrutturaComando {
         return comando[dopo].tipo == .parolaChiave && !eConfronto(dopo) && !["NOT", "ISNULL", "NOTNULL", "COLLATE"].contains(comando[dopo].maiuscolo)
     }
 
+    /// Dove finisce ciò che si confronta con il valore nella posizione `i`, in un elenco IN, fra i limiti di BETWEEN o con un segno.
+    private func confrontato(con i: Int) -> Int? {
+        var parola = i - 1
+        if let aperta = aperte(prima: i).last, elemento(aperta - 1)?.e("IN") == true { parola = aperta - 1 }
+        if elemento(i - 1)?.e("AND") == true, limiteDiBetween(i - 1) { parola = comando[..<i].lastIndex { $0.e("BETWEEN") } ?? parola }
+        guard eConfronto(parola) else { return nil }
+        return elemento(parola - 1)?.e("NOT") == true ? parola - 2 : parola - 1
+    }
+
     /// Vero se nella posizione `i` comincia una condizione.
     private func cominciaCondizione(_ i: Int) -> Bool {
         // Le parentesi di «WHERE (citta …» raggruppano, quelle di «LENGTH(citta)» e «IN (citta» no.
@@ -75,19 +86,21 @@ struct ConsigliSQL: StrutturaComando {
     }
 
     /// Vero se una delle tabelle lette ha una colonna con questo nome.
-    private func esiste(colonna: String) -> Bool { tipo(colonna) != nil }
+    private func esiste(colonna: String) -> Bool { esito.traccia.tabelleLette.contains { archivio.tipo(nome(colonna), in: $0) != nil } }
 
-    private func tipo(_ colonna: String) -> String? {
-        esito.traccia.tabelleLette.lazy.compactMap { archivio.tipo(nome(colonna), in: $0) }.first
+    /// Vero se la colonna letta nella posizione `i` è stata creata con uno di questi tipi. Falso se viene da una CTE o da una
+    /// vista: lì una colonna può contenere altro, anche se ha lo stesso nome di quella della tabella.
+    private func colonna(_ colonna: String, letta i: Int, ha tipi: [String]) -> Bool {
+        tabelle(di: colonna, letta: i).compactMap { archivio.tipo(nome(colonna), in: $0) }.contains { tipo in tipi.contains(where: tipo.contains) }
     }
 
     /// Vero se la colonna è stata creata per dei testi, come TEXT e VARCHAR(20), o per delle date, che lo sono.
-    private func contieneTesti(_ colonna: String) -> Bool {
-        tipo(colonna).map { tipo in ["TEXT", "CHAR", "CLOB", "DATE"].contains(where: tipo.contains) } ?? false
-    }
+    private func contieneTesti(_ nome: String, letta i: Int) -> Bool { colonna(nome, letta: i, ha: ["TEXT", "CHAR", "CLOB", "DATE"]) }
 
     /// Una query, principale o interna, divisa nelle sue parti.
     private struct Lettura {
+        /// Da SELECT fino a UNION o alla parentesi che la chiude.
+        let tutta: Range<Int>
         /// Le colonne da leggere, fino a FROM.
         let selezione: Range<Int>
         let parti: [String: Range<Int>]
@@ -114,7 +127,7 @@ struct ConsigliSQL: StrutturaComando {
             }
             let voci = elemento(inizio + 1).map { $0.e("DISTINCT") || $0.e("ALL") } == true ? inizio + 2 : inizio + 1
             let primaUnione = elemento(inizio - 1).map { unioni.contains($0.maiuscolo) || $0.e("ALL") } ?? false
-            return Lettura(selezione: min(voci, confini.first ?? fine)..<(confini.first ?? fine), parti: parti, livello: livello,
+            return Lettura(tutta: inizio..<fine, selezione: min(voci, confini.first ?? fine)..<(confini.first ?? fine), parti: parti, livello: livello,
                            unita: primaUnione || fine < comando.count && comando[fine].profondita == livello)
         }
     }
@@ -140,16 +153,37 @@ struct ConsigliSQL: StrutturaComando {
             && !voce.contains { comando[$0].e("SELECT") || comando[$0].e("OVER") }
     }
 
+    /// Una lettura di prova; niente se la query è lenta o se le prove sono già state troppe.
+    private func prova(_ sql: String) -> Tabella? {
+        guard esito.durata < 0.5, DispatchTime.now() < termine else { return nil }
+        return try? archivio.leggi(sql)
+    }
+
     /// Quante righe dà la query fra parentesi aperta nella posizione `aperta`, contando al massimo fino a due.
     /// Niente se da sola non si può eseguire, perché usa colonne della query che la contiene.
     private func righe(dellaQuery aperta: Int, dove condizione: String = "1") -> Int? {
-        // Rieseguire una parte di una query lenta toglierebbe tempo alle istruzioni che seguono.
-        guard esito.durata < 0.5, elemento(aperta)?.tipo == .apre, let chiusa = chiusura(di: aperta) else { return nil }
+        guard elemento(aperta)?.tipo == .apre, let chiusa = chiusura(di: aperta), !modificata(laQuery: aperta..<chiusa) else { return nil }
         let testo = esito.testo, interna = testo[comando[aperta].intervallo.upperBound..<comando[chiusa].intervallo.lowerBound]
         // Le CTE scritte all'inizio servono anche alla query interna.
         let principale = verbo == "WITH" ? comando.first { $0.profondita == 0 && ["SELECT", "INSERT", "UPDATE", "DELETE"].contains($0.maiuscolo) } : nil
         let cte = principale.map { "\(testo[comando[0].intervallo.lowerBound..<$0.intervallo.lowerBound]), " } ?? "WITH "
-        return try? archivio.leggi("\(cte)consiglio(valore) AS (\(interna)\n) SELECT 1 FROM consiglio WHERE \(condizione) LIMIT 2").righe.count
+        return prova("\(cte)consiglio(valore) AS (\(interna)\n) SELECT 1 FROM consiglio WHERE \(condizione) LIMIT 2")?.righe.count
+    }
+
+    /// Vero se il comando può aver cambiato le righe che la query interna trova: eseguita adesso non direbbe quante erano prima.
+    private func modificata(laQuery interna: Range<Int>) -> Bool {
+        guard analisi.verbo.modificaDati else { return false }
+        let principale = comando.firstIndex { $0.profondita == 0 && ["INSERT", "UPDATE", "DELETE"].contains($0.maiuscolo) } ?? 0
+        // La query interna può leggere anche una CTE, e la CTE la tabella che cambia.
+        let lette = letture.filter { interna.contains($0.tutta.lowerBound) || $0.tutta.lowerBound < principale }
+        let cte = Set(analisi.nomiCTE.map { $0.lowercased() })
+        guard lette.flatMap(fonti).contains(where: { fonte in
+            fonte.nome.map { esito.traccia.tabelleScritte.contains($0.lowercased()) || !archivio.haTabella($0) && !cte.contains($0.lowercased()) } ?? false
+        }) else { return false }
+        // UPDATE non aggiunge né toglie righe: conta solo se cambia una colonna usata per sceglierle.
+        guard analisi.verbo == .update else { return true }
+        let cambiate = Set(comando.indices.filter { elemento($0 + 1)?.testo == "=" && clausola($0) == "SET" && comando[$0].eNome }.map { comando[$0].nomePulito.lowercased() })
+        return lette.contains { lettura in lettura.tutta.contains { !lettura.selezione.contains($0) && cambiate.contains(comando[$0].nomePulito.lowercased()) } }
     }
 
     // MARK: Testi e NULL
@@ -157,7 +191,8 @@ struct ConsigliSQL: StrutturaComando {
     private func virgoletteDoppie() -> String? {
         esito.testiFraVirgolette.first { !uguali($0, "NULL") }.map {
             "SQLite ha letto \"\($0)\" come un testo, perché non c’è una colonna con questo nome. "
-                + "Per i testi usa gli apici singoli: \(testoSQL($0))."
+                // In «"L''isola"» l'apostrofo è già doppio, come va scritto fra apici.
+                + "Per i testi usa gli apici singoli: \($0.contains("''") ? "'\($0)'" : testoSQL($0))."
         }
     }
 
@@ -232,7 +267,7 @@ struct ConsigliSQL: StrutturaComando {
             let inizio = "La colonna \(colonna.testo) da sola non confronta nulla. "
             if clausola(i) == "ON" { return inizio + "Dopo ON va l’uguaglianza fra le due colonne che collegano le tabelle." }
             // «WHERE scorte» cerca i numeri diversi da zero: con una colonna di testi non trova quasi mai nulla.
-            guard contieneTesti(colonna.testo) else { continue }
+            guard contieneTesti(colonna.testo, letta: i) else { continue }
             return inizio + (comando[i - 1].e("NOT") ? "Per cercare i dati mancanti scrivi \(colonna.testo) IS NULL."
                 : "Per cercare i dati presenti scrivi \(colonna.testo) IS NOT NULL.")
         }
@@ -279,16 +314,39 @@ struct ConsigliSQL: StrutturaComando {
         return nil
     }
 
+    private static let primoLimite = "Il primo limite di BETWEEN deve essere il più piccolo: "
+
     private func limitiInvertiti() -> String? {
         for i in comando.indices where comando[i].e("BETWEEN") && letterale(i + 1) && elemento(i + 2)?.e("AND") == true && letterale(i + 3) {
             let da = comando[i + 1], a = comando[i + 3]
+            // In «BETWEEN 60 AND 2 * 60» il secondo limite non è 2.
+            guard finisceCondizione(i + 4) || elemento(i + 4)?.tipo == .virgola, let fine = confrontato(con: i + 1) else { continue }
+            let testi = [da, a].compactMap(\.valoreTesto), numeri = [da, a].compactMap { Double($0.valoreTesto ?? $0.testo) }
+            func dopo(_ a: String, _ b: String) -> Bool { a != b && !Array(a.utf8).lexicographicallyPrecedes(Array(b.utf8)) }
             let invertiti: Bool
-            if let da = Double(da.testo), let a = Double(a.testo) { invertiti = da > a } else {
-                guard let da = da.valoreTesto, let a = a.valoreTesto else { continue }
-                invertiti = Array(da.utf8).lexicographicallyPrecedes(Array(a.utf8)) == false && da != a
+            if numeri.count == 2, !testi.isEmpty {
+                // Con una colonna di numeri SQLite legge '90' come 90. Fra testi invece '5' viene dopo '10'.
+                let colonna = colonna(finoA: fine), numerica = colonna.map { self.colonna($0.testo, letta: i, ha: ["INT", "REAL", "NUM", "DEC", "FLOA", "DOUB"]) } ?? false
+                let funzione = elemento(fine)?.tipo == .chiude ? apertura(di: fine).flatMap { elemento($0 - 1)?.maiuscolo } : nil
+                let testuale = colonna.map { contieneTesti($0.testo, letta: i) } ?? ["STRFTIME", "SUBSTR"].contains(funzione)
+                guard numerica || testuale && testi.count == 2 else { continue }
+                if testuale, testi.allSatisfy({ $0.allSatisfy(\.isNumber) }) {
+                    let cifre = testi.map(\.count).max()!, pari = testi.map { "'" + String(repeating: "0", count: cifre - $0.count) + $0 + "'" }
+                    if numeri[0] < numeri[1], dopo(testi[0], testi[1]) {
+                        return "Fra testi si confronta un carattere per volta, quindi \(da.testo) viene dopo \(a.testo). "
+                            + "Scrivili con lo stesso numero di cifre: BETWEEN \(pari[0]) AND \(pari[1])."
+                    }
+                    if numeri[0] > numeri[1] { return Self.primoLimite + "BETWEEN \(pari[1]) AND \(pari[0])." }
+                }
+                invertiti = numeri[0] > numeri[1]
+            } else if numeri.count == 2 {
+                invertiti = numeri[0] > numeri[1]
+            } else {
+                guard testi.count == 2 else { continue }
+                invertiti = dopo(testi[0], testi[1])
             }
             guard invertiti else { continue }
-            return "Il primo limite di BETWEEN deve essere il più piccolo: BETWEEN \(a.testo) AND \(da.testo)."
+            return Self.primoLimite + "BETWEEN \(a.testo) AND \(da.testo)."
         }
         return nil
     }
@@ -299,12 +357,12 @@ struct ConsigliSQL: StrutturaComando {
     private func calcoliConTesti() -> String? {
         for i in comando.indices.dropFirst() {
             if ["SUM", "AVG"].contains(comando[i - 1].maiuscolo), comando[i].tipo == .apre, let colonna = colonna(da: i + 1),
-               elemento(colonna.fine + 1)?.tipo == .chiude, contieneTesti(colonna.testo) {
+               elemento(colonna.fine + 1)?.tipo == .chiude, contieneTesti(colonna.testo, letta: i) {
                 return "\(comando[i - 1].maiuscolo) calcola con i numeri, mentre \(colonna.testo) contiene testi."
             }
             guard ["+", "-", "|"].contains(comando[i].testo), comando[i].testo != "|" || !inCondizione(i) else { continue }
             let segno = comando[i].testo, prima = colonna(finoA: i - 1)?.testo, dopo = colonna(da: i + 1)?.testo
-            let testi = [i - 1, i + 1].compactMap { elemento($0)?.valoreTesto }, colonne = [prima, dopo].compactMap { $0 }.filter(contieneTesti)
+            let testi = [i - 1, i + 1].compactMap { elemento($0)?.valoreTesto }, colonne = [prima, dopo].compactMap { $0 }.filter { contieneTesti($0, letta: i) }
             /// Una colonna di date oppure una data fra apici.
             func data(_ colonna: String?, _ j: Int) -> String? {
                 if let colonna { return colonne.contains(colonna) && contieneDate(colonna, i) ? colonna : nil }
@@ -331,7 +389,7 @@ struct ConsigliSQL: StrutturaComando {
     /// Vero se la colonna letta nella posizione `i` contiene soltanto date, o è stata creata come DATE.
     private func contieneDate(_ colonna: String, _ i: Int) -> Bool {
         let valori = valori(di: colonna, letta: i)
-        return valori.isEmpty ? tipo(colonna)?.contains("DATE") ?? false : valori.allSatisfy(Self.eData)
+        return valori.isEmpty ? self.colonna(colonna, letta: i, ha: ["DATE"]) : valori.allSatisfy(Self.eData)
     }
 
     /// «SELECT 'nome' FROM clienti», «ORDER BY 'prezzo'», «SUM('prezzo')», «WHERE 'citta' = 'Roma'»
@@ -443,17 +501,19 @@ struct ConsigliSQL: StrutturaComando {
     }
 
     /// Le tabelle da cui può venire la colonna letta nella posizione `i`: «c.nome» soltanto da quella chiamata c.
-    /// Nessuna se può venire da una CTE o da una query fra parentesi, che possono averne cambiato i valori.
+    /// Nessuna se viene da una CTE, da una query fra parentesi o da una vista, che possono averne cambiato i valori.
     private func tabelle(di colonna: String, letta i: Int) -> [String] {
         let nome = nome(colonna)
-        var possibili = esito.traccia.tabelleLette.sorted(), usate = letture.last { $0.parti.values.contains { $0.contains(i) } }.map(fonti) ?? []
-        if colonna.contains(".") {
-            let origine = colonna.prefix { $0 != "." }.trimmingCharacters(in: CharacterSet(charactersIn: "\"`[]"))
-            usate = letture.flatMap(fonti).filter { uguali($0.chiamata, origine) }
-            possibili = usate.isEmpty ? [origine] : usate.compactMap(\.nome)
+        let origine = colonna.contains(".") ? colonna.prefix { $0 != "." }.trimmingCharacters(in: CharacterSet(charactersIn: "\"`[]")) : nil
+        func conLaColonna(_ tabelle: [String]) -> [String] { tabelle.filter { archivio.tipo(nome, in: $0) != nil } }
+        // Una query interna può usare anche le tabelle di quelle che la contengono.
+        for lettura in letture.reversed() where lettura.tutta.contains(i) {
+            let usate = fonti(lettura).filter { fonte in origine.map { uguali(fonte.chiamata, $0) } ?? true }
+            let trovate = conLaColonna(usate.filter { !$0.temporanea }.compactMap(\.nome))
+            if !trovate.isEmpty || usate.contains(where: \.temporanea) { return trovate }
         }
-        guard !usate.contains(where: \.temporanea) else { return [] }
-        return possibili.filter { archivio.tipo(nome, in: $0) != nil }
+        // In UPDATE e DELETE la colonna viene dalla tabella che cambia.
+        return analisi.verbo.modificaDati ? conLaColonna(esito.traccia.tabelleScritte.sorted()) : []
     }
 
     // MARK: Date e numeri
@@ -472,8 +532,10 @@ struct ConsigliSQL: StrutturaComando {
 
     /// «data = '10/03/2026'», «data = '10 marzo 2026'»
     private func dataInAltraForma() -> String? {
-        for elemento in comando {
-            guard let testo = elemento.valoreTesto, let data = Self.data(testo), data != testo else { continue }
+        for i in comando.indices {
+            // «strftime('%d/%m/%Y', data) = '10/03/2026'» è giusto così.
+            guard let testo = comando[i].valoreTesto, let data = Self.data(testo), data != testo, confrontato(con: i).map({ elemento($0)?.tipo }) != .chiude
+            else { continue }
             return "Nell’archivio le date cominciano con l’anno, e mese e giorno hanno due cifre: '\(data)', non '\(testo)'."
         }
         return nil
@@ -512,8 +574,8 @@ struct ConsigliSQL: StrutturaComando {
             // Fra parentesi la virgola separa gli argomenti, come in ROUND(prezzo / 100,2).
             let virgole = lettura.selezione.filter { comando[$0].tipo == .virgola && comando[$0].profondita == lettura.livello }
             for i in virgole where ["+", "-", "*", "/"].contains(elemento(i - 2)?.testo) {
-                guard let (intero, decimali) = decimaliConVirgola(da: i..<(i + 1)) else { continue }
-                return "Per SQL \(intero),\(decimali) sono due valori separati. I decimali si scrivono con il punto: \(intero).\(decimali)."
+                guard let numero = conDecimali(i) else { continue }
+                return "Per SQL \(comando[i - 1].testo),\(comando[i + 1].testo) sono due valori separati. I decimali si scrivono con il punto: \(numero)."
             }
         }
         return nil
@@ -522,28 +584,17 @@ struct ConsigliSQL: StrutturaComando {
     /// «prezzo / 100»: fra due interi SQLite scarta i decimali.
     private func divisioneIntera() -> String? {
         // I secondi di strftime si dividono apposta per avere giorni interi.
-        let volute: Set<String> = ["CAST", "STRFTIME", "UNIXEPOCH"], conDecimali: Set<String> = ["AVG", "TOTAL", "JULIANDAY"]
-        for lettura in letture {
-            let voci = voci(lettura.selezione, lettura.livello)
-            for (n, voce) in voci.enumerated() {
-                guard let i = voce.first(where: { comando[$0].testo == "/" }), let divisore = elemento(i + 1),
-                      !voce.contains(where: { volute.contains(comando[$0].maiuscolo) }) else { continue }
+        let volute: Set<String> = ["CAST", "STRFTIME", "UNIXEPOCH"]
+        for voce in letture.flatMap({ voci($0.selezione, $0.livello) }) where !voce.contains(where: { volute.contains(comando[$0].maiuscolo) }) {
+            for i in voce where comando[i].testo == "/" {
+                guard let divisore = elemento(i + 1) else { continue }
                 if divisore.testo == "0" { return "Una divisione per zero dà NULL." }
-                // Una colonna REAL, o calcolata con AVG in una CTE, i decimali li ha già. ROUND invece dà sempre un numero
-                // con la virgola, e in «minuti / 60 * 1.0» i decimali arrivano dopo la divisione: decide una prova.
-                let sicura = divisore.tipo == .numero || ["COUNT", "SUM"].contains(divisore.maiuscolo)
-                let decimali = voce.contains { comando[$0].tipo == .numero && Int(comando[$0].testo) == nil || conDecimali.contains(comando[$0].maiuscolo) }
-                let reali = lettura.livello == 0 && esito.tabella.map { tabella in
-                    tabella.colonne.count == voci.count && tabella.righe.contains { if case .reale = $0[n] { return true } else { return false } }
-                } == true
-                guard sicura && !decimali && !reali || scartaDecimali(i) else { continue }
-                // «100 * COUNT(reso) / COUNT(*)»: basta 100.0.
-                let fattore = voce.first { j in
-                    j < i && comando[j].tipo == .numero && (elemento(j + 1)?.testo == "*" || elemento(j - 1)?.testo == "*")
-                }.map { comando[$0].testo }
-                return "Fra due numeri interi la divisione scarta i decimali. Per tenerli "
-                    + (Int(divisore.testo) != nil ? "dividi per \(divisore.testo).0."
-                       : fattore.map { "scrivi \($0).0 al posto di \($0)." } ?? "moltiplica prima per 1.0.")
+                // «minuti / 60, minuti % 60» divide apposta in ore e minuti.
+                let resto = comando.indices.contains { comando[$0].testo == "%" && elemento($0 + 1)?.testo == divisore.testo }
+                // Una CTE può avere già i decimali e ROUND dà sempre un numero con la virgola: decide una prova. Se con questi dati
+                // non cambia nulla, contano i tipi delle colonne.
+                guard !resto, scartaDecimali(i) || fraInteri(i) else { continue }
+                return "Fra due numeri interi la divisione scarta i decimali. Per tenerli " + conIDecimali(i)
             }
         }
         return nil
@@ -551,10 +602,79 @@ struct ConsigliSQL: StrutturaComando {
 
     /// Vero se la divisione nella posizione `i`, fatta con i decimali, cambia il risultato.
     private func scartaDecimali(_ i: Int) -> Bool {
-        guard esito.durata < 0.5, ["SELECT", "WITH"].contains(verbo), let tabella = esito.tabella, !tabella.troncata else { return false }
+        guard analisi.verbo == .select, let tabella = esito.tabella, !tabella.troncata else { return false }
         let testo = esito.testo, segno = comando[i].intervallo
-        let rifatta = try? archivio.leggi("\(testo[..<segno.lowerBound])* 1.0 /\(testo[segno.upperBound...])")
+        let rifatta = prova("\(testo[..<segno.lowerBound])* 1.0 /\(testo[segno.upperBound...])")
         return rifatta.map { !Confronto.stessaSequenza($0.righe, tabella.righe) } ?? false
+    }
+
+    /// Che cosa scrivere perché la divisione nella posizione `i` conservi i decimali.
+    private func conIDecimali(_ i: Int) -> String {
+        if Int(comando[i + 1].testo) != nil { return "dividi per \(comando[i + 1].testo).0." }
+        // «100 * COUNT(reso) / COUNT(*)»: basta 100.0. In «100 * (COUNT(reso) / COUNT(*))» sarebbe tardi: la divisione è già fatta.
+        var fattore = fattore(finoA: i - 1)
+        while let parte = fattore {
+            if parte.count == 1, Int(comando[parte.lowerBound].testo) != nil {
+                return "scrivi \(comando[parte.lowerBound].testo).0 al posto di \(comando[parte.lowerBound].testo)."
+            }
+            fattore = elemento(parte.lowerBound - 1)?.testo == "*" ? self.fattore(finoA: parte.lowerBound - 2) : nil
+        }
+        let generica = "moltiplica prima per 1.0"
+        guard let dividendo = self.fattore(finoA: i - 1), let divisore = self.fattore(da: i + 1) else { return generica + "." }
+        func scritto(_ parte: Range<Int>) -> Substring {
+            esito.testo[comando[parte.lowerBound].intervallo.lowerBound..<comando[parte.upperBound - 1].intervallo.upperBound]
+        }
+        let esempio = "\(scritto(dividendo)) * 1.0 / \(scritto(divisore))"
+        return generica + (esempio.count > 70 || esempio.contains("\n") ? "." : ": \(esempio).")
+    }
+
+    /// Il numero, la colonna, la funzione o la parentesi che comincia nella posizione `i`.
+    private func fattore(da i: Int) -> Range<Int>? {
+        if letterale(i) { return i..<(i + 1) }
+        if let colonna = colonna(da: i) { return i..<(colonna.fine + 1) }
+        let aperta = elemento(i)?.tipo == .apre ? i : i + 1
+        guard elemento(aperta)?.tipo == .apre else { return nil }
+        return chiusura(di: aperta).map { i..<($0 + 1) }
+    }
+
+    /// Lo stesso, per ciò che finisce nella posizione `i`.
+    private func fattore(finoA i: Int) -> Range<Int>? {
+        if letterale(i) { return i..<(i + 1) }
+        if let colonna = colonna(finoA: i) { return colonna.inizio..<(i + 1) }
+        guard elemento(i)?.tipo == .chiude, let aperta = apertura(di: i) else { return nil }
+        return (elemento(aperta - 1)?.eNome == true ? aperta - 1 : aperta)..<(i + 1)
+    }
+
+    /// Vero se la divisione nella posizione `i` è senza dubbio fra numeri interi, compresi quelli che moltiplicano il dividendo.
+    private func fraInteri(_ i: Int) -> Bool {
+        guard let divisore = fattore(da: i + 1), soloInteri(divisore), var dividendo = fattore(finoA: i - 1) else { return false }
+        while ["*", "/", "%"].contains(elemento(dividendo.lowerBound - 1)?.testo) {
+            guard let altro = fattore(finoA: dividendo.lowerBound - 2) else { return false }
+            dividendo = altro.lowerBound..<dividendo.upperBound
+        }
+        return soloInteri(dividendo)
+    }
+
+    /// Vero per un calcolo fatto soltanto con numeri interi, conteggi e colonne INTEGER.
+    private func soloInteri(_ parte: Range<Int>) -> Bool {
+        var i = parte.lowerBound
+        while i < parte.upperBound {
+            if let colonna = colonna(da: i) {
+                guard self.colonna(colonna.testo, letta: i, ha: ["INT"]) else { return false }
+                i = colonna.fine + 1
+                continue
+            }
+            let funzione = elemento(i + 1)?.tipo == .apre
+            // COUNT dà un numero intero qualunque cosa conti.
+            if funzione, comando[i].maiuscolo == "COUNT" { i = (chiusura(di: i + 1) ?? i) + 1; continue }
+            switch comando[i].tipo {
+            case .numero where Int(comando[i].testo) != nil, .operatore, .apre, .chiude: break
+            case .nome where funzione && ["SUM", "MIN", "MAX", "ABS"].contains(comando[i].maiuscolo): break
+            default: return false
+            }
+            i += 1
+        }
+        return true
     }
 
     // MARK: Colonne, gruppi e tabelle
@@ -594,6 +714,17 @@ struct ConsigliSQL: StrutturaComando {
         return tipo.map { "Qui \(comando[$0.lowerBound].testo) è diventato il nome di una colonna. Prima va il nome e poi il tipo, senza virgola: id INTEGER." }
     }
 
+    /// «CREATE TABLE sedi (id INT AUTO_INCREMENT PRIMARY KEY)»: per SQLite è il nome di un tipo, e id resta senza valore.
+    private func numerazioneAutomatica() -> String? {
+        guard analisi.verbo == .create, comando.contains(where: { $0.e("TABLE") }),
+              let i = comando.indices.first(where: { comando[$0].profondita == 1 && AltriDatabase.numerazione.contains(comando[$0].maiuscolo) })
+        else { return nil }
+        let tipo = elemento(i - 1)?.eNome == true
+        guard tipo || elemento(i - 1)?.tipo == .virgola && [.virgola, .chiude].contains(elemento(i + 1)?.tipo) else { return nil }
+        return (tipo ? "SQLite non conosce \(comando[i].testo) e lo legge come parte del tipo. " : "Qui \(comando[i].testo) è diventato il nome di una colonna. ")
+            + "Per numerare le righe basta scrivere id INTEGER PRIMARY KEY."
+    }
+
     /// «SET prezzo =+ 10»
     private func assegnazioneConSegno() -> String? {
         for i in comando.indices where comando[i].testo == "=" && ["+", "-"].contains(elemento(i + 1)?.testo) && elemento(i + 2)?.tipo == .numero {
@@ -610,12 +741,22 @@ struct ConsigliSQL: StrutturaComando {
     private func virgolaMancante() -> String? {
         // Anche una CTE ha colonne: sono quelle a cui dà un nome con AS.
         let nomiDati = Set(comando.indices.dropFirst().filter { comando[$0].eNome && comando[$0 - 1].e("AS") }.map { comando[$0].nomePulito.lowercased() })
-        for lettura in letture {
-            for voce in voci(lettura.selezione, lettura.livello) where voce.count > 1 {
+        let letture = letture
+        for (n, lettura) in letture.enumerated() {
+            let conCTE = fonti(lettura).contains(where: \.temporanea)
+            for (m, voce) in voci(lettura.selezione, lettura.livello).enumerated() where voce.count > 1 {
                 let ultimo = comando[voce.upperBound - 1], prima = comando[voce.upperBound - 2]
                 // In «SUM(minuti) minuti» il titolo è voluto: è il nome della colonna del calcolo.
                 guard prima.eNome || [.chiude, .numero, .testo].contains(prima.tipo), !comando[voce.dropLast()].contains(where: { uguali($0.nomePulito, ultimo.nomePulito) }),
-                      esiste(colonna: ultimo.testo) || nomiDati.contains(ultimo.nomePulito.lowercased()) else { continue }
+                      esiste(colonna: ultimo.testo) || conCTE && nomiDati.contains(ultimo.nomePulito.lowercased()) else { continue }
+                // «l.id lettore_id» dà alla chiave il nome che ha nelle altre tabelle.
+                if let sola = soloColonna(voce), nome(sola.testo) == "id", nome(ultimo.testo).hasSuffix("_id"),
+                   !tabelle(di: sola.testo, letta: voce.lowerBound).contains(where: { archivio.tipo(nome(ultimo.testo), in: $0) != nil }) { continue }
+                // In una UNION ripete il titolo della prima query.
+                if lettura.unita, letture[..<n].contains(where: { altra in
+                    let voci = altra.unita && altra.livello == lettura.livello ? self.voci(altra.selezione, altra.livello) : []
+                    return m < voci.count && uguali(comando[voci[m].upperBound - 1].nomePulito, ultimo.nomePulito)
+                }) { continue }
                 return "Senza una virgola davanti, \(ultimo.testo) dà soltanto un titolo alla colonna precedente. "
                     + "Per leggere anche la colonna \(ultimo.testo) aggiungi la virgola."
             }
@@ -640,12 +781,16 @@ struct ConsigliSQL: StrutturaComando {
     private func soloLaPrimaRiga() -> String? {
         for i in comando.indices where comando[i].tipo == .operatore && eConfronto(i) && elemento(i + 2)?.e("SELECT") == true {
             guard righe(dellaQuery: i + 1) == 2 else { continue }
-            let segno = comando[i].testo
-            return "La query fra parentesi restituisce più righe, ma \(segno) usa soltanto la prima. "
-                + (Self.uguaglianze.contains(segno) ? "Per confrontare con tutte scrivi IN." : Self.differenze.contains(segno) ? "Per escluderle tutte scrivi NOT IN."
-                    : "Per confrontare con un valore solo usa MAX, MIN o AVG.")
+            let segno = comando[i].testo, assegna = clausola(i) == "SET" && parteDiCase(i) == nil
+            return "La query fra parentesi restituisce più righe, ma \(assegna ? "SET" : segno) usa soltanto la prima. "
+                + (assegna ? "Aggiungi una condizione alla query interna, oppure usa MAX, MIN o AVG." : confrontoConPiuRighe(segno))
         }
         return nil
+    }
+
+    private func confrontoConPiuRighe(_ segno: String) -> String {
+        Self.uguaglianze.contains(segno) ? "Per confrontare con tutte scrivi IN." : Self.differenze.contains(segno) ? "Per escluderle tutte scrivi NOT IN."
+            : "Per confrontare con un valore solo usa MAX, MIN o AVG."
     }
 
     /// «SELECT nome, COUNT(*) FROM clienti»
@@ -688,7 +833,7 @@ struct ConsigliSQL: StrutturaComando {
         let nome: String?
         let alias: String?
         let conAs: Bool
-        /// Una CTE o una query fra parentesi.
+        /// Una CTE, una query fra parentesi o una vista: le sue colonne sono il risultato di un'altra query.
         let temporanea: Bool
         /// La parola che la introduce: FROM, JOIN, LEFT, CROSS, NATURAL oppure una virgola.
         let introdotta: String
@@ -716,7 +861,7 @@ struct ConsigliSQL: StrutturaComando {
             // «LEFT» prima del JOIN seguente non fa parte della condizione.
             let coda = condizione.map { c in (c + 1..<fine).last { !["LEFT", "INNER", "CROSS", "OUTER", "NATURAL"].contains(comando[$0].maiuscolo) }.map { $0 + 1 } ?? fine }
             let nome = interna ? nil : comando[inizio].nomePulito
-            return Fonte(nome: nome, alias: alias, conAs: conAs, temporanea: interna || cte.contains(nome?.lowercased() ?? ""),
+            return Fonte(nome: nome, alias: alias, conAs: conAs, temporanea: interna || cte.contains(nome?.lowercased() ?? "") || !archivio.haTabella(nome ?? ""),
                          introdotta: comando[prima].tipo == .virgola ? "," : comando[prima].e("JOIN") ? tipo ?? "JOIN" : "FROM",
                          legame: condizione.flatMap { c in coda.map { c + 1..<max(c + 1, $0) } })
         }
@@ -726,18 +871,43 @@ struct ConsigliSQL: StrutturaComando {
     private func senzaCollegamento() -> String? {
         for lettura in letture {
             let fonti = fonti(lettura)
-            guard !fonti.contains(where: \.temporanea) else { continue }
-            // Un confronto fra due colonne collega due tabelle anche in WHERE.
-            let confronti = (fonti.compactMap(\.legame) + [lettura.parti["WHERE"]].compactMap { $0 }).flatMap { $0 }.filter { i in
-                eConfronto(i) && (elemento(i - 1)?.eNome == true || elemento(i - 1)?.tipo == .chiude) && (colonna(da: i + 1) != nil || comando[i].e("IN"))
-            }.count
-            guard let sola = fonti.dropFirst().first(where: { $0.legame == nil && !["CROSS", "NATURAL"].contains($0.introdotta) }), let nome = sola.nome,
-                  confronti < fonti.count - 1 else { continue }
-            return (sola.introdotta == "," ? "Fra \(fonti[0].nome ?? "") e \(nome) manca il collegamento" : "Dopo JOIN \(nome) manca ON")
+            guard fonti.count > 1, !fonti.contains(where: \.temporanea) else { continue }
+            // Una condizione che nomina colonne di due tabelle le collega, anche in WHERE o dentro una funzione.
+            var gruppi = fonti.indices.map { Set([$0]) }
+            for condizione in fonti.compactMap(\.legame).flatMap({ condizioni($0, lettura.livello) }) + condizioni(lettura.parti["WHERE"], lettura.livello) {
+                let citate = fonti.indices.filter { nomina(condizione, fonti[$0]) }
+                let unito = gruppi.filter { !$0.isDisjoint(with: citate) }.reduce(Set(citate)) { $0.union($1) }
+                gruppi = gruppi.filter { $0.isDisjoint(with: unito) } + (unito.isEmpty ? [] : [unito])
+            }
+            // La prima senza ON che nessuna condizione unisce a quelle scritte prima.
+            let sole = fonti.indices.dropFirst().filter { n in
+                fonti[n].legame == nil && !["CROSS", "NATURAL"].contains(fonti[n].introdotta) && gruppi.contains { $0.min() == n }
+            }
+            // Una tabella con una riga sola non moltiplica nulla.
+            guard let sola = sole.first.map({ fonti[$0] }), let nome = sola.nome, let prima = fonti[0].nome,
+                  prova("SELECT 1 FROM \(nomeSQL(nome)) LIMIT 2")?.righe.count == 2 else { continue }
+            let coppia = uguali(prima, nome) ? "\(fonti[0].chiamata) e \(sola.chiamata)" : "\(prima) e \(nome)"
+            return (sola.introdotta == "," ? "Fra \(coppia) manca il collegamento" : "Dopo JOIN \(nome) manca ON")
                 + ": ogni riga si è abbinata a tutte le righe di \(nome). "
                 + (sola.introdotta == "," ? "Usa JOIN, poi ON con le colonne uguali nelle due tabelle." : "Scrivi ON e le colonne uguali nelle due tabelle.")
         }
         return nil
+    }
+
+    /// Le singole condizioni di una parte della query, unite fra loro da AND e OR.
+    private func condizioni(_ parte: Range<Int>?, _ livello: Int) -> [Range<Int>] {
+        guard let parte, !parte.isEmpty else { return [] }
+        let unioni = parte.filter { (comando[$0].e("AND") && !limiteDiBetween($0) || comando[$0].e("OR")) && comando[$0].profondita == livello }
+        return zip([parte.lowerBound] + unioni.map { $0 + 1 }, unioni + [parte.upperBound]).filter { $0 < $1 }.map { $0..<$1 }
+    }
+
+    /// Vero se fra gli elementi `parte` c'è una colonna della tabella.
+    private func nomina(_ parte: Range<Int>, _ fonte: Fonte) -> Bool {
+        parte.contains { i in
+            guard comando[i].eNome, elemento(i - 1)?.tipo != .punto else { return false }
+            if elemento(i + 1)?.tipo == .punto { return uguali(comando[i].nomePulito, fonte.chiamata) }
+            return elemento(i + 1)?.tipo != .apre && archivio.tipo(comando[i].nomePulito, in: fonte.nome ?? "") != nil
+        }
     }
 
     /// «LEFT JOIN ordini o ON … WHERE o.stato = 'pagato'»: WHERE scarta le righe senza corrispondenza.

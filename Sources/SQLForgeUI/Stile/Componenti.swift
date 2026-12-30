@@ -59,6 +59,7 @@ struct EtichettaArchivio: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background(aspetto.colore.opacity(0.12), in: Capsule())
+        .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Scenario \(scenario?.titolo ?? "vuoto")\(serie == .variante ? ", dati diversi" : "")")
     }

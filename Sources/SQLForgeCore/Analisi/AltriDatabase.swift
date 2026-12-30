@@ -47,6 +47,9 @@ enum AltriDatabase {
         return (italiano.firstIndex(of: parola.uppercased()) ?? inglese.firstIndex(of: parola.uppercased())).map { $0 + 1 }
     }
 
+    /// Le parole che altrove fanno numerare le righe da sole.
+    static let numerazione: Set<String> = ["AUTO_INCREMENT", "IDENTITY", "SERIAL"]
+
     static let limite = "Per limitare le righe scrivi LIMIT in fondo alla query."
 
     /// Il rimedio per una parola che SQLite non accetta all'inizio di un comando.

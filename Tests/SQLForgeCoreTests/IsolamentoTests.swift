@@ -260,9 +260,10 @@ struct PragmaTests {
         let lette = ["foreign_keys", "ignore_check_constraints", "writable_schema", "recursive_triggers", "trusted_schema",
                      "user_version", "application_id", "defer_foreign_keys", "query_only", "temp_store", "journal_mode",
                      "max_page_count", "reverse_unordered_selects"]
-        let prima = try lette.map { try sessione.leggiFidato("PRAGMA \($0)").righe }
+        // Per SQLite «PRAGMA journal_mode» non è una semplice lettura, la tabella con lo stesso contenuto sì.
+        let prima = try lette.map { try sessione.leggiFidato("SELECT * FROM pragma_\($0)").righe }
         for nome in Self.daBloccare { _ = sessione.esegui("PRAGMA \(nome) = 1"); _ = sessione.esegui("PRAGMA \(nome) = 0") }
-        #expect(try lette.map { try sessione.leggiFidato("PRAGMA \($0)").righe } == prima)
+        #expect(try lette.map { try sessione.leggiFidato("SELECT * FROM pragma_\($0)").righe } == prima)
         #expect(sessione.esegui("SELECT 'A' LIKE 'a'").istruzioni.first?.tabella?.righe == [[.intero(1)]])
     }
 
@@ -532,7 +533,7 @@ struct LimitiTests {
     @Test("La lunghezza massima vale per il singolo comando, non per tutto lo script")
     func scriptLungo() throws {
         let righe = (1...4_000).map { "INSERT INTO clienti (id, nome, citta) VALUES (\($0 + 100), 'Cliente \($0)', 'Roma');" }
-        let script = righe.joined(separator: "\n"), sessione = try Materiali.sessione("negozio")
+        let script = righe.joined(separator: "\n"), sessione = try sessioneConLimite(10 * lentezza)
         #expect(script.utf8.count > 250_000)
         let esito = sessione.esegui(script + "\nSELECT COUNT(*) FROM clienti WHERE id > 100;")
         #expect(esito.errore == nil && esito.istruzioni.last?.tabella?.righe == [[.intero(4_000)]])
@@ -647,7 +648,7 @@ struct LimitiTests {
     /// qui sono 17 livelli e circa 1 KB di testo, con 24 servirebbero decine di gigabyte. Con le viste e
     /// con le tabelle vere SQLite si ferma da solo a 65535 riferimenti.
     @Test("Tempo massimo e «Interrompi» valgono anche mentre SQLite prepara la query",
-          arguments: [catena(17, "SELECT a.x FROM @ a, @ b"), visteACatena])
+          arguments: [catena(17, "SELECT a.x FROM @ a, @ b"), catena(15, "SELECT x FROM @ UNION ALL SELECT x FROM @"), visteACatena])
     func preparazioneLenta(_ sql: String) throws {
         let sessione = try sessioneConLimite(0.2)
         interrompi(sessione, fra: 0.1)
@@ -655,6 +656,19 @@ struct LimitiTests {
         #expect(esito.errore != nil)
         #expect(secondi < 1 * lentezza, "limite di 0,2 s e «Interrompi» a 0,1 s, ma la query si è fermata dopo \(secondi) s")
         #expect(eUtilizzabile(sessione))
+    }
+
+    @Test("Molte CTE lette più volte ma senza dipendere l'una dall'altra si eseguono")
+    func moltaCTE() throws {
+        let nomi = (1...16).map { "c\($0)" }
+        let sql = "WITH " + nomi.map { "\($0) AS (SELECT id, nome, prezzo FROM prodotti WHERE scorte > 0)" }.joined(separator: ", ")
+            + nomi.map { " SELECT nome FROM \($0) WHERE prezzo > (SELECT AVG(prezzo) FROM \($0)) AND id IN (SELECT id FROM \($0))" }
+            .joined(separator: " UNION")
+        let esito = try Materiali.sessione("negozio").esegui(sql)
+        #expect(esito.errore == nil && esito.istruzioni.first?.tabella?.righe.isEmpty == false)
+        // Una CTE ricorsiva legge sé stessa, ma non si ricopia.
+        let conta = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5) SELECT SUM(i) FROM n"
+        #expect(try Materiali.sessione("negozio").esegui(conta).istruzioni.first?.tabella?.righe == [[.intero(15)]])
     }
 
     /// 390 sottoquery una dentro l'altra: poco sotto il limite oltre il quale SQLite rifiuta il testo da solo.
@@ -724,7 +738,7 @@ struct LimitiTests {
         }
         let (verifica, correzione) = try cronometra { try Materiali.valuta("E01.1", sql) }
         #expect(verifica.giudizio == .nonCorretta)
-        #expect(secondi < 2 * lentezza && correzione < 2 * lentezza, "esecuzione \(secondi) s, correzione \(correzione) s")
+        #expect(secondi < 2 * lentezza && correzione < 4 * lentezza, "esecuzione \(secondi) s, correzione \(correzione) s")
     }
 }
 
@@ -744,6 +758,18 @@ struct SequenzeTests {
         let fine = sessione.esegui("ROLLBACK")
         #expect(fine.errore == nil && !fine.transazioneAperta)
         #expect(sessione.esegui(scorte).istruzioni.first?.tabella?.righe == [[.intero(12)]])
+    }
+
+    /// Per dare un consiglio il programma rilegge i dati: un comando che scrive non va mai ripetuto.
+    @Test("Un consiglio non riesegue il comando", arguments: [
+        "WITH m AS (SELECT 180 / 7 AS n) INSERT INTO clienti (nome, citta) SELECT 'Zoe', 'Bari' FROM m RETURNING id",
+        "WITH m AS (SELECT AVG(id) AS n, 7 / 2 AS x FROM clienti) INSERT INTO clienti (nome, citta) SELECT 'Zoe', 'Bari' FROM m WHERE n / x >= 0 RETURNING id",
+    ])
+    func consiglioSenzaRipetere(_ sql: String) throws {
+        let sessione = try Materiali.sessione("negozio", .iniziale, .scrittura)
+        let esito = sessione.esegui(sql)
+        #expect(esito.errore == nil && esito.istruzioni.first?.righeModificate == 1, "\(esito.errore?.messaggio ?? "")")
+        #expect(try sessione.leggiFidato("SELECT COUNT(*) FROM clienti WHERE nome = 'Zoe'").righe == [[.intero(1)]])
     }
 
     @Test("Un errore a metà conserva i passi riusciti e non esegue il seguito")

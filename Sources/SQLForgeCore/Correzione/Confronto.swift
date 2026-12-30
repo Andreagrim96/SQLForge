@@ -46,6 +46,8 @@ enum Confronto {
         var ripetizioni: Ripetizioni?
         /// La posizione dell'unico valore sbagliato, in una riga riconoscibile dal primo.
         var colonna: Int?
+        /// Mancano soltanto delle righe, senza che ce ne siano di sbagliate.
+        var soloMancanti = false
         enum Ripetizioni { case mancanti, inPiu }
     }
 
@@ -71,7 +73,7 @@ enum Confronto {
             guard let manca = scelta(mancanti) else { return Esempio(testo: "\(verbo) le stesse righe in un ordine diverso") }
             return presente(manca, in: trovate)
                 ? Esempio(testo: "\(verbo) \(testo(manca)) meno volte del dovuto", ripetizioni: .mancanti)
-                : Esempio(testo: "non \(verbo) \(testo(manca))")
+                : Esempio(testo: "non \(verbo) \(testo(manca))", soloMancanti: true)
         }
         guard !mancanti.isEmpty else {
             return presente(una, in: attese)
@@ -84,6 +86,16 @@ enum Confronto {
         let diverse = zip(una, accanto).enumerated().filter { !$1.0.equivale(a: $1.1) }.map(\.offset)
         return Esempio(testo: "\(verbo) \(testo(una)) invece di \(testo(accanto))",
                        colonna: diverse.count == 1 && diverse[0] > 0 ? diverse[0] : nil)
+    }
+
+    /// Vero se fra i valori di `riga` ci sono tutti quelli di `parte`, in qualunque ordine.
+    static func contiene(_ riga: [ValoreSQL], _ parte: [ValoreSQL]) -> Bool {
+        var residui = riga
+        return parte.allSatisfy { valore in
+            guard let i = residui.firstIndex(where: { $0.equivale(a: valore) }) else { return false }
+            residui.remove(at: i)
+            return true
+        }
     }
 
     /// Ordina i valori dentro ogni riga, per riconoscere le stesse informazioni in colonne

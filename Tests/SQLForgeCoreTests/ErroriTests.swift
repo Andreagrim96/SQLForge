@@ -387,11 +387,12 @@ struct ErroriTests {
     @Test("Il nome suggerito è vicino a quello scritto")
     func nomeSimile() {
         let tabelle = ["clienti", "prodotti", "ordini", "righe"]
-        for (scritto, atteso) in [("cliente", "clienti"), ("CLIENTI", "clienti"), ("clienté", "clienti"), ("ordine", "ordini"), ("riga", "righe"), ("prodotto", "prodotti")] {
+        for (scritto, atteso) in [("cliente", "clienti"), ("CLIENTE", "clienti"), ("clienté", "clienti"), ("ordine", "ordini"), ("riga", "righe"), ("prodotto", "prodotti")] {
             let trovato = SpiegatoreErrori.piuSimile(scritto, tabelle)
             #expect(trovato == atteso || (scritto == "riga" && trovato == nil), "\(scritto): \(trovato ?? "nessuno")")
         }
-        for scritto in ["", "x", "fatture", "ab", "🎉"] { #expect(SpiegatoreErrori.piuSimile(scritto, tabelle) == nil, "\(scritto)") }
+        // Lo stesso nome non è un suggerimento.
+        for scritto in ["", "x", "fatture", "ab", "🎉", "clienti", "CLIENTI"] { #expect(SpiegatoreErrori.piuSimile(scritto, tabelle) == nil, "\(scritto)") }
         #expect(SpiegatoreErrori.piuSimile("clienti", []) == nil)
     }
 }

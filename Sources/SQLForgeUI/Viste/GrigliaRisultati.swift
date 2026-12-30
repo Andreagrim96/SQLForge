@@ -135,8 +135,6 @@ private struct TabellaAppKit: NSViewRepresentable {
         vista.delegate = context.coordinator
         vista.usesAlternatingRowBackgroundColors = false
         vista.backgroundColor = NSColor(Colori.scheda)
-        vista.gridStyleMask = [.solidHorizontalGridLineMask]
-        vista.gridColor = NSColor(Colori.bordo)
         vista.rowHeight = Self.altezzaRiga
         vista.intercellSpacing = .zero
         vista.style = .plain
@@ -255,6 +253,13 @@ private final class CellaRisultato: NSTableCellView {
 }
 
 private final class RigaRisultato: NSTableRowView {
+    /// La linea fra una riga e l'altra. Quella di `gridStyleMask` su macOS 15 non si vede, se fra le celle non c'è spazio.
+    override func drawBackground(in dirtyRect: NSRect) {
+        super.drawBackground(in: dirtyRect)
+        NSColor(Colori.bordo).setFill()
+        NSRect(x: 0, y: isFlipped ? bounds.maxY - 1 : 0, width: bounds.width, height: 1).fill()
+    }
+
     override func drawSelection(in dirtyRect: NSRect) {
         NSColor(Colori.accento).withAlphaComponent(0.18).setFill()
         bounds.fill()

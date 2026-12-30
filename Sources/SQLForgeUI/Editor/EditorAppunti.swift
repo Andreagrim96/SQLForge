@@ -262,10 +262,16 @@ final class VistaAppunti: NSTextView {
         let contenuto = testo.substring(with: riga).trimmingCharacters(in: .newlines)
         let punto = contenuto.prefix { $0 == " " } + Self.punto
         guard contenuto.hasPrefix(punto) else { return super.insertNewline(sender) }
+        let scelta = selectedRange()
         if contenuto == punto {
             insertText("", replacementRange: NSRange(location: riga.location, length: (contenuto as NSString).length))
+        } else if scelta.location >= riga.location + (punto as NSString).length {
+            insertText("\n" + punto, replacementRange: scelta)
+        } else if scelta.length == 0 {
+            // Prima del punto: la voce scende intera, con il punto che ha già.
+            insertText("\n", replacementRange: NSRange(location: riga.location, length: 0))
         } else {
-            insertText("\n" + punto, replacementRange: selectedRange())
+            super.insertNewline(sender)
         }
     }
 }

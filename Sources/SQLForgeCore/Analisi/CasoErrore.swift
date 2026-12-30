@@ -129,6 +129,54 @@ struct CasoErrore: StrutturaComando {
         return nome
     }
 
+    /// Una tabella, una CTE o una query fra parentesi letta dopo FROM o JOIN.
+    struct Fonte {
+        /// Manca se è una query fra parentesi.
+        let nome: String?
+        /// Come la chiama il resto della query.
+        let chiamata: String
+    }
+
+    /// Ciò che può usare la query che contiene la posizione `i`: le sue fonti e, se è fra parentesi, quelle della query attorno.
+    /// Una CTE invece vede soltanto le proprie.
+    func fonti(visteDa i: Int) -> [Fonte] {
+        var query = [query(attornoA: i)]
+        for aperta in aperte(prima: i).reversed() where elemento(aperta + 1)?.e("SELECT") == true || elemento(aperta + 1)?.e("WITH") == true {
+            if elemento(aperta - 1)?.e("AS") == true { break }
+            query.append(self.query(attornoA: aperta))
+        }
+        return query.filter { !$0.isEmpty }.flatMap { query in
+            query.compactMap { j -> Fonte? in
+                guard comando[j].profondita == comando[query.lowerBound].profondita, let prima = elemento(j - 1) else { return nil }
+                let introduce = ["FROM", "JOIN", "UPDATE"].contains(prima.maiuscolo) && prima.tipo == .parolaChiave
+                guard introduce || prima.tipo == .virgola && ["FROM", "JOIN", "ON"].contains(clausola(j)) else { return nil }
+                // «main.clienti c», «(SELECT …) AS t»
+                let fine = comando[j].tipo == .apre ? chiusura(di: j) ?? j : elemento(j + 1)?.tipo == .punto ? j + 2 : j
+                let nome = elemento(fine).flatMap { $0.eNome ? $0.nomePulito : nil }
+                let dopo = elemento(fine + 1)?.e("AS") == true ? elemento(fine + 2) : elemento(fine + 1)
+                let alias = dopo.flatMap { $0.eNome ? $0.nomePulito : nil }
+                return (alias ?? nome).map { Fonte(nome: nome, chiamata: $0) }
+            }
+        }
+    }
+
+    /// Vero se la CTE dà sempre una riga sola, perché riassume una tabella intera.
+    func daUnaRiga(_ cte: String) -> Bool {
+        guard let query = AnalisiIstruzione(elementi: comando).query(dellaCTE: cte) else { return false }
+        let livello = comando[query.lowerBound].profondita + 1
+        let qui = query.filter { comando[$0].profondita == livello }
+        return qui.contains { ["COUNT", "SUM", "AVG", "MIN", "MAX"].contains(comando[$0].maiuscolo) && elemento($0 + 1)?.tipo == .apre }
+            && !qui.contains { ["GROUP", "OVER", "UNION"].contains(comando[$0].maiuscolo) }
+    }
+
+    /// Le colonne della tabella che il comando sta creando.
+    var colonneCreate: [String] {
+        guard verbo == "CREATE", comando.contains(where: { $0.e("TABLE") }) else { return [] }
+        return comando.indices.dropFirst().filter { i in
+            comando[i].eNome && comando[i].profondita == 1 && [.apre, .virgola].contains(comando[i - 1].tipo)
+        }.map { comando[$0].nomePulito }
+    }
+
     /// Vero se il nome può precedere un punto: è una tabella letta dalla query, o il nome che vi riceve.
     func precedeUnPunto(_ nome: String) -> Bool {
         citate.contains { uguali($0.alias ?? $0.tabella.nome, nome) }
@@ -147,6 +195,7 @@ struct CasoErrore: StrutturaComando {
         }
         if ["=", "==", "<>", "!=", "<", ">", "<=", ">=", "||"].contains(prima.testo) { return true }
         if ["LIKE", "GLOB", "BETWEEN", "THEN", "ELSE"].contains(prima.maiuscolo) { return true }
+        if prima.e("WHEN"), inValoreDiCase(i) { return true }
         if prima.e("AND"), limiteDiBetween(i - 1) { return true }
         // Un elenco dopo IN o VALUES, oppure un argomento dopo il primo, come in COALESCE(email, …).
         guard let aperta = aperte(prima: i).last, let introduce = elemento(aperta - 1) else { return false }

@@ -63,15 +63,15 @@ extension StrutturaComando {
         return parole(query(attornoA: i)).last { $0.posizione < i && parti.contains($0.testo) }?.testo
     }
 
-    /// Un numero scritto con la virgola dei decimali, come 10,5: SQL ci vede due numeri.
-    var decimaliConVirgola: (intero: String, decimali: String)? { decimaliConVirgola(da: comando.indices) }
-
-    func decimaliConVirgola(da posizioni: Range<Int>) -> (intero: String, decimali: String)? {
-        posizioni.first { i in
-            guard comando[i].tipo == .virgola, let prima = elemento(i - 1), let dopo = elemento(i + 1) else { return false }
-            return prima.tipo == .numero && dopo.tipo == .numero && prima.intervallo.upperBound == comando[i].intervallo.lowerBound
-                && comando[i].intervallo.upperBound == dopo.intervallo.lowerBound
-        }.map { (comando[$0 - 1].testo, comando[$0 + 1].testo) }
+    /// Un numero con la virgola dei decimali, come 10,5: SQL ci vede due numeri.
+    /// - Parameter i: la posizione della virgola.
+    /// - Returns: il numero come si scrive in SQL. «1.500,00» diventa 1500.00.
+    func conDecimali(_ i: Int) -> String? {
+        guard elemento(i)?.tipo == .virgola, let prima = elemento(i - 1), let dopo = elemento(i + 1), prima.tipo == .numero, dopo.tipo == .numero,
+              prima.intervallo.upperBound == comando[i].intervallo.lowerBound, comando[i].intervallo.upperBound == dopo.intervallo.lowerBound
+        else { return nil }
+        let migliaia = prima.testo.wholeMatch(of: #/[1-9]\d{0,2}\.\d{3}/#) != nil
+        return "\(migliaia ? prima.testo.replacingOccurrences(of: ".", with: "") : prima.testo).\(dopo.testo)"
     }
 
     /// Le parentesi aperte prima della posizione `i` e non ancora chiuse, dalla più esterna.
@@ -88,6 +88,11 @@ extension StrutturaComando {
         comando.indices[(i + 1)...].first { comando[$0].tipo == .chiude && comando[$0].profondita == comando[i].profondita }
     }
 
+    /// La parentesi aperta che corrisponde a quella chiusa nella posizione `i`.
+    func apertura(di i: Int) -> Int? {
+        comando[..<i].lastIndex { $0.tipo == .apre && $0.profondita == comando[i].profondita }
+    }
+
     /// Quante parentesi racchiudono la posizione `i`, contate come nella profondità degli elementi.
     func livello(_ i: Int) -> Int { aperte(prima: i).count + (comando.first?.profondita ?? 0) }
 
@@ -95,23 +100,29 @@ extension StrutturaComando {
     func inOver(_ i: Int) -> Bool { aperte(prima: i).last.map { elemento($0 - 1)?.e("OVER") == true } ?? false }
 
     /// La parte di un CASE ancora aperto in cui si trova la posizione `i`: CASE, WHEN, THEN o ELSE.
-    func parteDiCase(_ i: Int) -> String? {
+    func parteDiCase(_ i: Int) -> String? { caseAperto(i)?.parte }
+
+    /// Il CASE che contiene la posizione `i`. Con «CASE citta WHEN 'Roma'» dopo WHEN va un valore, non una condizione.
+    private func caseAperto(_ i: Int) -> (parte: String, conValore: Bool)? {
         let livello = livello(i), inizio = (aperte(prima: i).last ?? -1) + 1
-        var parti: [String] = []
-        for elemento in comando[inizio..<min(i, comando.count)] where elemento.tipo == .parolaChiave && elemento.profondita == livello {
-            switch elemento.maiuscolo {
-            case "CASE": parti.append("CASE")
-            case "WHEN", "THEN", "ELSE": if !parti.isEmpty { parti[parti.count - 1] = elemento.maiuscolo }
-            case "END": _ = parti.popLast()
+        var aperti: [(parte: String, conValore: Bool)] = []
+        for j in inizio..<max(inizio, min(i, comando.count)) where comando[j].tipo == .parolaChiave && comando[j].profondita == livello {
+            switch comando[j].maiuscolo {
+            case "CASE": aperti.append(("CASE", elemento(j + 1)?.e("WHEN") != true))
+            case "WHEN", "THEN", "ELSE": if !aperti.isEmpty { aperti[aperti.count - 1].parte = comando[j].maiuscolo }
+            case "END": _ = aperti.popLast()
             default: break
             }
         }
-        return parti.last
+        return aperti.last
     }
+
+    /// Vero se nella posizione `i` va un valore da confrontare con quello scritto dopo CASE.
+    func inValoreDiCase(_ i: Int) -> Bool { caseAperto(i).map { $0.parte == "WHEN" && $0.conValore } ?? false }
 
     /// Vero se nella posizione `i` si sta scrivendo una condizione.
     func inCondizione(_ i: Int) -> Bool {
-        if let parte = parteDiCase(i) { return parte == "WHEN" }
+        if let aperto = caseAperto(i) { return aperto.parte == "WHEN" && !aperto.conValore }
         if let aperta = aperte(prima: i).last, elemento(aperta - 1)?.e("CHECK") == true { return true }
         return !inOver(i) && ["WHERE", "HAVING", "ON"].contains(clausola(i))
     }

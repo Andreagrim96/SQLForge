@@ -121,6 +121,7 @@ struct RegolaAttivita {
             .init(sql: "INSERT INTO controlli VALUES (4,2,'no');", accettato: false),
             .init(sql: "INSERT INTO controlli VALUES (5,2,'k');", accettato: false),
             .init(sql: "INSERT INTO controlli VALUES (6,2,'boh');", accettato: false),
+            .init(sql: "INSERT INTO controlli VALUES (7,2,'OK');", accettato: false),
         ]),
         "F8": .init(nomiConsigliati: ["minuti"], colonneChiave: ["tecnico_id", "id"]),
     ]

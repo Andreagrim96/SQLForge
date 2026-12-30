@@ -34,6 +34,8 @@ struct ConsigliTests {
     static let testi: [ComandoFrainteso] = [
         .init("SELECT nome FROM clienti WHERE citta = \"Roma\"", ["ha letto \"Roma\" come un testo", "'Roma'"], "SELECT nome FROM clienti WHERE citta = 'Roma'"),
         .init("INSERT INTO clienti (id, nome, citta) VALUES (91, \"D'Angelo\", 'Bari')", ["'D''Angelo'"], nil),
+        // L'apostrofo è già doppio: non va raddoppiato ancora.
+        .init("INSERT INTO clienti (id, nome, citta) VALUES (91, \"D''Angelo\", 'Bari')", ["gli apici singoli: 'D''Angelo'."], nil),
         .init("SELECT 'nome' FROM clienti", ["'nome' fra apici è un testo, uguale in ogni riga"], "SELECT nome FROM clienti"),
         .init("SELECT nome FROM prodotti ORDER BY 'prezzo' DESC", ["'prezzo' fra apici è un testo"], "SELECT nome FROM prodotti ORDER BY prezzo DESC"),
         .init("SELECT COUNT(DISTINCT 'citta') FROM clienti", ["'citta' fra apici è un testo"], "SELECT COUNT(DISTINCT citta) FROM clienti"),
@@ -96,6 +98,12 @@ struct ConsigliTests {
         .init("SELECT nome FROM prodotti WHERE scorte > 0 & prezzo < 500", ["Il segno & non unisce due condizioni: scrivi AND"], nil),
         .init("SELECT nome FROM prodotti WHERE prezzo BETWEEN 500 AND 200", ["BETWEEN 200 AND 500"], "SELECT nome FROM prodotti WHERE prezzo BETWEEN 200 AND 500"),
         .init("SELECT id FROM ordini WHERE data BETWEEN '2026-03-31' AND '2026-01-01'", ["BETWEEN '2026-01-01' AND '2026-03-31'"], "SELECT id FROM ordini WHERE data BETWEEN '2026-01-01' AND '2026-03-31'"),
+        // Con una colonna di numeri contano i numeri, anche fra apici.
+        .init("SELECT nome FROM prodotti WHERE prezzo BETWEEN '1500' AND '90'", ["BETWEEN '90' AND '1500'"], "SELECT nome FROM prodotti WHERE prezzo BETWEEN '90' AND '1500'"),
+        .init("SELECT nome, prezzo BETWEEN 500 AND 200, scorte FROM prodotti", ["BETWEEN 200 AND 500"], "SELECT nome, prezzo BETWEEN 60 AND 2 * 60 FROM prodotti"),
+        .init("SELECT id FROM ordini WHERE strftime('%d', data) BETWEEN '10' AND '5'", ["Il primo limite", "BETWEEN '05' AND '10'"], "SELECT id FROM ordini WHERE strftime('%d', data) BETWEEN '05' AND '10'"),
+        .init("SELECT id FROM ordini WHERE strftime('%d', data) BETWEEN '5' AND '10'", ["'5' viene dopo '10'", "BETWEEN '05' AND '10'"], "SELECT id FROM ordini WHERE strftime('%d', data) BETWEEN '05' AND '10'"),
+        .init("SELECT id FROM ordini WHERE strftime('%d', data) BETWEEN '20' AND '10'", ["BETWEEN '10' AND '20'"], nil),
     ]
 
     static let numeriEDate: [ComandoFrainteso] = [
@@ -113,7 +121,16 @@ struct ConsigliTests {
         .init("SELECT nome, prezzo / 100 FROM prodotti", ["scarta i decimali", "100.0"], "SELECT nome, prezzo / 100.0 FROM prodotti"),
         .init("WITH t AS (SELECT prezzo / 100 AS euro FROM prodotti) SELECT euro FROM t", ["dividi per 100.0"], "WITH t AS (SELECT prezzo / 1e2 AS euro FROM prodotti) SELECT euro FROM t"),
         .init("SELECT nome, prezzo * 1,1 AS nuovo FROM prodotti", ["1,1 sono due valori separati", "1.1"], "SELECT nome, prezzo * 1.1, ROUND(prezzo / 100.0,2) AS nuovo FROM prodotti"),
-        .init("SELECT COUNT(email) / COUNT(*) FROM clienti", ["scarta i decimali", "moltiplica prima per 1.0"], "SELECT 1.0 * COUNT(email) / COUNT(*) FROM clienti"),
+        .init("SELECT COUNT(email) / COUNT(*) FROM clienti", ["scarta i decimali", "moltiplica prima per 1.0: COUNT(email) * 1.0 / COUNT(*)."], "SELECT 1.0 * COUNT(email) / COUNT(*) FROM clienti"),
+        // Il numero davanti alla parentesi moltiplica quando i decimali sono già persi.
+        .init("SELECT 100.0 * (COUNT(email) / COUNT(*)) FROM clienti", ["moltiplica prima per 1.0: COUNT(email) * 1.0 / COUNT(*)."], "SELECT 100.0 * (COUNT(email) * 1.0 / COUNT(*)) FROM clienti"),
+        .init("SELECT 100 * (COUNT(email) / COUNT(*)) FROM clienti", ["COUNT(email) * 1.0 / COUNT(*)."], "SELECT 100 * (COUNT(email) * 1.0 / COUNT(*)) FROM clienti"),
+        .init("SELECT SUM(prezzo * 2.0) + SUM(scorte) / COUNT(*) FROM prodotti", ["SUM(scorte) * 1.0 / COUNT(*)."], "SELECT SUM(prezzo * 2.0) + SUM(scorte) * 1.0 / COUNT(*) FROM prodotti"),
+        .init("SELECT 100 * p.scorte / SUM(p.scorte) OVER () AS quota FROM prodotti p", ["scrivi 100.0 al posto di 100"], "SELECT 100.0 * p.scorte / SUM(p.scorte) OVER () AS quota FROM prodotti p"),
+        // Una divisione fra due colonne, in mezzo ad altre voci: conta ogni divisione, non soltanto la prima.
+        .init("SELECT id, prezzo / 2.0, prezzo / scorte FROM prodotti WHERE scorte > 0", ["moltiplica prima per 1.0: prezzo * 1.0 / scorte."], "SELECT id, prezzo / 2.0, prezzo * 1.0 / scorte FROM prodotti WHERE scorte > 0"),
+        // Senza righe non c'è nulla da confrontare, ma le colonne sono di interi.
+        .init("SELECT id, prezzo / 100 FROM prodotti WHERE id > 900", ["dividi per 100.0"], "SELECT id, prezzo / 100.0 FROM prodotti WHERE id > 900"),
         // Con un numero scritto davanti basta aggiungergli i decimali.
         .init("SELECT ROUND(100 * COUNT(reso) / COUNT(*), 1) AS percentuale FROM prestiti", ["scrivi 100.0 al posto di 100"], "SELECT ROUND(100.0 * COUNT(reso) / COUNT(*), 1) AS percentuale FROM prestiti", archivio: "biblioteca"),
         .init("SELECT id, ROUND(minuti / 60, 2) AS ore FROM interventi", ["dividi per 60.0"], "SELECT id, ROUND(minuti / 60.0, 2) AS ore FROM interventi", archivio: "assistenza"),
@@ -134,12 +151,16 @@ struct ConsigliTests {
               "SELECT nome FROM prodotti p WHERE prezzo = (SELECT MAX(prezzo) FROM prodotti WHERE categoria = p.categoria)"),
         .init("SELECT nome FROM prodotti WHERE prezzo > (SELECT prezzo FROM prodotti WHERE categoria = 'Carta')", ["> usa soltanto la prima", "usa MAX, MIN o AVG"],
               "SELECT nome FROM prodotti WHERE prezzo > (SELECT MAX(prezzo) FROM prodotti WHERE categoria = 'Carta')"),
+        .init("UPDATE prodotti SET prezzo = (SELECT prezzo FROM prodotti WHERE categoria = 'Carta') WHERE id = 91", ["SET usa soltanto la prima", "MAX, MIN o AVG"],
+              "UPDATE prodotti SET prezzo = (SELECT MAX(prezzo) FROM prodotti WHERE categoria = 'Carta') WHERE id = 91"),
         .init("SELECT * FROM clienti ordini", ["Qui ordini è soltanto un altro nome di clienti", "serve JOIN"], "SELECT * FROM clienti c"),
         .init("SELECT DISTINCT(citta), nome FROM clienti", ["DISTINCT vale per tutta la riga"], "SELECT DISTINCT(citta) FROM clienti"),
         .init("UPDATE clienti SET nome = 'Zoe' AND citta = 'Bari' WHERE id = 1", ["non con AND", "nome ha ricevuto il risultato di una condizione"],
               "UPDATE clienti SET nome = 'Zoe', citta = 'Bari' WHERE id = 1 AND citta = 'Roma'"),
         .init("CREATE TABLE sedi (id, INTEGER, nome, TEXT)", ["Qui INTEGER è diventato il nome di una colonna"], "CREATE TABLE sedi (id INTEGER, nome TEXT)"),
         .init("CREATE TABLE sedi (id INTEGER, TEXT nome)", ["Qui TEXT è diventato", "senza virgola: id INTEGER"], "CREATE TABLE note (id INTEGER, text TEXT, date TEXT)"),
+        .init("CREATE TABLE sedi (id INT AUTO_INCREMENT PRIMARY KEY, nome TEXT)", ["non conosce AUTO_INCREMENT", "id INTEGER PRIMARY KEY"], "CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT)"),
+        .init("CREATE TABLE sedi (id INTEGER PRIMARY KEY, AUTO_INCREMENT, nome TEXT)", ["AUTO_INCREMENT è diventato il nome di una colonna"], nil),
         .init("SELECT nome FROM prodotti ORDER BY prezzo AND nome", ["Più colonne si separano con la virgola"], "SELECT nome FROM prodotti ORDER BY prezzo, nome"),
         .init("SELECT nome AND prezzo FROM prodotti", ["Più colonne si separano con la virgola"], "SELECT nome, prezzo > 2 * scorte AND prezzo < 500 FROM prodotti"),
         .init("SELECT categoria, nome, COUNT(*) FROM prodotti GROUP BY categoria AND nome", ["Più colonne si separano con la virgola"], nil),
@@ -149,6 +170,11 @@ struct ConsigliTests {
         .init("SELECT nome, AVG(prezzo) FROM prodotti", ["Senza GROUP BY AVG riassume"], "SELECT nome, MAX(prezzo), COUNT(*) FROM prodotti"),
         .init("SELECT categoria, nome, COUNT(*) FROM prodotti GROUP BY categoria", ["nome non è in GROUP BY"], "SELECT categoria, MAX(prezzo), nome FROM prodotti GROUP BY categoria"),
         .init("SELECT c.nome FROM clienti c JOIN ordini o", ["Dopo JOIN ordini manca ON"], "SELECT c.nome FROM clienti c CROSS JOIN ordini o"),
+        // Collegate fra loro le prime due, la terza resta fuori.
+        .init("SELECT c.nome FROM clienti c, ordini o, prodotti p WHERE c.id = o.cliente_id AND p.prezzo BETWEEN 100 AND 200", ["Fra clienti e prodotti manca il collegamento"],
+              "SELECT c.nome FROM clienti c, ordini o, righe r WHERE c.id = o.cliente_id AND (r.ordine_id = o.id OR r.ordine_id = 0)"),
+        .init("SELECT a.nome, b.nome FROM clienti a, clienti b", ["Fra a e b manca il collegamento", "tutte le righe di clienti"],
+              "SELECT a.nome FROM clienti a CROSS JOIN ordini o, righe r WHERE r.ordine_id = o.id"),
         .init("SELECT * FROM clienti c, ordini o WHERE c.citta = 'Roma'", ["Fra clienti e ordini manca il collegamento"], "SELECT * FROM clienti c, ordini o WHERE c.id = o.cliente_id"),
         .init("SELECT c.nome FROM clienti c LEFT JOIN ordini o ON o.cliente_id = c.id WHERE o.stato = 'pagato'", ["scarta anche le righe senza corrispondenza", "in ON dopo AND"],
               "SELECT c.nome FROM clienti c LEFT JOIN ordini o ON o.cliente_id = c.id AND o.stato = 'pagato' WHERE c.citta = 'Roma'"),
@@ -212,6 +238,27 @@ struct ConsigliTests {
         "SELECT p.nome nome, SUM(scorte) scorte, ROUND(AVG(p.prezzo) / 100.0, 2) \"prezzo\" FROM prodotti p GROUP BY p.nome",
         "SELECT nome || NULL FROM clienti",
         "SELECT nome, scorte > 0 AS disponibile FROM prodotti WHERE disponibile",
+        // Le colonne di una CTE o di una vista contengono altro, anche con lo stesso nome.
+        "WITH t AS (SELECT id, julianday('2026-03-10') AS nome, julianday(data) AS data FROM ordini) SELECT nome - data AS giorni FROM t",
+        "WITH t AS (SELECT id, CASE WHEN stato = 'pagato' THEN 1 ELSE 0 END AS stato FROM ordini) SELECT SUM(stato) AS pagati, COUNT(*) AS tutti FROM t",
+        "WITH t AS (SELECT id, email IS NULL AS email FROM clienti) SELECT id FROM t WHERE email",
+        "CREATE VIEW v AS SELECT id, UPPER(citta) AS citta FROM clienti; SELECT id FROM v WHERE citta = 'NAPOLI'",
+        "WITH tot AS (SELECT ordine_id AS id, SUM(qta * unitario) / 100.0 AS euro FROM righe GROUP BY ordine_id), rate AS (SELECT id, euro / 3 AS rata FROM tot) SELECT id, ROUND(rata, 2) FROM rate",
+        "CREATE TABLE spese (voce TEXT, costo REAL); SELECT voce, costo / 2 FROM spese",
+        "SELECT prezzo / 60 AS ore, prezzo % 60 AS minuti FROM prodotti",
+        // Dopo la modifica le righe sono altre: quante erano prima non si può più sapere.
+        "UPDATE prodotti SET prezzo = 4000 WHERE categoria = (SELECT categoria FROM prodotti WHERE prezzo > 3000)",
+        "DELETE FROM clienti WHERE id = (SELECT id FROM clienti WHERE id > 90)",
+        // Un titolo che ripete il nome della chiave, o quello della prima query.
+        "SELECT o.id ordine_id, SUM(r.qta * r.unitario) totale FROM ordini o JOIN righe r ON r.ordine_id = o.id GROUP BY o.id",
+        "SELECT nome AS citta FROM clienti UNION SELECT nome citta FROM prodotti",
+        // Un collegamento può stare in una funzione o in un calcolo, e una riga sola non moltiplica nulla.
+        "SELECT a.nome, b.nome FROM clienti a, clienti b WHERE LOWER(a.nome) = LOWER(b.nome)",
+        "SELECT a.id, b.id FROM ordini a JOIN ordini b WHERE julianday(b.data) - julianday(a.data) = 1",
+        "CREATE VIEW media AS SELECT AVG(prezzo) AS m FROM prodotti; SELECT nome, prezzo - m AS scarto FROM prodotti, media",
+        "CREATE TABLE soglia (minimo INTEGER); INSERT INTO soglia VALUES (100); SELECT nome FROM prodotti, soglia WHERE prezzo > 50",
+        "SELECT strftime('%d/%m/%Y', data) FROM ordini WHERE strftime('%d/%m/%Y', data) = '10/03/2026' OR strftime('%d/%m/%Y', data) IN ('15/03/2026', '16/03/2026')",
+        "SELECT CASE citta WHEN 'Roma' THEN 'capitale' ELSE 'altrove' END FROM clienti",
         // Un numero da solo vuol dire «diverso da zero».
         "SELECT nome FROM prodotti WHERE scorte",
         "SELECT nome FROM prodotti WHERE NOT scorte AND prezzo > 100",

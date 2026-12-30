@@ -11,9 +11,9 @@ struct ConfrontoLettura {
         case arrotondamentoInPiu
         case numeriComeTesto
         case ripetizioni(mancanti: Int, inPiu: Int)
-        /// Le righe sono tante quante ne servono, ma alcune contengono valori diversi. La colonna c’è
-        /// solo quando è una: per nome, oppure per posizione se il nome è un calcolo.
-        case valori(righe: Int, su: Int, colonna: String?)
+        /// Le righe sono tante quante ne servono, ma alcune contengono valori diversi. Le colonne ci sono
+        /// solo quando si riconoscono: per nome, oppure per posizione se il nome di una è un calcolo.
+        case valori(righe: Int, su: Int, colonne: [String])
         case righe(mancanti: Int, inPiu: Int)
     }
 
@@ -63,23 +63,33 @@ struct ConfrontoLettura {
             return .ripetizioni(mancanti: mancanti.count, inPiu: inPiu.count)
         }
         if trovata.righe.count == attesa.righe.count {
-            return .valori(righe: inPiu.count, su: trovata.righe.count, colonna: colonnaSbagliata(trovata, attesa))
+            let sbagliate = colonneSbagliate(trovata, attesa), nomi = sbagliate.map { trovata.colonne[$0] }
+            let conNome = nomi.allSatisfy { $0.wholeMatch(of: #/[\p{L}_][\p{L}\d_]*/#) != nil }
+            return .valori(righe: inPiu.count, su: trovata.righe.count, colonne: conNome ? nomi : sbagliate.map { "\($0 + 1)" })
         }
         return .righe(mancanti: mancanti.count, inPiu: inPiu.count)
     }
 
-    /// L’unica colonna con valori diversi: senza quella, il resto coincide.
-    private static func colonnaSbagliata(_ trovata: Tabella, _ attesa: Tabella) -> String? {
+    /// Le colonne con valori diversi, quando si riconoscono.
+    private static func colonneSbagliate(_ trovata: Tabella, _ attesa: Tabella) -> [Int] {
         // Un elenco di soli nomi con un nome diverso ha una riga sbagliata, non un valore sbagliato.
-        guard attesa.colonne.count > 1 || attesa.righe.count == 1 else { return nil }
+        guard attesa.colonne.count > 1 || attesa.righe.count == 1 else { return [] }
+        func solo(_ i: Int, _ righe: [[ValoreSQL]]) -> [[ValoreSQL]] { righe.map { [$0[i]] } }
+        // La prima colonna senza ripetizioni identifica le righe: con gli stessi id si confrontano a coppie.
+        if let chiave = attesa.colonne.indices.first(where: { i in
+            Set(solo(i, attesa.righe)).count == attesa.righe.count && Confronto.stesseRighe(solo(i, trovata.righe), solo(i, attesa.righe))
+        }) {
+            let coppie = trovata.righe.compactMap { riga in
+                attesa.righe.first { $0[chiave].equivale(a: riga[chiave]) }.map { (riga, $0) }
+            }
+            return attesa.colonne.indices.filter { i in coppie.contains { !$0.0[i].equivale(a: $0.1[i]) } }
+        }
+        // Altrimenti la colonna si riconosce se è una: senza quella, il resto coincide.
         func senza(_ i: Int, _ righe: [[ValoreSQL]]) -> [[ValoreSQL]] {
             righe.map { riga in riga.indices.filter { $0 != i }.map { riga[$0] } }
         }
-        guard let i = attesa.colonne.indices.first(where: {
-            Confronto.stesseRighe(senza($0, trovata.righe), senza($0, attesa.righe))
-        }) else { return nil }
-        let nome = trovata.colonne[i]
-        return nome.wholeMatch(of: #/[\p{L}_][\p{L}\d_]*/#) == nil ? "\(i + 1)" : nome
+        let possibili = attesa.colonne.indices.filter { Confronto.stesseRighe(senza($0, trovata.righe), senza($0, attesa.righe)) }
+        return possibili.count == 1 ? possibili : []
     }
 
     /// Vero se i valori sono quelli attesi, arrotondati a meno cifre del richiesto.
@@ -143,15 +153,18 @@ struct ConfrontoLettura {
                     + "Qui le righe uguali vanno conservate."
             }
             return "Alcune righe compaiono troppe volte: \(righe(inPiu)) in più."
-        case .valori(_, 1, let colonna):
-            return "La riga è una sola, come richiesto, ma "
-                + (colonna.map { "la colonna \($0) non ha il valore giusto." } ?? "i valori non sono quelli giusti.")
-        case .valori(let n, _, let colonna?):
-            return "Il numero di righe è giusto, ma in \(righe(n)) la colonna \(colonna) ha un valore diverso "
-                + "da quello richiesto."
-        case .valori(let n, _, nil):
+        case .valori(_, 1, let colonne):
+            let quali = colonne.isEmpty ? "i valori non sono quelli giusti."
+                : colonne.count == 1 ? "la colonna \(colonne[0]) non ha il valore giusto."
+                : "le colonne \(colonne.inParole) non hanno i valori giusti."
+            return "La riga è una sola, come richiesto, ma \(quali)"
+        case .valori(let n, _, let colonne) where colonne.isEmpty:
             return "Il numero di righe è giusto, ma \(righe(n)) non "
                 + "\(n == 1 ? "corrisponde" : "corrispondono") alla consegna."
+        case .valori(let n, _, let colonne):
+            return "Il numero di righe è giusto, ma in \(righe(n)) "
+                + (colonne.count == 1 ? "la colonna \(colonne[0]) ha un valore diverso da quello richiesto."
+                    : "le colonne \(colonne.inParole) hanno valori diversi da quelli richiesti.")
         case .righe(let mancanti, let inPiu):
             if mancanti == 0 {
                 return "\(inPiu == 1 ? "C’è 1 riga" : "Ci sono \(inPiu) righe") in più rispetto alla consegna."
@@ -162,6 +175,23 @@ struct ConfrontoLettura {
             }
             return "\(righe(inPiu)) non \(inPiu == 1 ? "corrisponde" : "corrispondono") alla consegna "
                 + "e \(mancanti == 1 ? "ne manca 1" : "ne mancano \(mancanti)")."
+        }
+    }
+
+    /// Che cosa non va nella lettura chiesta durante la transazione.
+    static func descriviInterna(_ trovata: Tabella, _ attesa: Tabella, _ serie: SerieDati) -> String {
+        func colonne(_ n: Int) -> String { n == 1 ? "una colonna" : "\(n) colonne" }
+        let differenza = ConfrontoLettura(trovata, attesa, decimali: nil).differenza
+        switch differenza {
+        case .numeroColonne(let attese, let trovate):
+            return "La lettura intermedia mostra \(colonne(trovate)): la consegna ne chiede \(attese == 1 ? "una" : "\(attese)")."
+        case .righe(0, let inPiu):
+            return "La lettura intermedia mostra anche \(inPiu == 1 ? "un’altra riga" : "altre \(inPiu) righe"): "
+                + "con WHERE scegli soltanto \(attesa.righe.count == 1 ? "quella richiesta" : "quelle richieste")."
+        case .ordineColonne, .numeriComeTesto, .ripetizioni:
+            return "Nella lettura intermedia " + descrivi(differenza).conInizialeMinuscola
+        default:
+            return "La lettura intermedia non mostra il valore previsto " + (serie == .iniziale ? "sui dati iniziali." : "sulla seconda serie di dati.")
         }
     }
 
@@ -193,14 +223,30 @@ struct ConfrontoLettura {
 
     /// Le righe in comune, riconosciute dalle colonne chiave, hanno gli stessi valori. Chi dimentica una
     /// condizione mostra righe in più o in meno, ma può aver calcolato bene tutte le altre.
-    static func stessiValori(chiave nomi: [String], _ trovata: Tabella, _ attesa: Tabella, decimali: Int?) -> Bool {
+    /// - Returns: niente se nessuna riga è in comune: i calcoli non si possono confrontare.
+    static func stessiValori(chiave nomi: [String], _ trovata: Tabella, _ attesa: Tabella, decimali: Int?) -> Bool? {
         guard !trovata.troncata, !nomi.isEmpty, let trovate = proietta(trovata, sulle: attesa.colonne) else { return false }
         let posizioni = nomi.compactMap { attesa.colonne.firstIndex(of: $0) }
         let righe = decimali.map { arrotonda(trovate, $0) } ?? trovate
         let coppie = righe.compactMap { riga in
             attesa.righe.first { giusta in posizioni.allSatisfy { giusta[$0].equivale(a: riga[$0]) } }.map { (riga, $0) }
         }
-        return !coppie.isEmpty && coppie.allSatisfy { Confronto.equivalenti($0.0, $0.1) }
+        return coppie.isEmpty ? nil : coppie.allSatisfy { Confronto.equivalenti($0.0, $0.1) }
+    }
+
+    /// Vero se una lettura fatta durante la transazione mostra i valori temporanei, anche con altre righe o colonne.
+    /// - Parameter dopo: ciò che la stessa lettura dà alla fine. Un valore che non c'è più è temporaneo.
+    static func mostra(_ trovata: Tabella, _ attesa: Tabella, dopo: [[ValoreSQL]]) -> Bool {
+        if let righe = proietta(trovata, sulle: attesa.colonne) {
+            return attesa.righe.allSatisfy { giusta in righe.contains { Confronto.equivalenti($0, giusta) } }
+        }
+        return attesa.righe.allSatisfy { giusta in
+            let temporanei = giusta.filter { valore in !dopo.contains { $0.contains { $0.equivale(a: valore) } } }
+            return trovata.righe.contains { riga in
+                Confronto.contiene(riga, giusta)
+                    || Confronto.contiene(giusta, riga) && (temporanei.isEmpty || riga.contains { valore in temporanei.contains { $0.equivale(a: valore) } })
+            }
+        }
     }
 
     private static func proietta(_ tabella: Tabella, sulle nomi: [String]) -> [[ValoreSQL]]? {

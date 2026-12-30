@@ -42,7 +42,7 @@ extension ErroreDiScrittura {
         // «priorita = 1, 2» elenca due valori; «priorita = 1,2» può essere l'una o l'altra cosa.
         let valori = caso.inCondizione(virgola) ? piuValori(dopo: virgola - 2) : nil
         if let valori, !attaccati(virgola - 1) || !attaccati(virgola) { return valori }
-        return "I decimali si scrivono con il punto: \(intero.testo).\(decimali.testo)." + (valori.map { " " + $0 } ?? "")
+        return "I decimali si scrivono con il punto: \(caso.conDecimali(virgola) ?? "\(intero.testo).\(decimali.testo)")." + (valori.map { " " + $0 } ?? "")
     }
 
     func virgole(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
@@ -92,7 +92,7 @@ extension ErroreDiScrittura {
         let clausola = caso.clausola(punto)
         switch qui.tipo == .parolaChiave ? qui.maiuscolo : "" {
         case "SET": return "SET si scrive una volta sola: dopo la virgola va subito la colonna seguente."
-        case "DISTINCT": return "DISTINCT si scrive una volta sola, subito dopo SELECT."
+        case "DISTINCT": return distinct(comando[punto - 1])
         case "WHEN" where caso.parteDiCase(punto) == nil: return "Prima di WHEN manca CASE."
         case "AS" where caso.verbo != "WITH" || clausola != nil:
             return "AS dà un nome alla colonna scritta subito prima: davanti ad AS non va la virgola."

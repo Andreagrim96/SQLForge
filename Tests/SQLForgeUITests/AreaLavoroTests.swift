@@ -1,6 +1,7 @@
-import Foundation
+import AppKit
 @testable import SQLForgeCore
 @testable import SQLForgeUI
+import SwiftUI
 import Testing
 
 @MainActor
@@ -150,6 +151,27 @@ struct AreaLavoroTests {
             "Tabella creata.", "Indice creato.", "Vista creata.", "Trigger creato.",
             "Trigger eliminato.", "Vista eliminata.", "Indice eliminato.", "Tabella eliminata.",
         ])
+    }
+
+    @Test("Una linea separa ogni riga del risultato dalla successiva")
+    func lineeDelRisultato() async throws {
+        let tabella = Tabella(colonne: ["id"], righe: (1...4).map { [.intero($0)] })
+        let finestra = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: .borderless, backing: .buffered, defer: false)
+        finestra.isReleasedWhenClosed = false
+        finestra.contentView = NSHostingView(rootView: GrigliaRisultati(tabella: tabella))
+        finestra.contentView?.layoutSubtreeIfNeeded()
+        try await attendi("tabella pronta") { trova(NSTableView.self, in: finestra.contentView)?.numberOfRows == 4 }
+        let griglia = try #require(trova(NSTableView.self, in: finestra.contentView))
+        griglia.layoutSubtreeIfNeeded()
+        let foto = try #require(griglia.bitmapImageRepForCachingDisplay(in: griglia.bounds))
+        griglia.cacheDisplay(in: griglia.bounds, to: foto)
+        let scala = CGFloat(foto.pixelsHigh) / griglia.bounds.height
+        for riga in 0..<4 {
+            let dove = griglia.rect(ofRow: riga)
+            func colore(_ y: CGFloat) -> NSColor? { foto.colorAt(x: Int((dove.maxX - 10) * scala), y: Int(y * scala)) }
+            let linea = try #require(colore(dove.maxY - 0.5)), centro = try #require(colore(dove.midY))
+            #expect(linea != centro && centro == colore(dove.minY + 2), "riga \(riga): \(linea) e \(centro)")
+        }
     }
 
     @Test("Una query senza fine si interrompe e l’area torna utilizzabile")

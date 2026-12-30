@@ -73,6 +73,18 @@ struct RifiutiTests {
     /// La specifica vieta di «attribuire un superamento automatico basato solo su valori
     /// coincidenti» e LEGGIMI ricorda che due insiemi di prova non dimostrano la correttezza
     /// generale: qui basta che il programma non dichiari corretta la risposta.
+    /// La media calcolata sui dati visibili, o un numero vicino, darebbe le stesse righe sulle due serie del corso.
+    @Test("Una soglia scritta a mano al posto della media non passa", arguments: 14...36)
+    func sogliaScrittaAMano(_ soglia: Int) throws {
+        for pezzi in ["\(soglia)", "\(soglia).5"] {
+            let esito = try Materiali.valuta("T6.2", """
+                WITH tot AS (SELECT categoria, SUM(scorte) AS pezzi FROM prodotti GROUP BY categoria)
+                SELECT categoria, pezzi FROM tot WHERE pezzi > \(pezzi);
+                """)
+            #expect(esito.serie.map(\.corrisponde) == [true, true] && esito.giudizio == .daRivedere, "\(pezzi)")
+        }
+    }
+
     @Test("Un errore che i dati non rivelano non passa come corretto", arguments: nascosti)
     func nonPassa(_ errore: ErroreStudente) throws {
         let esito = try Materiali.valuta(errore.id, errore.sql)
@@ -821,6 +833,10 @@ struct RifiutiTests {
             WITH tot AS (SELECT categoria, SUM(scorte) AS pezzi FROM prodotti GROUP BY categoria)
             SELECT categoria, pezzi FROM tot WHERE pezzi >= (SELECT AVG(pezzi) FROM tot);
             """, ">= al posto di >"),
+        .init("T6.2", """
+            WITH tot AS (SELECT categoria, SUM(scorte) AS pezzi FROM prodotti WHERE scorte > 0 GROUP BY categoria)
+            SELECT categoria, pezzi FROM tot WHERE pezzi > (SELECT AVG(pezzi) FROM tot);
+            """, "le categorie senza pezzi non entrano nella media"),
         .init("E05.1", "SELECT nome, prezzo FROM prodotti WHERE categoria = 'Carta' AND prezzo > 3;", "euro confrontati con centesimi"),
         .init("E06.3", "SELECT id, nome FROM prodotti WHERE categoria NOT IN ('Carta', 'Disegno') AND scorte > 1 AND scorte < 10 ORDER BY id;", "estremi esclusi"),
         .init("E11.1", "SELECT id FROM ordini WHERE strftime('%m', data) = '02';", "febbraio di qualsiasi anno"),

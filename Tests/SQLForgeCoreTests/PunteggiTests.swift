@@ -299,6 +299,8 @@ struct PunteggiTests {
             SELECT id, tecnico_id FROM ticket WHERE tecnico_id = 5;
             ROLLBACK;
             """
+        static let t71 = "BEGIN; INSERT INTO lettori VALUES (92, 'Tea', 'Bari'); SELECT id, nome FROM lettori WHERE id = 92; ROLLBACK;"
+        static let f6TuttaLaRiga = Materiali.soluzione("F6").sql.replacingOccurrences(of: "SELECT id,tecnico_id", with: "SELECT *")
         static let f6Commit = Materiali.soluzione("F6").sql.replacingOccurrences(of: "ROLLBACK", with: "COMMIT")
         static let f6Aperta = Materiali.soluzione("F6").sql.replacingOccurrences(of: "ROLLBACK;", with: "")
     }
@@ -376,6 +378,15 @@ struct PunteggiTests {
         #expect(ritoccata.esito.stato == .nonSuperata)
     }
 
+    /// Una colonna in più costa i punti del risultato, come nelle altre prove, ma non fa cadere la soglia.
+    @Test("Una colonna in più nella lettura intermedia non fa perdere esame e verifica")
+    func colonnaInPiuNellaLettura() throws {
+        let esame = try Self.esameFinale(["F6": Parziali.f6TuttaLaRiga])
+        #expect(esame.punteggio("F6")?.totale == 3 && esame.esito.totale == 38 && esame.esito.stato == .superata)
+        let modulo = try Self.verifica("M7", giuste: 4, ["T7.1": Parziali.t71])
+        #expect(modulo.punteggio("T7.1")?.totale == 2 && modulo.esito.totale == 9 && modulo.esito.stato == .superata)
+    }
+
     @Test("ROLLBACK riconosciuto solo se annulla davvero una modifica", arguments: [
         ("BEGIN; UPDATE ticket SET tecnico_id = 5 WHERE id = 9 AND chiusura IS NULL AND tecnico_id IS NULL; SELECT id, tecnico_id FROM ticket WHERE id = 9; ROLLBACK;", true),
         ("BEGIN IMMEDIATE; UPDATE ticket SET tecnico_id = 5 WHERE id = 9 AND chiusura IS NULL AND tecnico_id IS NULL; SELECT id, tecnico_id FROM ticket WHERE id = 9; ROLLBACK TRANSACTION;", true),
@@ -412,6 +423,8 @@ struct PunteggiTests {
         CasoPunti("T5.1", "SELECT b.id, b.titolo, COUNT(p.id) AS n FROM libri b JOIN prestiti p ON p.libro_id = b.id AND p.reso IS NULL GROUP BY b.id, b.titolo;", [1, 0, 0], "libri senza prestiti persi"),
         CasoPunti("T5.1", "SELECT id, titolo, 0 AS n FROM libri;", [0, 0, 0], "prestiti mai consultati"),
         CasoPunti("T6.1", "SELECT id, oggetto FROM ticket WHERE chiusura IS NULL AND id NOT IN (SELECT ticket_id FROM interventi);", [1, 0, 1], "NOT IN al posto di NOT EXISTS"),
+        CasoPunti("T7.1", Parziali.t71, [1, 1, 0], "una colonna in più nella lettura intermedia"),
+        CasoPunti("T7.1", "BEGIN; INSERT INTO lettori VALUES (92, 'Tea', 'Bari'); SELECT id FROM lettori WHERE id = 92; ROLLBACK;", [1, 0, 0], "il nome non si vede"),
         CasoPunti("T7.2", Parziali.t72, [0, 0, 0], "WHERE dimenticato: modifica estranea"),
         CasoPunti("T8.1", "CREATE VIEW pagamenti AS SELECT o.id AS ordine_id, SUM(r.qta * r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id = o.id GROUP BY o.id;", [1, 0, 0], "stato non controllato"),
         CasoPunti("T1.1", "", [0, 0, 0], "risposta vuota"),
@@ -459,6 +472,7 @@ struct PunteggiTests {
         CasoPunti("F5", Parziali.f5SenzaCTE, [1, 1, 0, 1, 1], "CTE non usata"),
         CasoPunti("F5", Parziali.f5, [1, 1, 1, 0, 0], "colonne scambiate"),
         CasoPunti("F6", Parziali.f6, [1, 1, 0, 1, 0], "lettura che trova il ticket solo sui dati iniziali"),
+        CasoPunti("F6", Parziali.f6TuttaLaRiga, [1, 1, 1, 0, 0], "colonne in più nella lettura intermedia"),
         CasoPunti("F7", "CREATE TABLE controlli (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), esito TEXT NOT NULL CHECK (esito IN ('ok', 'ko')));", [1, 1, 0, 0, 0], "indice mancante"),
         CasoPunti("F7", "CREATE TABLE controlli (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), esito TEXT NOT NULL); CREATE INDEX idx_controlli_ticket ON controlli(ticket_id);", [1, 0, 1, 0, 0], "CHECK mancante"),
         CasoPunti("F1", "", [0, 0, 0, 0, 0], "risposta vuota"),

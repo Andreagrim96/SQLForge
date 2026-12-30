@@ -19,7 +19,7 @@ final class Collaudo {
 
     /// Fotografa la pagina e controlla che ciò che si vede sia intero e risponda dove si vede.
     private func fotografa(_ nome: String) throws {
-        let spostate = automa.areeSpostate, tagliati = automa.testiTagliati
+        let spostate = automa.areeSpostate, tagliati = automa.testiTagliati + automa.archiviSpezzati
         controlla(spostate.isEmpty, "\(nome): contenuto spostato \(spostate)")
         controlla(tagliati.isEmpty, "\(nome): testi tagliati \(tagliati)")
         try automa.fotografa(nome)

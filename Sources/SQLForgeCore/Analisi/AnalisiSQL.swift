@@ -139,17 +139,34 @@ public struct AnalisiIstruzione: Sendable {
     /// Le funzioni che numerano tutte le righe del risultato, senza PARTITION BY.
     private var classifiche: [(inizio: Int, nome: String?, criteri: Int)] {
         elementi.indices.compactMap { i in
-            // ROW_NUMBER ( ) OVER ( … ) AS nome
-            guard elementi[i].e("OVER"), i >= 3, i + 1 < elementi.count, elementi[i + 1].tipo == .apre,
-                  ["ROW_NUMBER", "RANK", "DENSE_RANK"].contains(elementi[i - 3].maiuscolo) else { return nil }
-            let dopo = dopoParentesi(i + 1), livello = elementi[i + 1].profondita + 1
-            let finestra = elementi[(i + 2)..<max(i + 2, dopo - 1)]
+            // ROW_NUMBER ( ) OVER ( … ) AS nome, oppure OVER finestra
+            guard elementi[i].e("OVER"), i >= 3, i + 1 < elementi.count, ["ROW_NUMBER", "RANK", "DENSE_RANK"].contains(elementi[i - 3].maiuscolo),
+                  let aperta = elementi[i + 1].tipo == .apre ? i + 1 : finestra(chiamata: elementi[i + 1].nomePulito) else { return nil }
+            let livello = elementi[aperta].profondita + 1
+            let finestra = elementi[(aperta + 1)..<max(aperta + 1, dopoParentesi(aperta) - 1)]
             guard !finestra.contains(where: { $0.profondita == livello && $0.e("PARTITION") }) else { return nil }
-            var j = dopo
+            var j = aperta == i + 1 ? dopoParentesi(aperta) : i + 2
             if j < elementi.count, elementi[j].e("AS") { j += 1 }
-            return (i - 3, j < elementi.count && elementi[j].eNome ? elementi[j].nomePulito : nil,
+            return (i - 3, j < elementi.count && elementi[j].eNome ? elementi[j].nomePulito : nomeInCTE(i),
                     finestra.filter { $0.profondita == livello && $0.tipo == .virgola }.count + 1)
         }
+    }
+
+    /// La parentesi che apre la definizione di «WINDOW nome AS (…)».
+    private func finestra(chiamata nome: String) -> Int? {
+        elementi.indices.dropFirst().dropLast(2).first { i in
+            (elementi[i - 1].e("WINDOW") || elementi[i - 1].tipo == .virgola) && uguali(elementi[i].nomePulito, nome)
+                && elementi[i + 1].e("AS") && elementi[i + 2].tipo == .apre
+        }.map { $0 + 2 }
+    }
+
+    /// Il nome che «WITH c(id, posto) AS (SELECT id, …)» dà alla colonna in cui si trova la posizione `i`.
+    private func nomeInCTE(_ i: Int) -> String? {
+        guard let cte = cte.first(where: { $0.query.contains(i) }), elementi[cte.posizione + 1].tipo == .apre else { return nil }
+        let nomi = elementi[(cte.posizione + 1)..<cte.query.lowerBound].filter(\.eNome).map(\.nomePulito)
+        let livello = elementi[cte.query.lowerBound].profondita + 1
+        let posto = elementi[cte.query.lowerBound..<i].filter { $0.tipo == .virgola && $0.profondita == livello }.count
+        return posto < nomi.count ? nomi[posto] : nil
     }
 
     // MARK: Tecniche
@@ -194,8 +211,14 @@ public struct AnalisiIstruzione: Sendable {
         }
     }
 
-    public var nomiCTE: [String] {
-        var nomi: [String] = []
+    public var nomiCTE: [String] { cte.map(\.nome) }
+
+    /// Gli elementi della query che definisce una CTE, comprese le parentesi.
+    func query(dellaCTE nome: String) -> Range<Int>? { cte.first { uguali($0.nome, nome) }?.query }
+
+    /// Le CTE: la posizione del nome e la query fra parentesi.
+    private var cte: [(nome: String, posizione: Int, query: Range<Int>)] {
+        var trovate: [(nome: String, posizione: Int, query: Range<Int>)] = []
         var i = 0
         while i < elementi.count {
             guard elementi[i].e("WITH") else { i += 1; continue }
@@ -203,7 +226,7 @@ public struct AnalisiIstruzione: Sendable {
             var j = i + 1
             if j < elementi.count, elementi[j].e("RECURSIVE") { j += 1 }
             while j < elementi.count, elementi[j].eNome {
-                let nome = elementi[j].nomePulito
+                let posizione = j
                 j += 1
                 // Elenco facoltativo dei nomi di colonna.
                 if j < elementi.count, elementi[j].tipo == .apre { j = dopoParentesi(j) }
@@ -212,7 +235,7 @@ public struct AnalisiIstruzione: Sendable {
                 if j < elementi.count, elementi[j].e("NOT") { j += 1 }
                 if j < elementi.count, elementi[j].e("MATERIALIZED") { j += 1 }
                 guard j < elementi.count, elementi[j].tipo == .apre else { break }
-                nomi.append(nome)
+                trovate.append((elementi[posizione].nomePulito, posizione, j..<dopoParentesi(j)))
                 j = dopoParentesi(j)
                 guard j < elementi.count, elementi[j].tipo == .virgola,
                       elementi[j].profondita == livello else { break }
@@ -220,21 +243,33 @@ public struct AnalisiIstruzione: Sendable {
             }
             i += 1
         }
-        return nomi
+        return trovate
     }
 
-    /// Quante copie delle CTE può creare SQLite preparando la query: il prodotto di quante volte
-    /// ciascuna viene letta.
-    var copieCTE: Double {
-        // Ogni nome compare già una volta dove la CTE è definita.
-        var letture = Dictionary(nomiCTE.map { ($0.lowercased(), -1) }) { a, _ in a }
-        guard !letture.isEmpty else { return 1 }
-        for (i, elemento) in elementi.enumerated() where elemento.eNome {
+    /// Quanti elementi copia SQLite preparando la query: ogni CTE è ricopiata in ogni punto che la legge, insieme
+    /// con quelle che legge a sua volta. Se ciascuna legge due volte la precedente, le copie raddoppiano a ogni passo.
+    var elementiCopiati: Double {
+        let cte = self.cte
+        guard !cte.isEmpty else { return 0 }
+        let posto = Dictionary(cte.enumerated().map { ($1.nome.lowercased(), $0) }) { a, _ in a }
+        let definizioni = Set(cte.map(\.posizione))
+        // Per ogni CTE, chi la legge: un'altra CTE, oppure niente se è la query principale.
+        var lettori: [[Int?]] = cte.map { _ in [] }
+        for (i, elemento) in elementi.enumerated() where elemento.eNome && !definizioni.contains(i) {
             // «totali.somma» nomina una colonna, non legge la CTE.
-            if i + 1 < elementi.count, elementi[i + 1].tipo == .punto { continue }
-            letture[elemento.nomePulito.lowercased()]? += 1
+            guard let letta = posto[elemento.nomePulito.lowercased()], i + 1 == elementi.count || elementi[i + 1].tipo != .punto else { continue }
+            lettori[letta].append(cte.indices.filter { cte[$0].query.contains(i) }.min { cte[$0].query.count < cte[$1].query.count })
         }
-        return letture.values.reduce(1) { $0 * Double(max(1, $1)) }
+        var copie: [Int: Double] = [:]
+        func conta(_ i: Int) -> Double {
+            if let gia = copie[i] { return gia }
+            // Una CTE ricorsiva legge sé stessa senza copiarsi.
+            copie[i] = 0
+            let totale = lettori[i].reduce(0) { $0 + ($1.map(conta) ?? 1) }
+            copie[i] = totale
+            return totale
+        }
+        return cte.indices.reduce(0) { $0 + conta($1) * Double(cte[$1].query.count) }
     }
 
     /// L'indice che segue la parentesi chiusa corrispondente a quella aperta in `inizio`.
@@ -332,6 +367,53 @@ public struct AnalisiIstruzione: Sendable {
 
     /// Vero se la query collega più tabelle.
     var usaJoin: Bool { elementi.contains { $0.e("JOIN") } }
+
+    /// Vero se JOIN scarta le righe senza corrispondenza e nessun LEFT JOIN le conserva.
+    var scartaSenzaCorrispondenza: Bool {
+        elementi.indices.dropFirst().contains { elementi[$0].e("JOIN") && !["CROSS", "NATURAL"].contains(elementi[$0 - 1].maiuscolo) } && !conservaSenzaCorrispondenza
+    }
+
+    var conservaSenzaCorrispondenza: Bool { elementi.contains { $0.e("LEFT") } }
+
+    /// «LEFT JOIN ticket t ON … WHERE t.chiusura IS NULL»: WHERE giudica anche la tabella di destra, e toglie righe che
+    /// LEFT JOIN aveva conservato.
+    func filtraDopoLeftJoin(in scenario: Scenario) -> Bool {
+        let struttura = Struttura(comando: elementi)
+        return elementi.indices.contains { i in
+            guard elementi[i].e("LEFT"), let join = elementi[i...].firstIndex(where: { $0.e("JOIN") }), join + 1 < elementi.count, elementi[join + 1].eNome else { return false }
+            let nome = elementi[join + 1].nomePulito, dopo = elementi.indices.contains(join + 2) && elementi[join + 2].e("AS") ? join + 3 : join + 2
+            let chiamata = elementi.indices.contains(dopo) && elementi[dopo].eNome ? elementi[dopo].nomePulito : nome
+            let query = struttura.query(attornoA: i), parole = struttura.parole(query)
+            guard let da = parole.first(where: { $0.testo == "WHERE" })?.posizione else { return false }
+            let fine = parole.first { $0.posizione > da && ["GROUP", "HAVING", "ORDER", "LIMIT", "WINDOW"].contains($0.testo) }?.posizione ?? query.upperBound
+            // Una colonna senza il nome della tabella conta se nessun'altra tabella letta ne ha una uguale.
+            let altre = scenario.tabelle.filter { tabella in !uguali(tabella.nome, nome) && elementi[query].contains { $0.eNome && uguali($0.nomePulito, tabella.nome) } }
+            return (da..<fine).contains { j in
+                guard elementi[j].eNome, elementi[j - 1].tipo != .punto else { return false }
+                if j + 1 < elementi.count, elementi[j + 1].tipo == .punto { return uguali(elementi[j].nomePulito, chiamata) }
+                return scenario.tabella(nome)?.haCampo(elementi[j].nomePulito) == true && !altre.contains { $0.haCampo(elementi[j].nomePulito) }
+            }
+        }
+    }
+
+    /// Vero se una condizione alterna AND e OR senza parentesi: AND si calcola per primo.
+    var alternaAndOr: Bool {
+        let struttura = Struttura(comando: elementi)
+        let confini: Set<String> = ["SELECT", "FROM", "JOIN", "LEFT", "ON", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "WHEN", "THEN", "ELSE", "END",
+                                    "UNION", "EXCEPT", "INTERSECT"]
+        return elementi.indices.contains { i in
+            guard elementi[i].e("OR") else { return false }
+            let livello = elementi[i].profondita
+            func conAnd(_ posizioni: [Int]) -> Bool {
+                for j in posizioni where elementi[j].profondita <= livello {
+                    if elementi[j].profondita < livello || confini.contains(elementi[j].maiuscolo) { return false }
+                    if elementi[j].e("AND"), !struttura.limiteDiBetween(j) { return true }
+                }
+                return false
+            }
+            return conAnd((0..<i).reversed()) || conAnd(Array((i + 1)..<elementi.count))
+        }
+    }
 
     /// Vero se una chiamata a ROUND chiede proprio queste cifre decimali.
     func arrotonda(a decimali: Int) -> Bool {
@@ -437,6 +519,10 @@ public struct AnalisiIstruzione: Sendable {
         }
         return trovati
     }
+}
+
+private struct Struttura: StrutturaComando {
+    let comando: [TokenSQL]
 }
 
 /// Collega gli alias e i nomi di colonna alle tabelle dello scenario.

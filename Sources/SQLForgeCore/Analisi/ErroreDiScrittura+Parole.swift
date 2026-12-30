@@ -28,7 +28,10 @@ extension ErroreDiScrittura {
             let dopo = comando[i + 1], argomento: String
             if dopo.testo == "*" { argomento = "*" } else {
                 guard dopo.eNome || dopo.tipo == .numero || dopo.tipo == .testo || dopo.e("DISTINCT") || dopo.e("CASE") else { continue }
-                argomento = dopo.eNome && caso.elemento(i + 2)?.tipo != .apre ? caso.riferimento(i + 1) : "…"
+                // «COUNT DISTINCT citta»
+                let distinto = dopo.e("DISTINCT"), colonna = distinto ? i + 2 : i + 1
+                argomento = (distinto ? "DISTINCT " : "")
+                    + (caso.elemento(colonna)?.eNome == true && caso.elemento(colonna + 1)?.tipo != .apre ? caso.riferimento(colonna) : "…")
             }
             return "\(comando[i].testo) vuole le parentesi: \(comando[i].testo)(\(argomento))."
         }
@@ -79,7 +82,7 @@ extension ErroreDiScrittura {
 
     /// Ciò che ciascun comando vuole subito dopo le sue prime parole.
     func parolaDelComando(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        if qui.e("DISTINCT") { return "DISTINCT si scrive una volta sola, subito dopo SELECT." }
+        if qui.e("DISTINCT") { return distinct(prima) }
         if qui.tipo == .apre {
             if caso.verbo == "INSERT", prima.tipo == .chiude {
                 return comando[..<punto].contains { $0.e("VALUES") } ? "Fra un gruppo di valori e il seguente va una virgola."
@@ -127,6 +130,15 @@ extension ErroreDiScrittura {
             return comando[..<punto].contains { $0.e("TABLE") } ? "Le colonne della tabella vanno fra parentesi." : nil
         default: return nil
         }
+    }
+
+    /// DISTINCT fuori posto: in «COUNT(citta DISTINCT)» e «COUNT(citta) DISTINCT» va prima della colonna, non dopo SELECT.
+    func distinct(_ prima: TokenSQL) -> String {
+        let aperta = prima.tipo == .chiude ? caso.apertura(di: punto - 1) : caso.aperte(prima: punto).last
+        guard let aperta, let funzione = caso.elemento(aperta - 1), ["COUNT", "SUM", "AVG", "MIN", "MAX", "GROUP_CONCAT"].contains(funzione.maiuscolo)
+        else { return "DISTINCT si scrive una volta sola, subito dopo SELECT." }
+        let colonna = caso.elemento(aperta + 1)?.eNome == true ? caso.riferimento(aperta + 1) : "…"
+        return "DISTINCT va subito dopo la parentesi: \(funzione.testo)(DISTINCT \(colonna))."
     }
 
     /// Le parole che si possono riconoscere anche con una lettera sbagliata.

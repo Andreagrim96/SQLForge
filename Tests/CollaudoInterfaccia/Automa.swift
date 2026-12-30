@@ -71,7 +71,15 @@ final class Automa {
     /// Toglie dalla vista un foglio o un'altra finestra aperta dalla prova.
     func nascondi(_ finestra: NSWindow?) { if !Self.aSchermo { finestra?.alphaValue = 0 } }
 
-    func pausa(_ secondi: Double) async throws { try await Task.sleep(nanoseconds: UInt64(secondi * 1e9)) }
+    /// Lascia lavorare l'app e fa passare un evento, come ogni tasto e ogni clic di una persona: è allora che macOS
+    /// chiude un passo di ⌘Z. Senza, si annullerebbero insieme cose scritte in momenti diversi.
+    func pausa(_ secondi: Double) async throws {
+        if let evento = NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                           windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0) {
+            NSApp.postEvent(evento, atStart: false)
+        }
+        try await Task.sleep(nanoseconds: UInt64(secondi * 1e9))
+    }
 
     /// Aspetta che una condizione diventi vera, controllandola di continuo.
     func attendi(_ che: String, entro secondi: Double = 6, _ condizione: () -> Bool) async throws {
@@ -192,7 +200,7 @@ final class Automa {
         finestra.makeFirstResponder(editor)
         editor.selectAll(nil)
         editor.insertText(testo, replacementRange: editor.selectedRange())
-        try await pausa(0.05)
+        try await attendi("si chiude il passo di ⌘Z") { editor.undoManager?.groupingLevel == 0 }
     }
 
     func tasto(_ carattere: String, codice: UInt16, _ modificatori: NSEvent.ModifierFlags) async throws {
@@ -287,6 +295,11 @@ final class Automa {
         }
     }
 
+    /// Il nome dell'archivio sta sempre su una riga: spezzato, una parola finirebbe divisa in due.
+    var archiviSpezzati: [String] {
+        elementi().filter { $0.etichetta.hasPrefix("Scenario ") && $0.riquadro.height > 30 }.map(\.etichetta)
+    }
+
     /// Vero se il pulsante è largo almeno quanto la sua scritta su una riga.
     func intero(_ pulsante: Elemento, scritta: String) -> Bool {
         let larghezza = NSAttributedString(string: scritta, attributes: [.font: NSFont.systemFont(ofSize: 12)]).size().width
@@ -333,8 +346,10 @@ final class Automa {
 
 extension Automa {
     /// Vero se sullo schermo una pagina bianca contiene già del testo. Senza schermo non c'è niente da aspettare.
-    func disegnato(_ riquadro: NSRect, in finestra: NSWindow) -> Bool {
+    func disegnato(_ riquadro: NSRect, in vista: NSWindow) -> Bool {
         guard Self.aSchermo else { return true }
+        // macOS fotografa un foglio insieme alla finestra a cui è attaccato.
+        let finestra = vista.sheetParent ?? vista, riquadro = finestra.convertFromScreen(vista.convertToScreen(riquadro))
         let nome = "attesa"
         guard ripresa(finestra, nome) else { return true }
         let file = cartella.appendingPathComponent(nome + ".png")

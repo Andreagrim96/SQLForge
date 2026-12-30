@@ -7,7 +7,8 @@
 ///
 /// Gli identificativi decrescono perché l'ordine di inserimento non coincida mai con quello degli id.
 /// Le quantità sono scelte in modo che qualche riga valga esattamente quanto la media: cambiandone una
-/// si perde il confronto fra «maggiore» e «maggiore o uguale» in E21.2, E24.2 e T6.2.
+/// si perde il confronto fra «maggiore» e «maggiore o uguale» in E21.2, E24.2 e T6.2. In T6.2 la media è
+/// 37 pezzi: un numero scritto a mano che va bene sulle due serie del corso, da 14 a 36, qui sbaglia.
 enum RigheDiControllo {
     /// Quanto aumentano gli identificativi delle righe ripetute. Quelli delle righe aggiunte partono da 2000.
     static let scostamento: Int64 = 1000
@@ -24,8 +25,10 @@ enum RigheDiControllo {
             -- è diverso da quello di ogni altra colonna.
             UPDATE prodotti SET scorte = 30 WHERE id = 3;
             UPDATE prodotti SET scorte = 3 WHERE id IN (5, 1005);
+            UPDATE prodotti SET scorte = 64 WHERE id = 1001;
+            UPDATE prodotti SET scorte = 15 WHERE id = 1008;
             -- Un nome che comincia per Pen ma non per Penn.
-            UPDATE prodotti SET nome = 'Pendaglio' WHERE id = 1009;
+            UPDATE prodotti SET nome = 'Pendaglio', scorte = 1 WHERE id = 1009;
             -- Nomi di tre lettere che non finiscono in a, un nome più lungo con la a al terzo posto, email
             -- presenti e assenti nelle stesse città, un secondo Bruno.
             INSERT INTO clienti VALUES
@@ -35,10 +38,13 @@ enum RigheDiControllo {
                 (2002, 'Ugo', 'Milano', 'ugo@example.org'),
                 (2001, 'Bruno', 'Bari', 'altro.bruno@example.org');
             -- Prezzi e scorte sui confini delle consegne: 299, 300 e 301; 499, 500 e 501; 999, 1000 e 1001;
-            -- un pezzo, dieci, undici. Due coppie di categorie con gli stessi pezzi in totale.
+            -- un pezzo, dieci, undici. Due coppie di categorie con gli stessi pezzi in totale, una che non ne ha
+            -- e una appena sopra la media: chi dimentica quella vuota nel fare la media la perde.
             INSERT INTO prodotti VALUES
+                (2015, 'Vaso', 'Giardino', 200, 40),
+                (2014, 'Cornice', 'Legno', 700, 0),
                 (2013, 'Compasso', 'Disegno', 1500, 7),
-                (2012, 'Penna rossa', 'Scrittura', 150, 3),
+                (2012, 'Penna rossa', 'Scrittura', 150, 27),
                 (2011, 'Lampada', 'Arredo', 499, 1),
                 (2010, 'Gesso', 'Vernici', 50, 1),
                 (2009, 'Album', 'Carta', 299, 5),
@@ -100,8 +106,9 @@ enum RigheDiControllo {
             UPDATE ticket SET tecnico_id = 1 WHERE id = 1002;
             INSERT INTO tecnici VALUES (2003, 'Dino', 'Pisa'), (2002, 'Rita', 'Bari'), (2001, 'Ugo', 'Roma');
             -- Ogni riga soddisfa solo alcune delle condizioni chieste insieme: urgente ma chiuso, senza
-            -- tecnico ma chiuso, «Errore» non all'inizio, un altro febbraio.
+            -- tecnico ma chiuso, «Errore» non all'inizio, un altro febbraio, un'area che i dati del corso non hanno.
             INSERT INTO ticket VALUES
+                (2006, 'Cuffie mute', 'Telefonia', 1, '2025-04-07', '2025-04-08', NULL),
                 (2005, 'Errore vecchio', 'Rete', 3, '2025-01-15', '2025-01-20', NULL),
                 (2004, 'Un Errore raro', 'Software', 1, '2026-01-31', NULL, 2003),
                 (2003, 'Stampante', 'Hardware', 2, '2025-02-10', '2025-02-12', 2002),

@@ -92,7 +92,9 @@ extension ErroreDiScrittura {
             let valore = caso.elemento(punto + 2).map { $0.eNome || $0.tipo == .numero ? caso.riferimento(punto + 2) : "…" } ?? "…"
             return "Al posto di \(qui.testo)= scrivi per intero \(prima.testo) = \(prima.testo) \(qui.testo) \(valore)."
         }
-        if let verso = ["CRESCENTE": "ASC", "ASCENDENTE": "ASC", "DECRESCENTE": "DESC", "DISCENDENTE": "DESC"][qui.maiuscolo], caso.clausola(punto) == "ORDER" {
+        // «ORDER BY prezzo DESCENDING», «ORDER BY prezzo decrescente»
+        if caso.clausola(punto) == "ORDER", qui.tipo == .nome,
+           let verso = [("ASCEN", "ASC"), ("CRESC", "ASC"), ("DESCEN", "DESC"), ("DISCEN", "DESC"), ("DECRES", "DESC")].first(where: { qui.maiuscolo.hasPrefix($0.0) })?.1 {
             return "Al posto di \(qui.testo) scrivi \(verso)."
         }
         if qui.e("ISNULL"), dopo?.tipo == .apre {
@@ -134,7 +136,11 @@ extension ErroreDiScrittura {
 
     /// «id NOT 1», «citta NOT = 'Roma'»: NOT da solo non confronta.
     func negazione(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        guard prima.e("NOT"), conclude(punto - 2), caso.inCondizione(punto) else { return nil }
+        guard prima.e("NOT"), conclude(punto - 2) else { return nil }
+        guard caso.inCondizione(punto) else {
+            // «FROM clienti citta NOT IN ('Roma')»: citta passa per un alias.
+            return caso.eConfronto(punto) && conclude(punto - 3) ? manca(fra: punto - 2) : nil
+        }
         if qui.tipo == .apre { return "Per escludere più valori scrivi NOT IN, poi l’elenco fra parentesi." }
         if qui.e("IS") { return "NOT va dopo IS: scrivi IS NOT NULL." }
         let valore = ["=", "=="].contains(qui.testo) ? punto + 1 : punto
@@ -182,7 +188,8 @@ extension ErroreDiScrittura {
         }
         // «prezzo > 100 AND < 200»: ogni condizione ripete la colonna. Con LIKE SQLite si ferma sull'elemento dopo.
         for i in [punto, punto - 1] where caso.eConfronto(i) && (i == punto || prima.e("LIKE")) {
-            guard let introduce = caso.elemento(i - 1), !caso.limiteDiBetween(i - 1),
+            // In «FROM clienti citta NOT IN (…)» la colonna c'è, manca WHERE.
+            guard let introduce = caso.elemento(i - 1), !caso.limiteDiBetween(i - 1), !introduce.e("NOT") || !conclude(i - 2),
                   ["WHERE", "AND", "OR", "ON", "HAVING", "WHEN", "NOT"].contains(introduce.maiuscolo)
                     || introduce.tipo == .apre && caso.inCondizione(i) else { continue }
             return "Prima di \(comando[i].maiuscolo) manca la colonna da confrontare."

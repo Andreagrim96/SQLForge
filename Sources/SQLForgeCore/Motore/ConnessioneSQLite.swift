@@ -108,13 +108,15 @@ final class ConnessioneSQLite {
         guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else { throw errore("«\(sql)»:") }
     }
 
-    /// Legge il risultato di un solo comando del corso.
+    /// Legge il risultato di un solo comando. Un comando che scrive viene rifiutato: anche una prova fatta su una
+    /// query di chi studia, per esempio per un consiglio, non deve cambiare la copia.
     func leggi(_ sql: String) throws -> Tabella {
         var istruzione: OpaquePointer?
         guard sqlite3_prepare_v3(db, sql, -1, 0, &istruzione, nil) == SQLITE_OK, let istruzione else {
             throw errore("«\(sql)»:")
         }
         defer { sqlite3_finalize(istruzione) }
+        guard sqlite3_stmt_readonly(istruzione) != 0 else { throw ErroreMotore(messaggio: "«\(sql)» non è una lettura.") }
         var tabella = Tabella(colonne: Self.colonne(istruzione), righe: [])
         while true {
             let rc = sqlite3_step(istruzione)

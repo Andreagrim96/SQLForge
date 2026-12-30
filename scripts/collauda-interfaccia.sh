@@ -22,7 +22,9 @@ regole="(version 1)(allow default)(deny user-preference-write)(deny file-write* 
 export eseguibile foto regole ASPETTO="${ASPETTO:-}"
 
 prova() {
-  sandbox-exec -p "$regole" "$eseguibile" "$foto" "$1" "$2" ${ASPETTO:+-aspetto "$ASPETTO"}
+  # Con un mouse le barre di scorrimento sono sempre visibili e tolgono spazio: nella finestra piccola è il caso peggiore.
+  [ "$1" = stretta ] && barre=Always || barre=Automatic
+  sandbox-exec -p "$regole" "$eseguibile" "$foto" "$1" "$2" -AppleShowScrollBars $barre ${ASPETTO:+-aspetto "$ASPETTO"}
 }
 
 una() {

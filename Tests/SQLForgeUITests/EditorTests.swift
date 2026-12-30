@@ -238,6 +238,24 @@ struct EditorTests {
         #expect(vista.string == "• uno\n")
     }
 
+    @Test("A capo in mezzo a un elenco non raddoppia il punto", arguments: [
+        ("• uno\n• due", NSRange(location: 6, length: 0), "• uno\n\n• due", 7),
+        ("• uno\n• due", NSRange(location: 7, length: 0), "• uno\n\n• due", 8),
+        ("• uno\n• due", NSRange(location: 8, length: 0), "• uno\n• \n• due", 11),
+        ("• uno\n• due", NSRange(location: 9, length: 0), "• uno\n• d\n• ue", 12),
+        ("  • uno", NSRange(location: 0, length: 0), "\n  • uno", 1),
+        ("  • uno", NSRange(location: 7, length: 0), "  • uno\n  • ", 12),
+        ("• uno\n• due", NSRange(location: 0, length: 11), "\n", 1),
+        ("• uno\n• due", NSRange(location: 3, length: 6), "• u\n• ue", 6),
+    ])
+    func aCapoNelMezzo(_ prima: String, _ scelta: NSRange, _ dopo: String, _ cursore: Int) {
+        let (vista, _) = vista(prima)
+        vista.setSelectedRange(scelta)
+        vista.insertNewline(nil)
+        #expect(vista.string == dopo && vista.selectedRange() == NSRange(location: cursore, length: 0),
+                "\(vista.string.debugDescription) \(vista.selectedRange())")
+    }
+
     @Test("Annullando e ripristinando si salva ciò che torna a video")
     func annulla() async throws {
         var salvati: [String] = []
@@ -382,6 +400,38 @@ struct EditorTests {
         #expect(vista.string.trimmingCharacters(in: .newlines) == "Città: è più l’ultima")
         #expect(!sito.contattato, "ha chiesto \(sito.indirizzo)")
     }
+
+    /// Dove una pagina può nascondere un indirizzo. `@` è il sito, che non risponde mai.
+    private static let richieste = [
+        "<img src=@/a.png>", "<IMG alt='a>b' SRC='@/a.png'>", "<img alt=\"senza fine src=x> <b title=\" src=@/a.png>", "<img srcset=\"@/a.png 1x\">",
+        "<picture><source srcset='@/a.png'><img></picture>", "<input type=image src=@/a.png>", "<table background=\"@/a.png\"><tr><td>x</table>",
+        "<body background=@/a.png>", "<iframe src=\"@/a.html\"></iframe>", "<object data=\"@/a.svg\"></object>", "<embed src=\"@/a.svg\">",
+        "<video poster=\"@/a.png\" src=\"@/a.mp4\"></video>", "<svg><image href=\"@/a.png\"/></svg>", "<base href=\"@/\"><img src=a.png>",
+        "<link rel=stylesheet href=@/a.css>", "<link rel=preload as=image href=@/a.png>", "<style>p { background: url(@/a.png) }</style>",
+        "<div style='background:&#117;rl(@/a.png)'>x</div>", "<script src=@/a.js></script>", "<script>new Image().src = '@/a.png'</script>",
+        "<meta http-equiv=refresh content=\"0;url=@/\">", "<!-- \" --><img src=@/a.png>", "<style>@import url(@/a.css);",
+    ]
+
+    @Test("Nessun indirizzo di una pagina incollata arriva a macOS", arguments: richieste)
+    func senzaIndirizzi(_ pezzo: String) throws {
+        let sito = try SitoMuto()
+        let pulita = FormatoAppunti.senzaIndirizzi("<p>Prima</p>" + pezzo.replacingOccurrences(of: "@/", with: sito.indirizzo + "/"))
+        #expect(pulita.hasPrefix("<p>Prima</p>") && !pulita.contains(sito.indirizzo), "\(pulita)")
+        let testo = NSAttributedString(html: Data(pulita.utf8), documentAttributes: nil)
+        #expect(testo?.string.hasPrefix("Prima") == true && !sito.contattato)
+    }
+
+    @Test("Di una pagina incollata resta tutto ciò che descrive il testo", arguments: [
+        ("<ol start=\"3\" class=\"x\"><li value=4>uno</li></ol>", "<ol start=\"3\"><li value=4>uno</li></ol>"),
+        ("<span style=\"font-weight: 700; font-family: &quot;Segoe UI&quot;\" data-a='1'>b</span>", "<span style=\"font-weight: 700; font-family: &quot;Segoe UI&quot;\">b</span>"),
+        ("<a href=\"https://sqlite.org/lang.html\" target=_blank>guida</a>", "<a href=\"https://sqlite.org/lang.html\">guida</a>"),
+        ("<td colspan = \"2\" align='right' width=10>", "<td colspan = \"2\" align='right'>"),
+        ("<br/><hr noshade><p>", "<br><hr><p>"),
+        ("se a < b, https://sqlite.org e &lt;img src=\"x\"&gt;", "se a < b, https://sqlite.org e &lt;img src=\"x\"&gt;"),
+        ("<!--StartFragment--><b>x</b><!--EndFragment-->", "<b>x</b>"),
+        ("uno <b>due</b> tre <i class=x", "uno <b>due</b> tre "),
+    ])
+    func soloIlTesto(_ pagina: String, _ attesa: String) { #expect(FormatoAppunti.senzaIndirizzi(pagina) == attesa) }
 
     @Test("Un appunto conserva grassetto e carattere del codice dopo il salvataggio")
     func formatoRTF() throws {

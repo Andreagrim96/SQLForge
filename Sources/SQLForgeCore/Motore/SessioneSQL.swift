@@ -56,7 +56,7 @@ public final class SessioneSQL: @unchecked Sendable {
         defer { blocco.unlock() }
 
         var esito = EsitoEsecuzione()
-        if AnalisiSQL(sql).istruzioni.contains(where: { $0.copieCTE > Self.massimoCopieCTE }) {
+        if AnalisiSQL(sql).istruzioni.contains(where: { $0.elementiCopiati > Self.massimoElementiCopiati }) {
             esito.errore = ErroreSQL(genere: .memoriaEsaurita, codice: SQLITE_NOMEM, messaggio: "too many CTE references",
                                      posizione: nil, istruzione: 0, blocco: nil)
             esito.transazioneAperta = connessione.inTransazione
@@ -93,9 +93,10 @@ public final class SessioneSQL: @unchecked Sendable {
 
                 guard rc == SQLITE_OK else {
                     var errore = errore(rc, istruzione: esito.istruzioni.count, inizio: inizio)
-                    if errore.genere == .sqlite, errore.posizione == nil, let analisi {
+                    // Con troppi riferimenti nessuna vista è scritta male, e rileggerle tutte costerebbe caro.
+                    if errore.genere == .sqlite, errore.posizione == nil, !errore.messaggio.hasPrefix("too many references"), let analisi {
                         guardiano.fidato = true
-                        errore.vista = vistaConErrore(lettaDa: analisi.elementi, connessione.viste())
+                        errore.vista = vistaConErrore(errore.messaggio, lettaDa: analisi.elementi, connessione.viste())
                     }
                     esito.errore = errore
                     return
@@ -158,22 +159,24 @@ public final class SessioneSQL: @unchecked Sendable {
     }
 
     /// La vista che impedisce di eseguire un comando giusto. Se una vista ne legge un'altra conta la più interna.
-    private func vistaConErrore(lettaDa elementi: [TokenSQL], _ viste: [(nome: String, query: String)]) -> VistaConErrore? {
+    private func vistaConErrore(_ messaggio: String, lettaDa elementi: [TokenSQL], _ viste: [(nome: String, query: String)]) -> VistaConErrore? {
         let nomi = Set(elementi.filter(\.eNome).map { $0.nomePulito.lowercased() })
+        // Dentro una vista SQLite scrive «main.cliente» al posto di «cliente».
+        func essenziale(_ messaggio: String) -> String { messaggio.replacingOccurrences(of: "main.", with: "") }
         for (i, vista) in viste.enumerated() where nomi.contains(vista.nome.lowercased()) {
-            guard let difetto = connessione.difetto(di: vista.query) else { continue }
+            // Una vista può essere scritta male anche quando l'errore è un altro: «DROP TABLE v», per esempio.
+            guard let difetto = connessione.difetto(di: vista.query), essenziale(difetto.messaggio) == essenziale(messaggio) else { continue }
             var altre = viste
             altre.remove(at: i)
-            return vistaConErrore(lettaDa: LettoreSQL.leggi(vista.query), altre)
+            return vistaConErrore(messaggio, lettaDa: LettoreSQL.leggi(vista.query), altre)
                 ?? VistaConErrore(nome: vista.nome, query: vista.query, messaggio: difetto.messaggio, posizione: difetto.posizione)
         }
         return nil
     }
 
-    /// Ogni volta che una query nomina una CTE, SQLite ne copia il testo mentre prepara l'esecuzione,
-    /// quando il tempo massimo ancora non vale. Se ogni CTE usa due volte la precedente, le copie
-    /// raddoppiano a ogni passo.
-    private static let massimoCopieCTE = 100_000.0
+    /// SQLite copia le CTE mentre prepara la query, quando il tempo massimo ancora non vale: oltre questo limite
+    /// servirebbero molti secondi. Una query scritta a mano ne copia al più qualche migliaio.
+    private static let massimoElementiCopiati = 200_000.0
 
     /// - Parameter spazio: i byte che si possono ancora conservare.
     private func leggiRighe(_ istruzione: OpaquePointer, _ spazio: inout Int) -> (Tabella?, Int32) {

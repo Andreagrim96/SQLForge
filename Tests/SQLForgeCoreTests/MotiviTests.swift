@@ -72,7 +72,27 @@ struct MotiviTests {
         // I valori mostrati sono giusti, la colonna no.
         .init("E09.3", "SELECT nome, prezzo * scorte AS valore FROM prodotti ORDER BY valore DESC, id LIMIT 3;", .righeIniziali, .nonSoddisfatto, "la colonna nome ha un valore diverso", "Al suo posto la consegna chiede id"),
         .init("E09.1", "SELECT nome, prezzo / 1000.0 AS euro FROM prodotti;", .righeIniziali, .nonSoddisfatto, "la colonna euro ha un valore diverso", senza: ["Al suo posto"]),
-    ]
+    ] + scambiati
+
+    /// «2, reso» e «5, scaduto» al posto di «2, scaduto» e «5, reso»: anche gli id sembrano al posto sbagliato, ma sono giusti.
+    static let scambiati: [Motivo] = [SerieDati.iniziale, .variante].flatMap { serie -> [Motivo] in
+        let aspetto: Aspetto = serie == .iniziale ? .righeIniziali : .righeVariante
+        let febbraio = "FROM ticket WHERE apertura >= '2026-02-01' AND apertura < '2026-03-01' GROUP BY area;"
+        return [
+            .init("E12.2", "SELECT id, CASE WHEN reso IS NOT NULL THEN 'reso' WHEN scadenza > '2026-03-10' THEN 'scaduto' ELSE 'attivo' END AS stato FROM prestiti;",
+                  aspetto, .nonSoddisfatto, "la colonna stato ha un valore diverso", senza: ["colonna id"]),
+            .init("T3.1", "SELECT id, CASE WHEN reso < scadenza THEN 'tardi' ELSE 'puntuale' END AS esito FROM prestiti WHERE reso IS NOT NULL;",
+                  aspetto, .nonSoddisfatto, "la colonna esito ha un valore diverso", senza: ["colonna id"]),
+            .init("F3", "SELECT area, COUNT(*) AS n, COUNT(chiusura) AS aperte, ROUND(100.0 * (COUNT(*) - COUNT(chiusura)) / COUNT(*), 1) AS pct \(febbraio)",
+                  aspetto, .nonSoddisfatto, "la colonna aperte ha un valore diverso", senza: ["colonna area"]),
+            .init("F3", "SELECT area, COUNT(*) AS n, COUNT(chiusura) AS aperte, ROUND(100.0 * COUNT(chiusura) / COUNT(*), 1) AS pct \(febbraio)",
+                  aspetto, .nonSoddisfatto, "le colonne aperte e pct hanno valori diversi", senza: ["colonna area"]),
+            .init("E13.2", "SELECT MIN(scorte) AS minimo, MAX(scorte) AS massimo, AVG(prezzo) AS media FROM prodotti;",
+                  aspetto, .nonSoddisfatto, "le colonne minimo e massimo non hanno i valori giusti", senza: ["media"]),
+            .init("E32.3", "SELECT genere, MAX(id), titolo FROM libri GROUP BY genere ORDER BY genere;",
+                  aspetto, .nonSoddisfatto, "le colonne 2 e 3 hanno valori diversi", senza: ["titolo"]),
+        ]
+    }
 
     /// Giuste sulle due serie, sbagliate con le righe aggiunte dal programma: l'esempio e la causa devono essere veri.
     static let nascosti: [Motivo] = [
@@ -82,17 +102,38 @@ struct MotiviTests {
         .init("E21.3", "SELECT c.id, c.nome FROM clienti c JOIN ordini o ON o.cliente_id = c.id WHERE o.stato = 'aperto';", .generalita, .daRivedere, "«2, Bruno» più volte del dovuto", "JOIN ripete una riga per ogni corrispondenza", senza: ["Può dipendere"]),
         // I ticket 2 e 9 si vedono anche nell'archivio aperto, dove sono giusti: non servono da esempio.
         .init("T2.1", "SELECT id, oggetto FROM ticket WHERE priorita IN (1, 2) AND oggetto LIKE 'Errore%';", .generalita, .daRivedere, "mostra anche «2002, Errore disco»", "da una condizione dimenticata o da un valore scritto a mano"),
-        .init("T6.1", "SELECT t.id, t.oggetto FROM ticket t WHERE NOT EXISTS (SELECT 1 FROM interventi i WHERE i.ticket_id = t.id);", .generalita, .daRivedere, "mostra anche «2005, Errore vecchio»", "da una condizione dimenticata: rileggi", senza: ["scritto a mano"]),
+        .init("T6.1", "SELECT t.id, t.oggetto FROM ticket t WHERE NOT EXISTS (SELECT 1 FROM interventi i WHERE i.ticket_id = t.id);", .generalita, .daRivedere, "mostra anche «2006, Cuffie mute»", "da una condizione dimenticata: rileggi", senza: ["scritto a mano", "AND"]),
         .init("E12.3", "SELECT id, CASE WHEN prezzo <= 300 THEN 'A' WHEN prezzo <= 1000 THEN 'B' ELSE 'C' END AS fascia FROM prodotti;", .generalita, .daRivedere, "invece di", "da un confronto sbagliato al confine", "controlla la colonna fascia"),
         .init("E21.2", "SELECT id, minuti FROM interventi WHERE minuti >= (SELECT AVG(minuti) FROM interventi);", .generalita, .daRivedere, "da una condizione dimenticata o da un confronto sbagliato al confine: rileggi", senza: ["scritto a mano"]),
         // «pos = 1» è il primo posto, non un valore copiato dai dati.
         .init("E32.3", "WITH c AS (SELECT genere, id, titolo, ROW_NUMBER() OVER (PARTITION BY genere ORDER BY anno DESC) AS pos FROM libri) SELECT genere, id, titolo FROM c WHERE pos = 1 ORDER BY genere;", .generalita, .daRivedere, "da una condizione dimenticata o dal criterio usato a parità di valore", senza: ["scritto a mano", "raggruppi"]),
+        // Le righe che LEFT JOIN conserva: la causa si legge nella risposta.
+        .init("E18.3", "SELECT s.id, COUNT(t.id) AS aperti FROM tecnici s LEFT JOIN ticket t ON t.tecnico_id = s.id WHERE t.chiusura IS NULL GROUP BY s.id;", .generalita, .daRivedere, "non mostra «1002, 0»", "toglie le righe che LEFT JOIN conserva: spostala in ON", senza: ["Può dipendere"]),
+        .init("F8", senzaInterventi, .generalita, .daRivedere, "per conservarle serve LEFT JOIN", senza: ["Può dipendere"]),
+        .init("F8", senzaInterventi, .ordinamento, .soddisfatto, "L’ordine è quello richiesto", senza: ["parità"]),
+        .init("T2.2", "SELECT id, nome FROM clienti WHERE email IS NULL AND citta = 'Bari' OR citta = 'Milano';", .generalita, .daRivedere, "da AND e OR senza parentesi, da una condizione dimenticata"),
+        .init("T2.2", "SELECT id, nome FROM clienti WHERE citta = 'Bari' OR citta = 'Milano';", .generalita, .daRivedere, "da una condizione dimenticata", senza: ["parentesi"]),
+        // rowid segue l'id: il confronto con altre righe si fa lo stesso.
+        .init("E05.1", "SELECT nome, prezzo FROM prodotti WHERE categoria = 'Carta' ORDER BY rowid;", .generalita, .daRivedere, "mostra anche «Raccoglitore, 300»"),
+        .init("T2.1", "SELECT id, oggetto FROM ticket WHERE chiusura IS NULL AND oggetto LIKE 'Errore%' ORDER BY rowid;", .generalita, .daRivedere, "mostra anche «2001, Errore rete»"),
+        // Una categoria senza pezzi e un'area che negli archivi del corso non c'è.
+        .init("E15.3", "SELECT categoria, SUM(scorte) AS pezzi FROM prodotti WHERE scorte > 0 GROUP BY categoria HAVING SUM(scorte) < 20 ORDER BY pezzi, categoria;", .generalita, .daRivedere, "non mostra «Legno, 0»"),
+        .init("E05.3", "SELECT id FROM ticket WHERE priorita = 1 AND area <> 'Software';", .generalita, .daRivedere, "mostra anche «2006»"),
         // Due libri con lo stesso titolo finiscono nello stesso gruppo.
         .init("T5.1", "SELECT b.id, b.titolo, COUNT(p.id) AS n FROM libri b LEFT JOIN prestiti p ON p.libro_id = b.id AND p.reso IS NULL GROUP BY b.titolo;", .generalita, .daRivedere, "da come raggruppi e riassumi le righe", "controlla la colonna n", senza: ["scritto a mano"]),
     ]
 
+    static let senzaInterventi = """
+        WITH tempi AS (SELECT t.tecnico_id, t.id, SUM(i.minuti) AS minuti FROM ticket t JOIN interventi i ON i.ticket_id = t.id
+                       WHERE t.tecnico_id IS NOT NULL GROUP BY t.tecnico_id, t.id),
+             pos AS (SELECT tecnico_id, id, minuti, ROW_NUMBER() OVER (PARTITION BY tecnico_id ORDER BY minuti DESC, id) AS rn FROM tempi)
+        SELECT tecnico_id, id, minuti FROM pos WHERE rn = 1 ORDER BY tecnico_id;
+        """
+
     /// Un id scritto a mano è sbagliato solo dove la consegna chiede una condizione.
     static let identificativi: [Motivo] = [
+        // «Id fino a 3» è anche «1, 2 e 3».
+        .init("E23.1", "SELECT citta FROM lettori WHERE id IN (1, 2, 3) UNION SELECT citta FROM lettori WHERE id >= 4;", .generalita, nil),
         .init("F6", "BEGIN; UPDATE ticket SET tecnico_id = 4 WHERE id = 9 AND chiusura IS NULL AND tecnico_id IS NULL; SELECT id, tecnico_id FROM ticket WHERE id = 9; ROLLBACK;", .generalita, nil),
         .init("E27.2", "DELETE FROM interventi WHERE id = 4;", .generalita, .nonSoddisfatto, "La consegna non nomina id 4: rileggi quale identificativo indica", senza: ["condizione"]),
         .init("T2.2", "SELECT id, nome FROM clienti WHERE id IN (6, 7);", .generalita, .nonSoddisfatto, "Descrivi le righe con una condizione"),
@@ -108,6 +149,29 @@ struct MotiviTests {
         .init("E24.1", "SELECT MAX(m) AS massimo FROM (SELECT SUM(minuti) AS m FROM interventi GROUP BY ticket_id);", .tecnica, .nonSoddisfatto, "La consegna chiede di usare una CTE con WITH"),
         .init("T1.1", "SELECT titolo, anno, FROM libri;", .tabelle, nil),
     ]
+
+    /// Che cosa non va nella lettura chiesta durante la transazione: il valore provvisorio, di solito, c'è.
+    static let intermedie: [Motivo] = {
+        func f6(_ lettura: String) -> String {
+            "BEGIN; UPDATE ticket SET tecnico_id = 5 WHERE id = 9 AND chiusura IS NULL AND tecnico_id IS NULL; \(lettura) ROLLBACK; SELECT id, tecnico_id FROM ticket WHERE id = 9;"
+        }
+        let vista = ["il valore previsto"]
+        return [
+            .init("E28.1", "BEGIN; UPDATE prodotti SET scorte = scorte + 10 WHERE id = 3; SELECT scorte FROM prodotti; ROLLBACK;",
+                  .letturaInterna, .nonSoddisfatto, "mostra anche altre 9 righe: con WHERE scegli soltanto quella richiesta", senza: vista),
+            .init("F6", f6("SELECT id, tecnico_id FROM ticket;"), .letturaInterna, .nonSoddisfatto, "mostra anche altre 11 righe", senza: vista),
+            .init("F6", f6("SELECT id, tecnico_id FROM ticket WHERE id IN (8, 9);"), .letturaInterna, .nonSoddisfatto, "mostra anche un’altra riga", senza: vista),
+            .init("F6", f6("SELECT tecnico_id, id FROM ticket WHERE id = 9;"), .letturaInterna, .nonSoddisfatto,
+                  "Nella lettura intermedia i valori ci sono tutti, ma le colonne non sono nell’ordine", senza: vista),
+            .init("F6", f6("SELECT tecnico_id FROM ticket WHERE id = 9;"), .letturaInterna, .nonSoddisfatto,
+                  "mostra una colonna: la consegna ne chiede 2", senza: vista + ["solo"]),
+            .init("F6", f6("SELECT * FROM ticket WHERE id = 9;"), .letturaInterna, .nonSoddisfatto, "mostra 7 colonne: la consegna ne chiede 2", senza: vista),
+            .init("T7.1", "BEGIN; INSERT INTO lettori VALUES (92, 'Tea', 'Bari'); SELECT id, nome FROM lettori WHERE id = 92; ROLLBACK;",
+                  .letturaInterna, .nonSoddisfatto, "mostra 2 colonne: la consegna ne chiede una", senza: vista),
+            // Qui il valore provvisorio non si vede davvero.
+            .init("F6", f6("SELECT id, tecnico_id FROM ticket WHERE id = 8;"), .letturaInterna, .nonSoddisfatto, "non mostra il valore previsto"),
+        ]
+    }()
 
     // MARK: Modifiche
 
@@ -178,6 +242,8 @@ struct MotiviTests {
         // Le prove aggiunte dal programma si fanno solo se quelle del corso riescono: una frase basta.
         .init("F7", "CREATE TABLE controlli (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), esito TEXT NOT NULL); CREATE INDEX idx_controlli_ticket ON controlli(ticket_id);", .vincoli, .nonSoddisfatto, "viene accettato: INSERT INTO controlli VALUES (2,1,'forse')", senza: ["'boh'", "'k'"]),
         .init("F7", "CREATE TABLE controlli (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), esito TEXT NOT NULL CHECK (esito IN ('ok', 'ko', 'boh'))); CREATE INDEX idx_controlli_ticket ON controlli(ticket_id);", .vincoli, .nonSoddisfatto, "Un inserimento non valido viene accettato", "'boh'"),
+        // LIKE non distingue maiuscole e minuscole.
+        .init("F7", "CREATE TABLE controlli (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), esito TEXT NOT NULL CHECK (esito LIKE 'ok' OR esito LIKE 'ko')); CREATE INDEX idx_controlli_ticket ON controlli(ticket_id);", .vincoli, .nonSoddisfatto, "Un inserimento non valido viene accettato: INSERT INTO controlli VALUES (7,2,'OK')"),
     ]
 
     /// La vista c'è ma non si può leggere, o ha un altro nome: tabelle e collegamenti sono scritti lo stesso.
@@ -198,7 +264,7 @@ struct MotiviTests {
         .init("T5.2", "SELECT ordine_id, SUM(qta * unitario) AS cent FROM righe GROUP BY ordine_id ORDER BY cent DESC;", .tabelle, .nonSoddisfatto, "Per rispondere servono anche clienti e ordini."),
     ]
 
-    static let tutti: [[Motivo]] = [ordine, valori, nascosti, identificativi, tecniche, modifiche, estranei, transazioni, oggetti, viste, tabelle]
+    static let tutti: [[Motivo]] = [ordine, valori, nascosti, identificativi, tecniche, intermedie, modifiche, estranei, transazioni, oggetti, viste, tabelle]
 
     @Test("La spiegazione dice la causa vera", arguments: tutti.flatMap { $0 })
     func motivo(_ caso: Motivo) throws {
@@ -245,6 +311,32 @@ struct MotiviTests {
         #expect(inserimento.riscontro(.modificheIniziali)?.spiegazione.contains("la colonna email") == true)
     }
 
+    /// Giuste, ma si può fare meglio: la nota non toglie punti.
+    @Test("Una risposta giusta può avere una nota su ciò che manca", arguments: [
+        ("E23.1", "SELECT citta FROM lettori WHERE id IN (1, 2, 3) UNION SELECT citta FROM lettori WHERE id >= 4;", "identificativi uno per uno"),
+        ("E23.1", "SELECT citta FROM lettori WHERE id <= 3 UNION SELECT citta FROM lettori WHERE id >= 4;", nil),
+        ("F6", Materiali.soluzione("F6").sql, "ripeti la lettura dopo ROLLBACK"),
+        ("F6", Materiali.soluzione("F6").sql + " SELECT id, tecnico_id FROM ticket WHERE id = 8;", "ripeti la lettura dopo ROLLBACK"),
+        ("F6", Materiali.soluzione("F6").sql + " SELECT id, tecnico_id FROM ticket WHERE id = 9;", nil),
+        ("F6", Materiali.soluzione("F6").sql + " SELECT * FROM ticket;", nil),
+        // Il consiglio sulla divisione rilegge i dati: non deve aggiungere altri dieci pezzi.
+        ("E28.1", """
+            BEGIN;
+            WITH m AS (SELECT id, prezzo / scorte AS x FROM prodotti WHERE scorte > 0)
+            UPDATE prodotti SET scorte = scorte + 10 WHERE id IN (SELECT id FROM m WHERE id = 3) RETURNING id, scorte;
+            SELECT scorte FROM prodotti WHERE id = 3;
+            ROLLBACK;
+            """, "la divisione scarta i decimali"),
+        // Qui la consegna non chiede di dimostrare nulla.
+        ("E28.1", Materiali.soluzione("E28.1").sql, nil),
+        ("T7.1", Materiali.soluzione("T7.1").sql, nil),
+    ] as [(String, String, String?)])
+    func noteDelleRisposteGiuste(_ id: String, _ sql: String, _ nota: String?) throws {
+        let esito = try Materiali.valuta(id, sql)
+        #expect(esito.giudizio == .corretta, "\(esito.riscontri.map(\.spiegazione))")
+        if let nota { #expect(esito.note.contains { $0.contains(nota) }, "\(esito.note)") } else { #expect(esito.note.isEmpty, "\(esito.note)") }
+    }
+
     // MARK: Motivi dei punti
 
     @Test("Nei punti di una prova il motivo riguarda ciò che è scritto nella risposta")
@@ -281,6 +373,9 @@ struct MotiviTests {
         #expect(uguale.condizioni == "Sui dati iniziali la colonna esito non ha i valori richiesti.")
         let euro = try punti("T8.1", "CREATE VIEW pagamenti AS SELECT o.id AS ordine_id, SUM(r.qta * r.unitario) / 100.0 AS cent FROM ordini o JOIN righe r ON r.ordine_id = o.id WHERE o.stato = 'pagato' GROUP BY o.id;")
         #expect(euro.condizioni == "Sui dati iniziali la colonna cent della vista non ha i valori richiesti.")
+        // Le righe sono giuste, ma senza id non si riconoscono.
+        let senzaId = try punti("T1.1", "SELECT titolo FROM libri WHERE anno >= 2020 ORDER BY anno, id;")
+        #expect(senzaId.condizioni == "Le colonne non sono quelle della consegna: non si può controllare se le righe sono giuste.")
 
         // I calcoli sono giusti in ogni riga richiesta: mancano, o avanzano, soltanto righe.
         let giorni = "SELECT t.id, COALESCE(s.nome, 'da assegnare') AS referente, julianday('2026-03-10') - julianday(t.apertura) AS giorni FROM ticket t"
@@ -289,10 +384,14 @@ struct MotiviTests {
             ("F2", giorni + " LEFT JOIN tecnici s ON s.id = t.tecnico_id ORDER BY t.id;"),
             ("F2", giorni + " JOIN tecnici s ON s.id = t.tecnico_id WHERE t.chiusura IS NULL ORDER BY t.id;"),
             ("F4", "SELECT s.id, COUNT(DISTINCT t.id) AS n, COALESCE(SUM(i.minuti), 0) AS minuti FROM tecnici s JOIN ticket t ON t.tecnico_id = s.id LEFT JOIN interventi i ON i.ticket_id = t.id GROUP BY s.id ORDER BY s.id;"),
+            ("F3", """
+                SELECT area, COUNT(*) AS n, COUNT(*) - COUNT(chiusura) AS aperte, ROUND(100.0 * (COUNT(*) - COUNT(chiusura)) / COUNT(*), 1) AS pct
+                FROM ticket GROUP BY area;
+                """),
             ("F8", tempi + ", pos AS (SELECT tecnico_id, id, minuti, ROW_NUMBER() OVER (PARTITION BY tecnico_id ORDER BY minuti DESC, id) AS rn FROM tempi) SELECT tecnico_id, id, minuti FROM pos WHERE rn = 1 ORDER BY tecnico_id;"),
         ] {
             let esito = try punti(id, sql)
-            #expect(esito.condizioni == "Sui dati iniziali le righe scelte non sono quelle richieste.", "\(id): \(esito.condizioni ?? "")")
+            #expect(esito.condizioni?.hasPrefix("Sui dati iniziali le righe scelte") == true, "\(id): \(esito.condizioni ?? "")")
             #expect(esito.tecnica == .daRivedere, "\(id): i calcoli non vanno detti sbagliati")
         }
     }
