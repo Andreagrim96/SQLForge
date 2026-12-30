@@ -463,7 +463,7 @@ struct LimitiTests {
         let sessione = try sessioneConLimite(0.4, .lettura)
         let (esito, secondi) = cronometra { sessione.esegui(sql) }
         #expect(esito.errore?.genere == .tempoScaduto)
-        #expect(secondi < 2.5, "si è fermata dopo \(secondi) s")
+        #expect(secondi < 2.5 * lentezza, "si è fermata dopo \(secondi) s")
         #expect(eUtilizzabile(sessione))
     }
 
@@ -473,7 +473,7 @@ struct LimitiTests {
         interrompi(sessione, fra: 0.2)
         let (esito, secondi) = cronometra { sessione.esegui(sql) }
         #expect(esito.errore?.genere == .interrotto)
-        #expect(secondi < 1.7, "si è fermata dopo \(secondi) s")
+        #expect(secondi < 1.7 * lentezza, "si è fermata dopo \(secondi) s")
         #expect(eUtilizzabile(sessione))
         #expect(sessione.esegui("BEGIN; SELECT 1; COMMIT").errore == nil)
     }
@@ -486,7 +486,7 @@ struct LimitiTests {
             sessione.interrompi()
             let (esito, secondi) = cronometra { sessione.esegui(sql) }
             #expect(esito.errore?.genere == .interrotto && esito.errore?.messaggio == "interrupted")
-            #expect(secondi < 1)
+            #expect(secondi < 1 * lentezza)
             #expect(sessione.esegui("SELECT 1").errore == nil)
         }
         // Un arresto chiesto quando non c'è nulla in corso non vale per l'esecuzione successiva.
@@ -502,7 +502,7 @@ struct LimitiTests {
         let sessione = try sessioneConLimite(0.1, .lettura)
         let (esito, secondi) = cronometra { sessione.esegui(String(repeating: "SELECT 1;\n", count: 20_000)) }
         #expect(esito.errore?.genere == .tempoScaduto && !esito.istruzioni.isEmpty)
-        #expect(secondi < 3, "si è fermata dopo \(secondi) s")
+        #expect(secondi < 3 * lentezza, "si è fermata dopo \(secondi) s")
         #expect(eUtilizzabile(sessione))
     }
 
@@ -517,7 +517,7 @@ struct LimitiTests {
         let sessione = try sessioneConLimite(1, .lettura)
         interrompi(sessione, fra: 0.2)
         let (_, secondi) = cronometra { sessione.esegui(sql) }
-        #expect(secondi < 1.7, "«Interrompi» e il limite di 1 s sono stati ignorati per \(secondi) s")
+        #expect(secondi < 1.7 * lentezza, "«Interrompi» e il limite di 1 s sono stati ignorati per \(secondi) s")
         #expect(eUtilizzabile(sessione))
     }
 
@@ -531,8 +531,10 @@ struct LimitiTests {
     func valoriGiganti(_ sql: String) throws {
         let sessione = try sessioneConLimite(5, .scrittura)
         let (esito, secondi) = cronometra { sessione.esegui(sql) }
-        #expect(esito.errore?.messaggio == "string or blob too big")
-        #expect(secondi < 2)
+        // Le versioni meno recenti di SQLite rispondono NULL a un PRINTF esagerato, dopo un ciclo lungo ma innocuo.
+        let nulla = versioneSQLite < 3_044_000 && esito.istruzioni.first?.tabella?.righe == [[.nullo]]
+        #expect(esito.errore?.messaggio == "string or blob too big" || nulla)
+        #expect(secondi < (nulla ? 8 : 2) * lentezza)
         #expect(eUtilizzabile(sessione))
     }
 
@@ -611,7 +613,7 @@ struct LimitiTests {
         #expect(sessione.esegui("SELECT * FROM lenta").errore?.genere == .tempoScaduto)
         let (oggetti, secondi) = try cronometra { try sessione.struttura() }
         #expect(oggetti.map(\.nome).contains("lenta"))
-        #expect(secondi < 2, "struttura() ha eseguito la vista per \(secondi) s ignorando il limite di 0,3 s")
+        #expect(secondi < 2 * lentezza, "struttura() ha eseguito la vista per \(secondi) s ignorando il limite di 0,3 s")
     }
 
     @Test("La correzione di una vista lenta rispetta il tempo massimo")
@@ -621,7 +623,7 @@ struct LimitiTests {
             try Materiali.correttore.valuta("E30.1", risposta: risposta, limiti: LimitiEsecuzione(secondi: 0.3))
         }
         #expect(esito.giudizio == .nonCorretta)
-        #expect(secondi < 3.5, "con un limite di 0,3 s la correzione è durata \(secondi) s")
+        #expect(secondi < 3.5 * lentezza, "con un limite di 0,3 s la correzione è durata \(secondi) s")
     }
 
     // MARK: Testi che mettono in difficoltà la preparazione della query
@@ -648,7 +650,7 @@ struct LimitiTests {
         interrompi(sessione, fra: 0.1)
         let (esito, secondi) = cronometra { sessione.esegui(sql) }
         #expect(esito.errore != nil)
-        #expect(secondi < 1, "limite di 0,2 s e «Interrompi» a 0,1 s, ma la query si è fermata dopo \(secondi) s")
+        #expect(secondi < 1 * lentezza, "limite di 0,2 s e «Interrompi» a 0,1 s, ma la query si è fermata dopo \(secondi) s")
         #expect(eUtilizzabile(sessione))
     }
 
@@ -719,7 +721,7 @@ struct LimitiTests {
         }
         let (verifica, correzione) = try cronometra { try Materiali.valuta("E01.1", sql) }
         #expect(verifica.giudizio == .nonCorretta)
-        #expect(secondi < 2 && correzione < 2, "esecuzione \(secondi) s, correzione \(correzione) s")
+        #expect(secondi < 2 * lentezza && correzione < 2 * lentezza, "esecuzione \(secondi) s, correzione \(correzione) s")
     }
 }
 

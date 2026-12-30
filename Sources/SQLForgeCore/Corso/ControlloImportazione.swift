@@ -122,7 +122,7 @@ struct ControlloImportazione {
                     attendi(soluzione.sql == esempio.sql && soluzione.database == esempio.database
                                 && soluzione.controllo == esempio.controllo
                                 && soluzione.spiegazione == esempio.spiegazione
-                                && soluzione.atteso == esempio.atteso,
+                                && soluzione.atteso.equivale(a: esempio.atteso),
                             File.soluzioni, esempio.id, "non corrisponde all’esempio in corso.json")
                 }
 

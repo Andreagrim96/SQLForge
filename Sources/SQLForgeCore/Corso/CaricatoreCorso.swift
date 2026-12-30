@@ -184,7 +184,7 @@ public enum CaricatoreCorso {
         mutating func json<T: Decodable>(_ file: String) -> T? {
             guard let dati = dati(file) else { return nil }
             do {
-                return try JSONDecoder().decode(T.self, from: dati)
+                return try JSONDecoder().decode(T.self, from: DecimaliJSON.conserva(dati))
             } catch let errore as DecodingError {
                 let (percorso, motivo) = Self.descrivi(errore, dati)
                 segnala(file, percorso.isEmpty ? nil : percorso, motivo)

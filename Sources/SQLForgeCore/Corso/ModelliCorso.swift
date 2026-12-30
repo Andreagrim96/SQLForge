@@ -259,6 +259,20 @@ public struct EsitoAtteso: Decodable, Hashable, Sendable {
     }
 }
 
+extension EsitoAtteso {
+    /// Gli stessi esiti, anche se un file scrive 23 e l'altro 23.0.
+    func equivale(a altro: EsitoAtteso) -> Bool {
+        func uguali(_ a: Tabella, _ b: Tabella) -> Bool {
+            a.colonne == b.colonne && Confronto.stessaSequenza(a.righe, b.righe)
+        }
+        let riscontri = [riscontro, altro.riscontro].compactMap { $0 }
+        return letture.count == altro.letture.count && zip(letture, altro.letture).allSatisfy(uguali)
+            && riscontri.count != 1 && riscontri.first.map { uguali($0, riscontri[1]) } != false
+            && variazioni == altro.variazioni && indici == altro.indici
+            && proveVincoli == altro.proveVincoli && controlloStabile == altro.controlloStabile
+    }
+}
+
 /// Una voce di soluzioni.json con SQL: esempi X, esercizi E, prove T e compiti F.
 public struct SoluzioneSQL: Decodable, Hashable, Sendable {
     public let id: String

@@ -507,7 +507,8 @@ struct CompletezzaImportazioneTests {
     private func stesseRighe(_ righe: [[ValoreSQL]], _ grezze: Any?) -> Bool {
         guard let grezze = grezze as? [[Any]], righe.count == grezze.count else { return false }
         return zip(righe, grezze).allSatisfy { riga, g in
-            riga.count == g.count && zip(riga, g.map(Self.valore)).allSatisfy { $0.equivale(a: $1) }
+            // Anche il tipo dev'essere lo stesso: 23.0 e 23 si mostrano in modo diverso.
+            riga == g.map(Self.valore)
         }
     }
 
@@ -536,6 +537,16 @@ struct CompletezzaImportazioneTests {
             #expect(identici(prova.sql, grezza["sql"]) && prova.accettato == grezza["accettato"] as? Bool, "\(id): prove_vincoli")
         }
         #expect(identici(esito.controlloStabile, g["controllo_stabile"]), "\(id): controllo_stabile")
+    }
+
+    @Test("I decimali si conservano, i testi non si toccano")
+    func decimali() throws {
+        func converti(_ testo: String) -> String { String(decoding: DecimaliJSON.conserva(Data(testo.utf8)), as: UTF8.self) }
+        #expect(converti(#"{"a":[23.0, -0.5,7,1e3,2.5e-3],"b":"x \" 1.5, 2.0","c 9.5":null}"#)
+            == #"{"a":[{"reale":23.0}, {"reale":-0.5},7,1e3,{"reale":2.5e-3}],"b":"x \" 1.5, 2.0","c 9.5":null}"#)
+        for rotto in ["", "\"", "\"\\", "[1.5", "-", "[\"a\\"] { #expect(converti(rotto).count >= rotto.count) }
+        let ritardi = try #require(Materiali.soluzione("X11").atteso.letture.first)
+        #expect(ritardi.righe.map { $0.map(\.descrizione) } == [["3", "23.0"], ["5", "9.0"]])
     }
 
     @Test("Introduzione, metodo, glossario, diagnosi, criteri e intestazioni")

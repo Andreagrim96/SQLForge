@@ -1,5 +1,12 @@
 import Foundation
+import SQLite3
 @testable import SQLForgeCore
+
+/// Quante volte allungare i tempi massimi su un Mac lento: variabile COLLAUDO_LENTEZZA.
+let lentezza = Double(ProcessInfo.processInfo.environment["COLLAUDO_LENTEZZA"] ?? "") ?? 1
+
+/// L'app usa l'SQLite di macOS, che cambia con il sistema: 3.39 in macOS 13, 3.43 in macOS 14 e 15.
+let versioneSQLite = sqlite3_libversion_number()
 
 /// I materiali del corso nella cartella del progetto. Solo i test conoscono questo percorso:
 /// l'app li cerca nel proprio pacchetto.

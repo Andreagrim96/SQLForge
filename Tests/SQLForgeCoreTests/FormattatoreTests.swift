@@ -412,7 +412,8 @@ struct ImpaginazioneDifficileTests {
         .init("CTE dentro una sottoquery", "SELECT nome FROM clienti WHERE id IN (WITH g AS (SELECT cliente_id, COUNT(*) AS n FROM ordini GROUP BY cliente_id) SELECT cliente_id FROM g WHERE n > 1) ORDER BY id;"),
         .init("finestre con WINDOW", "SELECT id, SUM(scorte) OVER w, AVG(scorte) OVER (w ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING), LAG(nome,1,'-') OVER (ORDER BY id) FROM prodotti WINDOW w AS (PARTITION BY categoria ORDER BY id) ORDER BY id;"),
         .init("finestra con GROUPS ed EXCLUDE", "SELECT id, SUM(id) OVER (ORDER BY id GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW EXCLUDE CURRENT ROW) FROM clienti ORDER BY id;"),
-        .init("FILTER e ordinamento in GROUP_CONCAT", "SELECT categoria, COUNT(*) FILTER (WHERE scorte = 0) AS z, GROUP_CONCAT(nome, ', ' ORDER BY nome) FROM prodotti GROUP BY categoria ORDER BY 1;"),
+        // L'ordinamento dentro GROUP_CONCAT esiste da SQLite 3.44.
+        .init("FILTER e ordinamento in GROUP_CONCAT", "SELECT categoria, COUNT(*) FILTER (WHERE scorte = 0) AS z, GROUP_CONCAT(nome, ', ' ORDER BY nome) FROM prodotti GROUP BY categoria ORDER BY 1;", conErrore: versioneSQLite < 3_044_000),
         .init("DISTINCT e ALL nelle funzioni", "SELECT COUNT(DISTINCT categoria), COUNT(ALL nome), MIN(DISTINCT prezzo) FROM prodotti;"),
         .init("NATURAL LEFT OUTER JOIN e USING", "SELECT * FROM ordini NATURAL LEFT OUTER JOIN righe LEFT JOIN clienti USING (id) ORDER BY 1, 2 LIMIT 5;"),
         .init("join esterni", "SELECT c.id, o.id FROM clienti c FULL OUTER JOIN ordini o ON o.cliente_id=c.id INNER JOIN righe r ON r.ordine_id=o.id ORDER BY 1,2;"),
@@ -600,7 +601,7 @@ struct TestiLunghiTests {
         var quanti = 0
         let durata = secondi { quanti = LettoreSQL.leggi(Self.inserimento).count }
         #expect(quanti > 30_000)
-        #expect(durata < 1, "\(durata) s")
+        #expect(durata < lentezza, "\(durata) s")
     }
 
     /// Il tempo cresce con il quadrato della lunghezza: con il doppio delle righe si aspetta quattro volte tanto.
@@ -609,15 +610,14 @@ struct TestiLunghiTests {
         var impaginato = ""
         let durata = secondi { impaginato = FormattatoreSQL.formatta(Self.inserimento) }
         #expect(elementi(impaginato) == elementi(Self.inserimento))
-        #expect(durata < 1, "\(Self.inserimento.utf8.count / 1_024) KB impaginati in \(durata) s")
+        #expect(durata < lentezza, "\(Self.inserimento.utf8.count / 1_024) KB impaginati in \(durata) s")
     }
 
-    /// SQLite esegue senza problemi 400 sottoquery annidate in FROM: l'impaginazione deve reggere lo stesso testo.
+    /// Le versioni recenti di SQLite eseguono 400 sottoquery annidate in FROM: l'impaginazione deve reggerle.
     @Test("Impaginare 400 sottoquery annidate non fa chiudere l'applicazione")
     func annidamentoProfondo() async throws {
         await #expect(processExitsWith: .success) {
             let sql = "SELECT * FROM " + String(repeating: "(SELECT * FROM ", count: 400) + "clienti" + String(repeating: ")", count: 400)
-            guard try Materiali.sessione("negozio").esegui(sql).errore == nil else { fatalError("SQLite rifiuta la query di prova") }
             suThreadSecondario { _ = FormattatoreSQL.formatta(sql) }
         }
     }

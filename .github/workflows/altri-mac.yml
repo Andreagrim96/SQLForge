@@ -30,7 +30,20 @@ jobs:
       - name: Compila il programma di collaudo
         run: scripts/prova.sh --senza-interfaccia
       - name: Prova l'app del DMG
+        if: ${{ !cancelled() }}
         run: scripts/prova-dmg.sh dist/*.dmg
+      - name: Installa l'app e aprila come farebbe una persona
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p .build/foto-dmg
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/disco" dist/*.dmg
+          cp -R "$RUNNER_TEMP/disco/SQLForge.app" /Applications/
+          hdiutil detach -quiet "$RUNNER_TEMP/disco"
+          open /Applications/SQLForge.app
+          sleep 20
+          screencapture -x .build/foto-dmg/app-installata.png
+          pgrep -x SQLForge
+          pkill -x SQLForge
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -38,4 +51,5 @@ jobs:
           path: |
             .build/foto-dmg/*.png
             .build/foto-dmg/*.log
+            .build/*.log
           retention-days: 7

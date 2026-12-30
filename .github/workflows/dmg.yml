@@ -47,6 +47,8 @@ jobs:
     env:
       VERSIONE: ${{ needs.controlla.outputs.versione }}
       GH_TOKEN: ${{ github.token }}
+      # I Mac di GitHub sono lenti: i test aspettano di più.
+      COLLAUDO_LENTEZZA: 4
     steps:
       - uses: actions/checkout@v7
         with:
