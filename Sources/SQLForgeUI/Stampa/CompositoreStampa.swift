@@ -225,8 +225,12 @@ struct CompositoreStampa {
                 if interrotta.serie == .variante { blocchi.append(.nota("Sulla seconda serie di dati la risposta si è interrotta.")) }
                 blocchi.append(spiegazione(errore, risposta, prova.database))
             }
+            if punteggio.azzerata { blocchi.append(.avviso(titolo: "Compito azzerato", testo: corso.compitoAzzerato)) }
             if !inBianco {
                 blocchi += punteggio.voci.map { .nota("\($0.titolo): \($0.descrizionePunti). \($0.motivo)") }
+            }
+            if let controllo = corso.regole.controlliEsame[prova.id] {
+                blocchi.append(.avviso(titolo: "Che cosa controllare", testo: controllo))
             }
             if let soluzione = corso.revisore.soluzione(prova: prova.id, dopo: consegna) {
                 blocchi.append(.insieme([.etichetta("Soluzione"), .codice(soluzione.sqlImpaginato), .testo(soluzione.spiegazione)]))
@@ -234,7 +238,8 @@ struct CompositoreStampa {
         }
         let ripasso = consegna.ripasso(corso.contenuti)
         if !ripasso.isEmpty {
-            blocchi.append(.sezione("Lezioni da ripassare"))
+            blocchi.append(.sezione("Da ripassare"))
+            if let consiglio = corso.consiglio(per: consegna) { blocchi.append(.testo(consiglio)) }
             blocchi += ripasso.compactMap { corso.contenuti.lezione($0) }.map { .testo("\($0.id.dropFirst())  \($0.titolo)") }
         }
         return DocumentoStampa(titolo: "Revisione – \(titolo)", blocchi: blocchi)
@@ -301,6 +306,17 @@ struct CompositoreStampa {
     }
 
     private func nome(_ database: String) -> String { corso.materiale.scenario(database)?.titolo ?? database }
+}
+
+/// Le frasi della revisione, uguali a video e su carta.
+extension ModelloApp.Corso {
+    var compitoAzzerato: String { "La risposta ha modificato qualcosa che la consegna non chiede. \(regole.modificaEstranea)" }
+
+    /// Che cosa ripassare, se manca ancora qualche punto.
+    func consiglio(per consegna: Consegna) -> String? {
+        let esito = consegna.esito
+        return !esito.stato.raggiunta || esito.totale < esito.massimo ? regole.ripasso[consegna.prova] : nil
+    }
 }
 
 extension EsitoProva.Stato {

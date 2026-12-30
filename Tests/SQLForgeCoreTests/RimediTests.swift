@@ -136,11 +136,269 @@ struct RimediTests {
         .init("CREATE TABLE prove (id INTEGER, cliente_nome TEXT REFERENCES clienti(nome)); INSERT INTO prove VALUES (1, 'Ada')", "Dopo REFERENCES va la chiave primaria, per esempio clienti(id)", "CREATE TABLE prove (id INTEGER, cliente_id INTEGER REFERENCES clienti(id)); INSERT INTO prove VALUES (1, 1)"),
     ]
 
+    /// Abitudini di altri database, di altri linguaggi o dell'italiano.
+    static let altreUsanze: [Rimedio] = [
+        .init("SELECT nome FROM clienti FETCH FIRST 3 ROWS ONLY", "scrivi LIMIT in fondo", "SELECT nome FROM clienti LIMIT 3"),
+        .init("SELECT nome FROM clienti MINUS SELECT nome FROM prodotti", "scrivi EXCEPT, non MINUS", "SELECT nome FROM clienti EXCEPT SELECT nome FROM prodotti"),
+        .init("SELECT nome // i nomi\nFROM clienti", "due trattini: --", "SELECT nome -- i nomi\nFROM clienti"),
+        .init("SELECT nome # i nomi\nFROM clienti", "due trattini: --", "SELECT nome -- i nomi\nFROM clienti"),
+        .init("SELECT prezzo // 100 FROM prodotti", "basta una barra sola", "SELECT prezzo / 100 FROM prodotti"),
+        .init("SELECT nome, prezzo x 2 FROM prodotti", "Per moltiplicare scrivi *, non x", "SELECT nome, prezzo * 2 FROM prodotti"),
+        .init("SELECT id FROM ordini WHERE data >= DATE '2026-01-01'", "togli DATE", "SELECT id FROM ordini WHERE data >= '2026-01-01'"),
+        .init("UPDATE prodotti SET prezzo += 10 WHERE id = 1", "prezzo = prezzo + 10", "UPDATE prodotti SET prezzo = prezzo + 10 WHERE id = 1"),
+        .init("SELECT nome FROM prodotti ORDER BY prezzo decrescente", "Al posto di decrescente scrivi DESC", "SELECT nome FROM prodotti ORDER BY prezzo DESC"),
+        .init("SELECT strftime(%Y, data) FROM ordini", "strftime('%Y', …)", "SELECT strftime('%Y', data) FROM ordini"),
+        .init("SELECT nome, IF scorte = 0 THEN 'finito' ELSE 'ok' END FROM prodotti", "senza IF", "SELECT nome, CASE WHEN scorte = 0 THEN 'finito' ELSE 'ok' END FROM prodotti"),
+        .init("SELECT nome, CASE IF scorte = 0 THEN 'finito' END FROM prodotti", "Dopo CASE scrivi WHEN, non IF", "SELECT nome, CASE WHEN scorte = 0 THEN 'finito' END FROM prodotti"),
+        .init("SELECT YEAR(data) FROM ordini", "strftime('%Y', data)", "SELECT strftime('%Y', data) FROM ordini"),
+        .init("SELECT o.id FROM ordini o WHERE MONTH(o.data) = 3", "strftime('%m', o.data)", "SELECT o.id FROM ordini o WHERE strftime('%m', o.data) = '03'"),
+        .init("SELECT LEN(nome) FROM clienti", "si scrive LENGTH(nome)", "SELECT LENGTH(nome) FROM clienti"),
+        .init("SELECT LEFT(nome, 1) FROM clienti", "SUBSTR(nome, 1, 3)", "SELECT SUBSTR(nome, 1, 1) FROM clienti"),
+        .init("SELECT AVERAGE(prezzo) FROM prodotti", "si scrive AVG(prezzo)", "SELECT AVG(prezzo) FROM prodotti"),
+        .init("SELECT NVL(email, 'assente') FROM clienti", "COALESCE(email, 'assente')", "SELECT COALESCE(email, 'assente') FROM clienti"),
+        .init("SELECT ISNULL(email, 'assente') FROM clienti", "COALESCE(email, 'assente')", "SELECT COALESCE(email, 'assente') FROM clienti"),
+        .init("SELECT nome FROM clienti WHERE ISNULL(email)", "scrivi email IS NULL", "SELECT nome FROM clienti WHERE email IS NULL"),
+        .init("SELECT prezzo + 10% FROM prodotti", "% non indica una percentuale. Per il 10% di un valore moltiplicalo per 0.1", "SELECT prezzo + prezzo * 0.1 FROM prodotti"),
+        .init("UPDATE prodotti SET prezzo = prezzo + 10%", "moltiplicalo per 0.1", "UPDATE prodotti SET prezzo = prezzo + prezzo * 0.1"),
+        .init("SELECT nome FROM clienti DOVE citta = 'Roma'", "WHERE, non DOVE", "SELECT nome FROM clienti WHERE citta = 'Roma'"),
+        .init("SELECT NOW()", "date('now'). Negli esercizi usa la data scritta nella consegna", "SELECT date('now')"),
+        .init("TRUNCATE TABLE righe", "scrivi DELETE FROM", "DELETE FROM righe"),
+        .init("START TRANSACTION", "comincia con BEGIN", "BEGIN; ROLLBACK"),
+        .init("SHOW TABLES", "sono nella scheda dei dati", "SELECT * FROM clienti"),
+        .init("USE negozio", "scrivi subito la query", "SELECT nome FROM clienti"),
+        .init("SELECT nome FROM clienti c dove c.id = 1", "scrivere WHERE, non dove", "SELECT nome FROM clienti c WHERE c.id = 1"),
+    ]
+
+    static let confronti: [Rimedio] = [
+        .init("SELECT nome FROM clienti WHERE citta IS IN ('Roma')", "Scrivi IN, senza IS", "SELECT nome FROM clienti WHERE citta IN ('Roma')"),
+        .init("SELECT nome FROM clienti WHERE citta <> IN ('Roma')", "Scrivi NOT IN, senza <>", "SELECT nome FROM clienti WHERE citta NOT IN ('Roma')"),
+        .init("SELECT nome FROM clienti WHERE citta = LIKE 'R%'", "Scrivi LIKE, senza =", "SELECT nome FROM clienti WHERE citta LIKE 'R%'"),
+        .init("SELECT nome FROM clienti WHERE citta IN = ('Roma')", "Scrivi IN, senza =", "SELECT nome FROM clienti WHERE citta IN ('Roma')"),
+        .init("SELECT nome FROM clienti WHERE id NOT 1", "scrivi <>, per esempio id <> 1", "SELECT nome FROM clienti WHERE id <> 1"),
+        .init("SELECT nome FROM clienti WHERE citta NOT = 'Roma'", "per esempio citta <> 'Roma'", "SELECT nome FROM clienti WHERE citta <> 'Roma'"),
+        .init("SELECT nome FROM clienti WHERE id =! 1", "Per «diverso da» scrivi <>", "SELECT nome FROM clienti WHERE id <> 1"),
+        .init("SELECT nome FROM clienti WHERE email NOT IS NULL", "scrivi IS NOT NULL", "SELECT nome FROM clienti WHERE email IS NOT NULL"),
+        .init("SELECT nome FROM clienti WHERE email IS NOT = NULL", "IS NOT NULL, senza =", "SELECT nome FROM clienti WHERE email IS NOT NULL"),
+        .init("SELECT nome FROM clienti WHERE email IS vuota", "mancante scrivi IS NULL", "SELECT nome FROM clienti WHERE email IS NULL"),
+        .init("SELECT nome FROM clienti WHERE email IS NOT vuota", "presente scrivi IS NOT NULL", "SELECT nome FROM clienti WHERE email IS NOT NULL"),
+        .init("SELECT nome FROM clienti WHERE citta = 'Roma', 'Bari'", "usa IN e un elenco fra parentesi", "SELECT nome FROM clienti WHERE citta IN ('Roma', 'Bari')"),
+        .init("SELECT nome FROM clienti WHERE citta = 'Roma' 'Bari'", "usa IN e un elenco fra parentesi", "SELECT nome FROM clienti WHERE citta IN ('Roma', 'Bari')"),
+        .init("SELECT nome FROM clienti WHERE citta <> 'Roma', 'Bari'", "usa NOT IN e un elenco fra parentesi", "SELECT nome FROM clienti WHERE citta NOT IN ('Roma', 'Bari')"),
+        .init("SELECT nome FROM clienti WHERE citta LIKE 'R%', 'B%'", "ripeti la condizione dopo OR", "SELECT nome FROM clienti WHERE citta LIKE 'R%' OR citta LIKE 'B%'"),
+        .init("SELECT nome FROM prodotti WHERE prezzo BETWEEN 100 200", "due limiti uniti da AND", "SELECT nome FROM prodotti WHERE prezzo BETWEEN 100 AND 200"),
+        .init("SELECT nome FROM prodotti WHERE prezzo > 100 100", "100 è scritto due volte", "SELECT nome FROM prodotti WHERE prezzo > 100"),
+        .init("SELECT nome FROM clienti WHERE citta uguale 'Roma'", "«uguale» non è un confronto di SQL: usa =", "SELECT nome FROM clienti WHERE citta = 'Roma'"),
+        .init("SELECT nome FROM clienti c WHERE c.id EXISTS (SELECT 1 FROM ordini WHERE cliente_id = c.id)", "togli c.id", "SELECT nome FROM clienti c WHERE EXISTS (SELECT 1 FROM ordini WHERE cliente_id = c.id)"),
+        .init("SELECT nome FROM prodotti WHERE prezzo > 10 euro", "togli euro", "SELECT nome FROM prodotti WHERE prezzo > 10"),
+        .init("SELECT nome FROM prodotti WHERE prezzo > 5€", "5€ non è un numero: scrivi soltanto 5", "SELECT nome FROM prodotti WHERE prezzo > 5"),
+        .init("SELECT nome FROM prodotti WHERE prezzo > €5", "senza il simbolo della moneta", "SELECT nome FROM prodotti WHERE prezzo > 5"),
+        .init("SELECT nome FROM clienti WHERE nome = ''Ada''", "un apice solo per parte: 'Ada'", "SELECT nome FROM clienti WHERE nome = 'Ada'"),
+        .init("SELECT nome FROM clienti WHERE citta = `Reggio Emilia`", "fra apici singoli: 'Reggio Emilia'", "SELECT nome FROM clienti WHERE citta = 'Reggio Emilia'"),
+        .init("SELECT citta, COUNT(*) FROM clienti GROUP BY citta WHERE COUNT(*) > 1", "scrivi HAVING, non WHERE", "SELECT citta, COUNT(*) FROM clienti GROUP BY citta HAVING COUNT(*) > 1"),
+        .init("SELECT nome FROM clienti WHERE nome = Ada'", "manca l’apice di apertura: 'Ada'", "SELECT nome FROM clienti WHERE nome = 'Ada'"),
+        .init("SELECT id FROM ordini WHERE data >= 2026-01-01'", "l’apice di apertura: '2026-01-01'", "SELECT id FROM ordini WHERE data >= '2026-01-01'"),
+        .init("SELECT nome FROM clienti WHERE citta IN ('Roma, 'Bari')", "manca l’apice che chiude 'Roma'", "SELECT nome FROM clienti WHERE citta IN ('Roma', 'Bari')"),
+        .init("SELECT nome FROM prodotti HAVING prezzo > 100", "Per scegliere le singole righe usa WHERE", "SELECT nome FROM prodotti WHERE prezzo > 100"),
+    ]
+
+    static let modifiche: [Rimedio] = [
+        .init("UPDATE clienti c SET citta = 'Bari' WHERE c.id = 1", "qui serve AS: UPDATE clienti AS c", "UPDATE clienti AS c SET citta = 'Bari' WHERE c.id = 1"),
+        .init("UPDATE clienti SET clienti.citta = 'Bari' WHERE id = 1", "soltanto il nome della colonna: citta", "UPDATE clienti SET citta = 'Bari' WHERE id = 1"),
+        .init("UPDATE clienti SET (citta = 'Bari') WHERE id = 1", "Dopo SET non servono parentesi", "UPDATE clienti SET citta = 'Bari' WHERE id = 1"),
+        .init("UPDATE clienti SET citta = 'Bari' IF id = 1", "Al posto di IF serve WHERE", "UPDATE clienti SET citta = 'Bari' WHERE id = 1"),
+        .init("INSERT INTO clienti (91, 'Zoe', 'Bari', NULL)", "Prima dei valori manca VALUES", "INSERT INTO clienti VALUES (91, 'Zoe', 'Bari', NULL)"),
+        .init("CREATE TABLE sedi (id INTEGER, nome TEXT NOTNULL)", "NOT NULL si scrive in due parole", "CREATE TABLE sedi (id INTEGER, nome TEXT NOT NULL)"),
+        .init("UPDATE FROM clienti SET citta = 'Bari'", "togli FROM", "UPDATE clienti SET citta = 'Bari'"),
+        .init("DELETE FROM righe r WHERE r.ordine_id = 1", "qui serve AS: DELETE FROM righe AS r", "DELETE FROM righe AS r WHERE r.ordine_id = 1"),
+        .init("DELETE FROM righe JOIN ordini ON ordine_id = ordini.id", "DELETE cambia una tabella sola", "DELETE FROM righe WHERE ordine_id IN (SELECT id FROM ordini)"),
+        .init("INSERT INTO clienti SET nome = 'Zoe'", "Con INSERT scrivi le colonne fra parentesi", "INSERT INTO clienti (id, nome, citta) VALUES (91, 'Zoe', 'Bari')"),
+        .init("INSERT INTO clienti (id, nome, citta) VALUES (SELECT 91, 'Zoe', 'Bari')", "togli VALUES e le parentesi", "INSERT INTO clienti (id, nome, citta) SELECT 91, 'Zoe', 'Bari'"),
+        .init("CREATE TABLE sedi (id INTEGER; nome TEXT)", "Fra parentesi si separa con la virgola", "CREATE TABLE sedi (id INTEGER, nome TEXT)"),
+        .init("CREATE TABLE sedi ()", "mancano le colonne della tabella", "CREATE TABLE sedi (id INTEGER)"),
+        .init("CREATE TABLE sedi-1 (id INTEGER)", "scrivi sedi_1", "CREATE TABLE sedi_1 (id INTEGER)"),
+        .init("CREATE TABLE 1sedi (id INTEGER)", "non può cominciare con una cifra", "CREATE TABLE sedi1 (id INTEGER)"),
+        .init("CREATE TABLE sedi (id INTEGER AUTOINCREMENT)", "soltanto dopo INTEGER PRIMARY KEY", "CREATE TABLE sedi (id INTEGER PRIMARY KEY AUTOINCREMENT)"),
+        .init("CREATE TABLE sedi (id INT PRIMARY KEY AUTOINCREMENT)", "INTEGER PRIMARY KEY, scritto per intero", "CREATE TABLE sedi (id INTEGER PRIMARY KEY AUTOINCREMENT)"),
+        .init("CREATE TABLE sedi (id INTEGER PRIMARY KEY, codice TEXT PRIMARY KEY)", "una sola PRIMARY KEY", "CREATE TABLE sedi (id INTEGER, codice TEXT, PRIMARY KEY (id, codice))"),
+        .init("CREATE TABLE sedi (id INTEGER, cliente_id INTEGER, FOREIGN KEY (cliente) REFERENCES clienti(id))", "FOREIGN KEY nomina la colonna cliente",
+              "CREATE TABLE sedi (id INTEGER, cliente_id INTEGER, FOREIGN KEY (cliente_id) REFERENCES clienti(id))"),
+        .init("CREATE TABLE sedi (id INTEGER, cliente_id INTEGER FOREIGN KEY REFERENCES clienti(id))", "basta REFERENCES, senza FOREIGN KEY",
+              "CREATE TABLE sedi (id INTEGER, cliente_id INTEGER REFERENCES clienti(id))"),
+        .init("CREATE TABLE sedi (id INTEGER, cliente_id INTEGER, FOREIGN KEY (cliente_id) clienti(id))", "Prima di clienti manca REFERENCES",
+              "CREATE TABLE sedi (id INTEGER, cliente_id INTEGER, FOREIGN KEY (cliente_id) REFERENCES clienti(id))"),
+        .init("CREATE TABLE sedi (id INTEGER, stato TEXT DEFAULT)", "Dopo DEFAULT manca il valore", "CREATE TABLE sedi (id INTEGER, stato TEXT DEFAULT 'aperta')"),
+        .init("CREATE VIEW care AS (SELECT nome FROM prodotti)", "Dopo AS la query si scrive senza parentesi", "CREATE VIEW care AS SELECT nome FROM prodotti"),
+        .init("DROP righe", "Dopo DROP va TABLE, VIEW oppure INDEX", "DROP TABLE righe"),
+    ]
+
+    static let calcoli: [Rimedio] = [
+        .init("SELECT SUM() FROM prodotti", "Fra le parentesi di SUM manca il valore", "SELECT SUM(prezzo) FROM prodotti"),
+        .init("SELECT SUM(*) FROM prodotti", "l’asterisco si usa soltanto con COUNT", "SELECT COUNT(*) FROM prodotti"),
+        .init("SELECT COUNT(nome, citta) FROM clienti", "COUNT vuole una colonna sola", "SELECT COUNT(nome) FROM clienti"),
+        .init("SELECT COUNT(DISTINCT *) FROM clienti", "vuole il nome di una colonna, non l’asterisco", "SELECT COUNT(DISTINCT citta) FROM clienti"),
+        .init("SELECT DISTINCT(*) FROM clienti", "SELECT DISTINCT *", "SELECT DISTINCT * FROM clienti"),
+        .init("SELECT COALESCE(email) FROM clienti", "separati da una virgola", "SELECT COALESCE(email, '') FROM clienti"),
+        .init("SELECT ROUND(AVG(prezzo, 2)) FROM prodotti", "ROUND(AVG(…), 2)", "SELECT ROUND(AVG(prezzo), 2) FROM prodotti"),
+        .init("SELECT CAST(prezzo, REAL) FROM prodotti", "CAST(prezzo AS REAL)", "SELECT CAST(prezzo AS REAL) FROM prodotti"),
+        .init("SELECT nome, CASE WHEN scorte = 0 THEN 'finito', ELSE 'ok' END FROM prodotti", "senza virgole", "SELECT nome, CASE WHEN scorte = 0 THEN 'finito' ELSE 'ok' END FROM prodotti"),
+        .init("SELECT nome, ROW_NUMBER() OVER (GROUP BY categoria) FROM prodotti", "PARTITION BY, non con GROUP BY", "SELECT nome, ROW_NUMBER() OVER (PARTITION BY categoria) FROM prodotti"),
+        .init("SELECT nome, ROW_NUMBER() OVER prezzo FROM prodotti", "Dopo OVER servono le parentesi", "SELECT nome, ROW_NUMBER() OVER (ORDER BY prezzo) FROM prodotti"),
+        .init("SELECT nome, ROW_NUMBER(prezzo) OVER (ORDER BY prezzo) FROM prodotti", "parentesi vuote: ROW_NUMBER()", "SELECT nome, ROW_NUMBER() OVER (ORDER BY prezzo) FROM prodotti"),
+        .init("SELECT nome, RANK() OVER (ORDER BY prezzo) AS p FROM prodotti HAVING p = 1", "mettila in una CTE e usa WHERE",
+              "WITH t AS (SELECT nome, RANK() OVER (ORDER BY prezzo) AS p FROM prodotti) SELECT nome FROM t WHERE p = 1"),
+    ]
+
+    static let queryENomi: [Rimedio] = [
+        .init("SELECT nome FROM SELECT nome FROM clienti", "Una query dentro un’altra va scritta fra parentesi", "SELECT nome FROM (SELECT nome FROM clienti)"),
+        .init("WITH a AS (SELECT 1 AS x) WITH b AS (SELECT 2 AS y) SELECT x, y FROM a, b", "WITH si scrive una volta sola", "WITH a AS (SELECT 1 AS x), b AS (SELECT 2 AS y) SELECT x, y FROM a, b"),
+        .init("WITH WITH a AS (SELECT 1 AS x) SELECT x FROM a", "WITH è scritto due volte", "WITH a AS (SELECT 1 AS x) SELECT x FROM a"),
+        .init("WITH a = (SELECT 1 AS x) SELECT x FROM a", "Dopo a va AS, non =", "WITH a AS (SELECT 1 AS x) SELECT x FROM a"),
+        .init("WITH a AS (SELECT 1 AS x) FROM a", "la query comincia con SELECT", "WITH a AS (SELECT 1 AS x) SELECT x FROM a"),
+        .init("WITH a AS (SELECT COUNT(*) FROM clienti) SELECT n FROM a", "a non mostra una colonna chiamata n", "WITH a AS (SELECT COUNT(*) AS n FROM clienti) SELECT n FROM a"),
+        .init("WITH a AS (SELECT nome FROM clienti) SELECT citta FROM a", "a non mostra una colonna chiamata citta. Aggiungila", "WITH a AS (SELECT nome, citta FROM clienti) SELECT citta FROM a"),
+        .init("WITH a AS (SELECT nome FROM clienti) SELECT nme FROM a", "a non mostra una colonna chiamata nme. Forse cercavi nome", "WITH a AS (SELECT nome FROM clienti) SELECT nome FROM a"),
+        .init("WITH a(x, y) AS (SELECT 1) SELECT x FROM a", "elencate 2 colonne, ma la sua query ne mostra 1", "WITH a(x) AS (SELECT 1) SELECT x FROM a"),
+        .init("SELECT nome FROM clienti UNION (SELECT nome FROM prodotti)", "Dopo UNION la query si scrive senza parentesi", "SELECT nome FROM clienti UNION SELECT nome FROM prodotti"),
+        .init("SELECT nome FROM clienti OFFSET 2", "OFFSET si scrive dopo LIMIT", "SELECT nome FROM clienti LIMIT 5 OFFSET 2"),
+        .init("SELECT nome FROM clienti LIMIT tre", "vogliono un numero, non tre", "SELECT nome FROM clienti LIMIT 3"),
+        .init("SELECT nome FROM prodotti ORDER BY prezzo ASC DESC", "non tutti e due", "SELECT nome FROM prodotti ORDER BY prezzo DESC"),
+        .init("SELECT nome FROM prodotti ORDER BY prezzo, DESC", "senza virgola in mezzo", "SELECT nome FROM prodotti ORDER BY prezzo DESC"),
+        .init("SELECT nome FROM prodotti ORDER BY DESC", "Prima di DESC manca la colonna", "SELECT nome FROM prodotti ORDER BY prezzo DESC"),
+        .init("SELECT nome FROM clienti JOIN ordini USING id", "fra parentesi: USING (id)", "SELECT nome FROM clienti JOIN ordini USING (id)"),
+        .init("SELECT c.nome FROM clienti c OUTER JOIN ordini o ON o.cliente_id = c.id", "OUTER JOIN non esiste", "SELECT c.nome FROM clienti c LEFT JOIN ordini o ON o.cliente_id = c.id"),
+        .init("SELECT nome -- commento FROM prodotti", "FROM è dentro un commento", "SELECT nome -- commento\nFROM prodotti"),
+        .init("SELECT nome; prezzo FROM prodotti", "fra due colonne va una virgola", "SELECT nome, prezzo FROM prodotti"),
+        .init("SELECT nome, prezzo AS prezzo medio FROM prodotti", "scrivi prezzo_medio", "SELECT nome, prezzo AS prezzo_medio FROM prodotti"),
+        .init("SELECT nome, prezzo AS prezzo-medio FROM prodotti", "scrivi prezzo_medio", "SELECT nome, prezzo AS prezzo_medio FROM prodotti"),
+        .init("SELECT nome, prezzo AS 1prezzo FROM prodotti", "non può cominciare con una cifra", "SELECT nome, prezzo AS prezzo1 FROM prodotti"),
+        .init("WITH a(x) AS (SELECT 1, 2) SELECT x FROM a", "è elencata 1 colonna, ma la sua query ne mostra 2", "WITH a(x, y) AS (SELECT 1, 2) SELECT x FROM a"),
+        .init("SELECT tutto FROM clienti", "scrivi l’asterisco: SELECT *", "SELECT * FROM clienti"),
+        .init("SELECT nome FROM clienti WHERE citta = \"Roma'", "usa gli apici: 'Roma'", "SELECT nome FROM clienti WHERE citta = 'Roma'"),
+        .init("SELECT nome FROM clienti WHERE citta = \"Roma AND email IS NULL", "usa gli apici: 'Roma'", "SELECT nome FROM clienti WHERE citta = 'Roma' AND email IS NULL"),
+        .init("SELECT prodotti* FROM prodotti", "manca il punto: prodotti.*", "SELECT prodotti.* FROM prodotti"),
+    ]
+
+    /// Virgole, congiunzioni e punti e virgola messi al posto di altro.
+    static let elenchi: [Rimedio] = [
+        .init("SELECT nome FROM clienti ORDER BY citta e nome", "si separano con la virgola, non con e", "SELECT nome FROM clienti ORDER BY citta, nome"),
+        .init("SELECT nome e citta FROM clienti", "si separano con la virgola, non con e", "SELECT nome, citta FROM clienti"),
+        .init("SELECT nome, e citta FROM clienti", "Dopo la virgola non va e", "SELECT nome, citta FROM clienti"),
+        .init("SELECT nome FROM clienti WHERE citta IN ('Bari' o 'Torino')", "si separano con la virgola, non con o", "SELECT nome FROM clienti WHERE citta IN ('Bari', 'Torino')"),
+        .init("SELECT nome FROM clienti WHERE citta IN ('Bari', AND 'Torino')", "Dopo la virgola non va AND", "SELECT nome FROM clienti WHERE citta IN ('Bari', 'Torino')"),
+        .init("SELECT nome FROM prodotti ORDER BY prezzo DESC THEN nome", "si separano con la virgola, non con THEN", "SELECT nome FROM prodotti ORDER BY prezzo DESC, nome"),
+        .init("INSERT INTO clienti (id, nome, citta) VALUES (91, 'Ada' e 'Bari')", "si separano con la virgola, non con e", "INSERT INTO clienti (id, nome, citta) VALUES (91, 'Ada', 'Bari')"),
+        .init("SELECT nome FROM prodotti ORDER BY nome, ORDER BY prezzo", "ORDER BY si scrive una volta sola: dopo la virgola va subito la colonna", "SELECT nome FROM prodotti ORDER BY nome, prezzo"),
+        .init("SELECT categoria FROM prodotti GROUP BY categoria, GROUP BY nome", "GROUP BY si scrive una volta sola", "SELECT categoria FROM prodotti GROUP BY categoria, nome"),
+        .init("SELECT nome, SELECT prezzo FROM prodotti", "SELECT si scrive una volta sola", "SELECT nome, prezzo FROM prodotti"),
+        .init("SELECT nome, SELECT COUNT(*) FROM righe FROM prodotti", "va scritta fra parentesi", "SELECT nome, (SELECT COUNT(*) FROM righe) FROM prodotti"),
+        .init("SELECT c.nome FROM clienti c, FROM ordini o", "FROM si scrive una volta sola", "SELECT c.nome FROM clienti c JOIN ordini o ON o.cliente_id = c.id"),
+        .init("SELECT nome, AS cliente FROM clienti", "davanti ad AS non va la virgola", "SELECT nome AS cliente FROM clienti"),
+        .init("SELECT nome FROM clienti WHERE citta = 'Roma', ORDER BY nome", "La virgola prima di ORDER BY è di troppo", "SELECT nome FROM clienti WHERE citta = 'Roma' ORDER BY nome"),
+        .init("SELECT nome FROM clienti WHERE citta = 'Roma', AND nome = 'Ada'", "La virgola prima di AND è di troppo", "SELECT nome FROM clienti WHERE citta = 'Roma' AND nome = 'Ada'"),
+        .init("SELECT nome FROM clienti WHERE citta = 'Roma', id > 2", "Fra due condizioni scrivi AND oppure OR", "SELECT nome FROM clienti WHERE citta = 'Roma' AND id > 2"),
+        .init("SELECT nome FROM clienti WHERE id IN (SELECT cliente_id FROM ordini WHERE id > 1, stato = 'pagato')", "Fra due condizioni scrivi AND oppure OR",
+              "SELECT nome FROM clienti WHERE id IN (SELECT cliente_id FROM ordini WHERE id > 1 AND stato = 'pagato')"),
+        .init("SELECT SUM(CASE WHEN scorte = 0, prezzo > 1 THEN 1 ELSE 0 END) FROM prodotti", "Fra due condizioni scrivi AND oppure OR", "SELECT SUM(CASE WHEN scorte = 0 AND prezzo > 1 THEN 1 ELSE 0 END) FROM prodotti"),
+        .init("SELECT CASE WHEN scorte = 0, THEN 'finito' END FROM prodotti", "senza virgole", "SELECT CASE WHEN scorte = 0 THEN 'finito' END FROM prodotti"),
+        .init("SELECT CASE WHEN scorte, = 0 THEN 'finito' END FROM prodotti", "La virgola prima di = è di troppo", "SELECT CASE WHEN scorte = 0 THEN 'finito' END FROM prodotti"),
+        .init("SELECT CASE WHEN scorte = 0 THEN 'finito', 'ok' END FROM prodotti", "va un altro WHEN, ELSE oppure END", "SELECT CASE WHEN scorte = 0 THEN 'finito' ELSE 'ok' END FROM prodotti"),
+        .init("SELECT CASE WHEN scorte = 0 THEN 'finito' ELSE 'ok', 'poco' END FROM prodotti", "Dopo ELSE va un valore solo", "SELECT CASE WHEN scorte = 0 THEN 'finito' ELSE 'ok' END FROM prodotti"),
+        .init("SELECT CASE WHEN scorte = 0 THEN 'finito' ELSE 'ok', nome FROM prodotti", "Manca END", "SELECT CASE WHEN scorte = 0 THEN 'finito' ELSE 'ok' END, nome FROM prodotti"),
+        .init("SELECT nome FROM prodotti WHERE prezzo = 1, 2", "usa IN e un elenco", "SELECT nome FROM prodotti WHERE prezzo IN (1, 2)"),
+        .init("SELECT nome FROM prodotti WHERE prezzo = 1,2", "il punto: 1.2. Per confrontare con più valori usa IN", "SELECT nome FROM prodotti WHERE prezzo = 1.2"),
+        .init("UPDATE prodotti SET prezzo = prezzo * 1,1 WHERE id = 1", "con il punto: 1.1.", "UPDATE prodotti SET prezzo = prezzo * 1.1 WHERE id = 1"),
+        .init("INSERT INTO prodotti (id, nome, categoria, prezzo, scorte) VALUES (91, 'Colla', 'Ufficio', 10,5, 3)", "con il punto: 10.5", "INSERT INTO prodotti (id, nome, categoria, prezzo, scorte) VALUES (91, 'Colla', 'Ufficio', 10.5, 3)"),
+        .init("INSERT INTO clienti (id, nome, citta, email) VALUES (91, 'Ada', 'Bari', IS NULL)", "soltanto NULL, senza IS", "INSERT INTO clienti (id, nome, citta, email) VALUES (91, 'Ada', 'Bari', NULL)"),
+        .init("SELECT nome FROM clienti WHERE id = (SELECT MAX(id) FROM clienti;)", "Prima di una parentesi chiusa non va il punto e virgola", "SELECT nome FROM clienti WHERE id = (SELECT MAX(id) FROM clienti)"),
+        .init("SELECT COALESCE(email; NULL) FROM clienti", "il punto e virgola prima di NULL", "SELECT COALESCE(email, NULL) FROM clienti"),
+        .init("INSERT INTO clienti (id, nome, citta); VALUES (91, 'Ada', 'Bari')", "Il punto e virgola prima di VALUES ha già chiuso", "INSERT INTO clienti (id, nome, citta) VALUES (91, 'Ada', 'Bari')"),
+        .init("SELECT CASE WHEN scorte = 0 THEN 'finito'; ELSE 'ok' END FROM prodotti", "Il punto e virgola prima di ELSE ha già chiuso", "SELECT CASE WHEN scorte = 0 THEN 'finito' ELSE 'ok' END FROM prodotti"),
+    ]
+
+    /// Date scritte a parole o senza apici.
+    static let date: [Rimedio] = [
+        .init("SELECT id FROM ordini WHERE data >= 1 febbraio 2026", "anno, mese e giorno: '2026-02-01'", "SELECT id FROM ordini WHERE data >= '2026-02-01'"),
+        .init("SELECT id FROM ordini WHERE data >= marzo 2026 AND stato = 'pagato'", "'2026-03-01'", "SELECT id FROM ordini WHERE data >= '2026-03-01' AND stato = 'pagato'"),
+        .init("SELECT date(scadenza, +7 days) FROM prestiti", "fra apici singoli: '+7 days'", "SELECT date(scadenza, '+7 days') FROM prestiti", archivio: "biblioteca"),
+        .init("SELECT date(scadenza, -1 mese) FROM prestiti", "fra apici singoli: '-1 months'", "SELECT date(scadenza, '-1 months') FROM prestiti", archivio: "biblioteca"),
+        .init("SELECT id FROM prestiti p WHERE p.scadenza + 7 days < '2026-03-10'", "date(p.scadenza, '+7 days')", "SELECT id FROM prestiti p WHERE date(p.scadenza, '+7 days') < '2026-03-10'", archivio: "biblioteca"),
+        .init("SELECT data + INTERVAL 1 YEAR FROM ordini", "date(data, '+1 years')", "SELECT date(data, '+1 years') FROM ordini"),
+        .init("SELECT DATE_SUB('2026-03-10', INTERVAL 7 DAY)", "date('2026-03-10', '-7 days')", "SELECT date('2026-03-10', '-7 days')"),
+        .init("SELECT data + INTERVAL '7 days' FROM ordini", "date(data, '+7 days')", "SELECT date(data, '+7 days') FROM ordini"),
+    ]
+
+    /// Una parola giusta nel posto di un'altra.
+    static let paroleScambiate: [Rimedio] = [
+        .init("SELECT nome FROM clienti WHEN citta = 'Roma'", "comincia con WHERE, non con WHEN", "SELECT nome FROM clienti WHERE citta = 'Roma'"),
+        .init("SELECT nome FROM clienti AND citta = 'Roma'", "comincia con WHERE, non con AND", "SELECT nome FROM clienti WHERE citta = 'Roma'"),
+        .init("UPDATE prodotti SET prezzo = 5 WHEN scorte = 0", "comincia con WHERE, non con WHEN", "UPDATE prodotti SET prezzo = 5 WHERE scorte = 0"),
+        .init("SELECT c.nome FROM clienti c JOIN ordini o WHEN o.cliente_id = c.id", "comincia con ON, non con WHEN", "SELECT c.nome FROM clienti c JOIN ordini o ON o.cliente_id = c.id"),
+        .init("SELECT categoria FROM prodotti GROUP BY categoria WHEN COUNT(*) > 1", "comincia con HAVING, non con WHEN", "SELECT categoria FROM prodotti GROUP BY categoria HAVING COUNT(*) > 1"),
+        .init("SELECT nome FROM prodotti WHERE scorte = 0 WHEN prezzo > 5", "scrivi AND oppure OR, non WHEN", "SELECT nome FROM prodotti WHERE scorte = 0 AND prezzo > 5"),
+        .init("SELECT nome WHEN scorte = 0 THEN 'finito' END FROM prodotti", "Prima di WHEN manca CASE", "SELECT nome, CASE WHEN scorte = 0 THEN 'finito' END FROM prodotti"),
+        .init("SELECT nome FROM prodotti WHERE nome LIKE %'pen'%", "LIKE '%pen%'", "SELECT nome FROM prodotti WHERE nome LIKE '%pen%'"),
+        .init("SELECT nome FROM prodotti WHERE nome LIKE (Pen%)", "LIKE 'Pen%'", "SELECT nome FROM prodotti WHERE nome LIKE 'Pen%'"),
+        .init("SELECT nome FROM prodotti WHERE nome LIKE 'Pen'%", "LIKE 'Pen%'", "SELECT nome FROM prodotti WHERE nome LIKE 'Pen%'"),
+        .init("SELECT nome FROM prodotti WHERE nome LIKE '%'pen'%' AND prezzo > 1", "LIKE '%pen%'", "SELECT nome FROM prodotti WHERE nome LIKE '%pen%' AND prezzo > 1"),
+        // «on» è anche una parola di SQL.
+        .init("SELECT titolo FROM libri WHERE titolo LIKE % on % ORDER BY id", "LIKE '%on%'", "SELECT titolo FROM libri WHERE titolo LIKE '%on%' ORDER BY id", archivio: "biblioteca"),
+        .init("SELECT nome FROM prodotti WHERE nome LIKE %penna rossa%", "LIKE '%penna rossa%'", "SELECT nome FROM prodotti WHERE nome LIKE '%penna rossa%'"),
+        .init("SELECT nome FROM prodotti WHERE nome LIKE Pen% scorte > 1", "LIKE 'Pen%'", "SELECT nome FROM prodotti WHERE nome LIKE 'Pen%' AND scorte > 1"),
+        .init("SELECT nome FROM clienti EXPECT SELECT nome FROM prodotti", "scrivere EXCEPT, non EXPECT", "SELECT nome FROM clienti EXCEPT SELECT nome FROM prodotti"),
+        .init("SELECT nome FROM clienti UNION ALLL SELECT nome FROM prodotti", "scrivere ALL, non ALLL", "SELECT nome FROM clienti UNION ALL SELECT nome FROM prodotti"),
+        .init("SELECT nome FROM clienti SELECT nome FROM prodotti", "UNION, UNION ALL oppure EXCEPT", "SELECT nome FROM clienti UNION SELECT nome FROM prodotti"),
+        .init("SELECT nome FROM clienti AND SELECT nome FROM prodotti", "UNION, UNION ALL oppure EXCEPT", "SELECT nome FROM clienti UNION ALL SELECT nome FROM prodotti"),
+        .init("UPDATE clienti SET email IS NULL WHERE id = 1", "scrivi email = NULL", "UPDATE clienti SET email = NULL WHERE id = 1"),
+        .init("UPDATE clienti SET nome = 'Ada', email = IS NULL WHERE id = 1", "scrivi email = NULL", "UPDATE clienti SET nome = 'Ada', email = NULL WHERE id = 1"),
+        .init("DELETE FROM righe ordini WHERE ordine_id = 1", "una tabella sola: togli ordini", "DELETE FROM righe WHERE ordine_id = 1"),
+        .init("INSERT INTO clienti c (id, nome, citta) VALUES (91, 'Ada', 'Bari')", "basta il nome della tabella: togli c", "INSERT INTO clienti (id, nome, citta) VALUES (91, 'Ada', 'Bari')"),
+        .init("INSERT INTO clienti (id, nome, citta) VALUES (id = 91, 'Ada', 'Bari')", "soltanto i valori, nell’ordine delle colonne: togli id =", "INSERT INTO clienti (id, nome, citta) VALUES (91, 'Ada', 'Bari')"),
+        .init("CREATE TABLE prove (id INTEGER, esito TEXT CHECK (esito IN (ok, ko)))", "Se è un testo, scrivilo fra apici singoli: 'ok'", "CREATE TABLE prove (id INTEGER, esito TEXT CHECK (esito IN ('ok', 'ko')))"),
+        .init("BEGIN; UPDATE prodotti SET scorte = 1 WHERE id = 1; ROLLBACK; COMMIT", "L’ha già chiusa ROLLBACK: togli COMMIT", "BEGIN; UPDATE prodotti SET scorte = 1 WHERE id = 1; ROLLBACK"),
+        .init("UPDATE prodotti SET scorte = 1 WHERE id = 1; COMMIT", "Scrivi BEGIN prima delle modifiche", "BEGIN; UPDATE prodotti SET scorte = 1 WHERE id = 1; COMMIT"),
+    ]
+
+    /// Nomi dati con AS usati dove non valgono, tabelle e colonne scambiate, viste con un errore dentro.
+    static let nomiFuoriPosto: [Rimedio] = [
+        .init("SELECT prezzo * scorte AS cent, cent / 100.0 FROM prodotti", "cent è un nome dato con AS in questa stessa query: qui SQLite non lo conosce ancora", "SELECT prezzo * scorte AS cent, prezzo * scorte / 100.0 FROM prodotti"),
+        .init("SELECT p.prezzo * 2 AS doppio, p.doppio FROM prodotti p", "doppio è un nome dato con AS in questa stessa query", "SELECT p.prezzo * 2 AS doppio, p.prezzo * 2 FROM prodotti p"),
+        .init("WITH t AS (SELECT categoria, COUNT(*) AS n FROM prodotti GROUP BY categoria) SELECT nome, n FROM prodotti", "n è una colonna di t, che questa parte della query non legge",
+              "WITH t AS (SELECT categoria, COUNT(*) AS n FROM prodotti GROUP BY categoria) SELECT nome, n FROM prodotti p JOIN t ON t.categoria = p.categoria"),
+        .init("WITH t AS (SELECT categoria, COUNT(*) AS n FROM prodotti GROUP BY categoria) SELECT MAX(n)", "Dopo le colonne scrivi FROM t.",
+              "WITH t AS (SELECT categoria, COUNT(*) AS n FROM prodotti GROUP BY categoria) SELECT MAX(n) FROM t"),
+        .init("SELECT c.nome FROM clienti c JOIN (SELECT cliente_id, COUNT(*) AS n FROM ordini GROUP BY cliente_id) t ON t.cliente_id = c.id WHERE c.n > 1", "n è una colonna di t",
+              "SELECT c.nome FROM clienti c JOIN (SELECT cliente_id, COUNT(*) AS n FROM ordini GROUP BY cliente_id) t ON t.cliente_id = c.id WHERE t.n > 1"),
+        .init("SELECT nome AS n FROM clienti UNION SELECT n FROM prodotti", "n è un nome dato con AS in un’altra query", "SELECT nome AS n FROM clienti UNION SELECT nome FROM prodotti"),
+        .init("SELECT nome, CASE WHEN prezzo > 100 THEN fascia = 'A' ELSE 'B' END AS fascia FROM prodotti", "Dopo THEN scrivi soltanto il risultato: THEN 'A'", "SELECT nome, CASE WHEN prezzo > 100 THEN 'A' ELSE 'B' END AS fascia FROM prodotti"),
+        .init("SELECT nome.clienti FROM clienti", "dopo va la colonna: scrivi clienti.nome", "SELECT clienti.nome FROM clienti"),
+        .init("SELECT nome.c FROM clienti c", "dopo va la colonna: scrivi c.nome", "SELECT c.nome FROM clienti c"),
+        .init("DROP TABLE righe; SELECT * FROM righe", "la tabella righe non c’è più: è stata eliminata", "SELECT * FROM righe"),
+        .init("CREATE VIEW v AS SELECT r.quantita FROM righe r; SELECT * FROM v", "nella query della vista v. La tabella righe non ha una colonna chiamata quantita", "CREATE VIEW v AS SELECT r.qta FROM righe r; SELECT * FROM v"),
+        .init("CREATE VIEW v AS SELECT nome FROM clientti; SELECT nome FROM v", "nella query della vista v. Nell’archivio Negozio non c’è una tabella chiamata clientti. Forse cercavi clienti", "CREATE VIEW v AS SELECT nome FROM clienti; SELECT nome FROM v"),
+        .init("CREATE VIEW a AS SELECT nome FROM clienti WHERE citta = Roma; CREATE VIEW b AS SELECT * FROM a; SELECT * FROM b", "nella query della vista a. Nessuna delle tabelle usate ha una colonna chiamata Roma. Se è un testo, scrivilo fra apici singoli: 'Roma'",
+              "CREATE VIEW a AS SELECT nome FROM clienti WHERE citta = 'Roma'; CREATE VIEW b AS SELECT * FROM a; SELECT * FROM b"),
+        .init("CREATE VIEW a AS SELECT nme FROM clienti; SELECT cognome FROM clienti", "Nessuna delle tabelle usate ha una colonna chiamata cognome", "CREATE VIEW a AS SELECT nme FROM clienti; SELECT nome FROM clienti"),
+        .init("CREATE VIEW a AS SELECT * FROM b; CREATE VIEW b AS SELECT * FROM a; SELECT * FROM a", "legge la vista stessa", "CREATE VIEW b AS SELECT nome FROM clienti; CREATE VIEW a AS SELECT * FROM b; SELECT * FROM a"),
+        .init("CREATE VIEW a(x, y) AS SELECT nome FROM clienti; SELECT * FROM a", "sono elencate 2 colonne, ma la sua query ne mostra 1", "CREATE VIEW a(x) AS SELECT nome FROM clienti; SELECT * FROM a"),
+    ]
+
     @Test("Chi segue la spiegazione ottiene un comando che funziona",
           arguments: paroleMancanti + parentesi + operatori + ordine)
-    func rimedio(_ caso: Rimedio) throws {
+    func rimedio(_ caso: Rimedio) throws { try controlla(caso) }
+
+    @Test("Anche chi viene da altri linguaggi trova il rimedio",
+          arguments: altreUsanze + confronti + modifiche + calcoli + queryENomi)
+    func rimedioInsolito(_ caso: Rimedio) throws { try controlla(caso) }
+
+    @Test("La spiegazione distingue gli errori che si somigliano",
+          arguments: elenchi + date + paroleScambiate + nomiFuoriPosto)
+    func rimedioPreciso(_ caso: Rimedio) throws { try controlla(caso) }
+
+    private func controlla(_ caso: Rimedio) throws {
         let s = try #require(try Rimedio.spiega(caso.sbagliato, caso.archivio), "nessun errore")
         #expect(s.spiegazione.contains(caso.parole), "\(s.titolo). \(s.spiegazione)")
+        // Il nome già scritto non è un suggerimento.
+        for trovato in s.spiegazione.matches(of: #/chiamata (\w+)\..*Forse cercavi (\w+)\./#) { #expect(!uguali(String(trovato.1), String(trovato.2))) }
         let corretto = try Rimedio.spiega(caso.corretto, caso.archivio)
         #expect(corretto == nil, "il comando corretto dà errore: \(corretto?.messaggioSQLite ?? "")")
     }
@@ -202,26 +460,5 @@ struct RimediTests {
             }
         }
         #expect(provate > 300 && perse.count * 20 < provate, "\(perse.count) su \(provate)\n\(perse.prefix(40).joined(separator: "\n"))")
-    }
-
-    // MARK: Comandi che funzionano, ma non come sembra
-
-    @Test("Un consiglio accompagna i testi fra virgolette, 'NULL' e le date senza apici", arguments: [
-        ("SELECT nome FROM clienti WHERE citta = \"Roma\"", ["SQLite ha letto \"Roma\" come un testo", "'Roma'"]),
-        ("INSERT INTO clienti (id, nome, citta) VALUES (91, \"D'Angelo\", 'Bari')", ["'D''Angelo'"]),
-        ("SELECT nome FROM clienti WHERE email <> 'NULL'", ["'NULL' fra apici è un testo", "IS NOT NULL"]),
-        ("INSERT INTO clienti (id, nome, citta, email) VALUES (91, 'Ada', 'Bari', \"null\")", ["'NULL' fra apici è un testo"]),
-        ("SELECT id FROM ordini WHERE data >= 2026-03-01", ["Senza apici 2026-03-01 è una sottrazione", "'2026-03-01'"]),
-        ("SELECT nome FROM clienti WHERE citta = 'Roma' AND email IS NULL", []),
-        ("SELECT id FROM ordini WHERE data >= '2026-03-01'", []),
-        ("SELECT nome AS \"Nome\" FROM clienti ORDER BY \"Nome\"", []),
-        ("SELECT 2026 - 3 - 1", []),
-    ])
-    func consigli(_ sql: String, _ parole: [String]) throws {
-        let esito = try Materiali.sessione("negozio").esegui(sql)
-        #expect(esito.errore == nil)
-        let consigli = esito.istruzioni.flatMap(\.consigli)
-        #expect(consigli.isEmpty == parole.isEmpty, "\(consigli)")
-        for parola in parole { #expect(consigli.contains { $0.contains(parola) }, "manca «\(parola)»: \(consigli)") }
     }
 }

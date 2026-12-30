@@ -242,12 +242,13 @@ private struct SchedaProva: View {
                 EditorSQL(area: area, esegui: esegui, quandoAttivo: attiva)
                 BarraEsecuzione(area: area, esegui: esegui)
                 if area.esecuzione != nil || area.errore != nil {
-                    PannelloEsecuzione(esecuzione: area.esecuzione, errore: area.errore, superato: area.superato)
+                    PannelloEsecuzione(esecuzione: area.esecuzione, errore: area.errore, conConsigli: false, superato: area.superato)
                 }
                 if contenitore.eEsame {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("In una frase, che cosa rappresenta una riga o che cosa cambia?")
                             .font(.system(size: 13.5, weight: .medium)).foregroundStyle(Colori.testo)
+                            .fixedSize(horizontal: false, vertical: true)
                         TextField("La tua spiegazione", text: $frase, axis: .vertical)
                             .textFieldStyle(.roundedBorder).font(.system(size: 14)).lineLimit(1...4)
                             .onChange(of: frase) { nuova in

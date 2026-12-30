@@ -40,6 +40,14 @@ struct MotiviTests {
         .init("E03.1", "SELECT id, titolo FROM libri ORDER BY titolo;", .ordinamento, .nonSoddisfatto, "Manca un criterio: a parità di valore"),
         .init("E03.1", "SELECT id, titolo FROM libri WHERE id > 3 ORDER BY titolo;", .ordinamento, .nonSoddisfatto, "2 criteri di ordinamento, la risposta ne ha 1", senza: ["righe sono giuste"]),
         .init("E03.1", "SELECT id, titolo FROM libri;", .ordinamento, .nonSoddisfatto, "Manca ORDER BY"),
+        // Il criterio per la parità c'è: manca quello principale.
+        .init("F1", "SELECT id, oggetto, apertura FROM ticket WHERE priorita = 1 AND chiusura IS NULL ORDER BY id;", .ordinamento, .nonSoddisfatto, "La consegna indica 2 criteri di ordinamento, la risposta ne ha 1", senza: ["Manca un criterio"]),
+        // Le righe sono giuste, cambiano solo le colonne.
+        .init("F1", "SELECT oggetto, id, apertura FROM ticket WHERE priorita = 1 AND chiusura IS NULL ORDER BY apertura, id;", .ordinamento, .daRivedere, "La sequenza si controlla quando le colonne sono quelle della consegna", senza: ["righe"]),
+        .init("T1.1", "SELECT id, titolo, anno FROM libri WHERE anno >= 2020 ORDER BY anno, id;", .ordinamento, .daRivedere, "La sequenza si controlla quando le colonne", senza: ["righe"]),
+        .init("F1", "SELECT id, oggetto, apertura FROM ticket WHERE priorita = 1 ORDER BY apertura, id;", .ordinamento, .daRivedere, "il risultato non è quello richiesto: la sequenza non si può controllare"),
+        .init("E09.3", "SELECT id, prezzo * scorte AS valore FROM prodotti ORDER BY valore DESC, nome LIMIT 3;", .ordinamento, .nonSoddisfatto, "Sui dati iniziali le righe sono giuste, ma non nell’ordine richiesto"),
+        .init("E20.2", "SELECT o.cliente_id, SUM(r.qta * r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id = o.id WHERE o.stato = 'pagato' GROUP BY o.cliente_id ORDER BY cent DESC, o.id;", .ordinamento, .nonSoddisfatto, "Sulle due serie di dati l’ordine torna. Con altre righe di prova, però, no"),
     ]
 
     static let valori: [Motivo] = [
@@ -56,6 +64,41 @@ struct MotiviTests {
         // Il calcolo è sbagliato, l'arrotondamento no.
         .init("E09.2", "SELECT id, ROUND(minuti / 6.0, 2) AS ore FROM interventi;", .righeIniziali, .nonSoddisfatto, "la colonna ore ha un valore diverso"),
         .init("E09.2", "SELECT id, ROUND(minuti / 60, 2) AS ore FROM interventi;", .righeIniziali, .nonSoddisfatto, "la colonna ore ha un valore diverso", senza: ["arrotondamento"]),
+        // 44,0 al posto di 44,4: ROUND è giusto, sono sbagliati i valori.
+        .init("E16.2", "SELECT ROUND(100 * COUNT(reso) / COUNT(*), 1) AS percentuale FROM prestiti;", .righeIniziali, .nonSoddisfatto, "la colonna percentuale non ha il valore giusto", senza: ["arrotondamento", "valori sono giusti"]),
+        .init("E16.2", "SELECT ROUND(100 * COUNT(reso) / COUNT(*), 1) AS percentuale FROM prestiti;", .arrotondamento, .soddisfatto, "La risposta usa ROUND"),
+        .init("E13.2", "SELECT MIN(prezzo) AS minimo, MAX(prezzo) AS massimo, ROUND(AVG(prezzo), 2) AS media FROM prodotti;", .righeVariante, .nonSoddisfatto, "la consegna non lo chiede: togli ROUND", "con altri dati non lo è più", senza: ["dipende dai valori"]),
+        .init("E21.1", "SELECT titolo FROM libri ORDER BY anno DESC LIMIT 1;", .righeVariante, .nonSoddisfatto, "Manca 1 riga", "con altri dati non lo è più", senza: ["dipende dai valori"]),
+        // I valori mostrati sono giusti, la colonna no.
+        .init("E09.3", "SELECT nome, prezzo * scorte AS valore FROM prodotti ORDER BY valore DESC, id LIMIT 3;", .righeIniziali, .nonSoddisfatto, "la colonna nome ha un valore diverso", "Al suo posto la consegna chiede id"),
+        .init("E09.1", "SELECT nome, prezzo / 1000.0 AS euro FROM prodotti;", .righeIniziali, .nonSoddisfatto, "la colonna euro ha un valore diverso", senza: ["Al suo posto"]),
+    ]
+
+    /// Giuste sulle due serie, sbagliate con le righe aggiunte dal programma: l'esempio e la causa devono essere veri.
+    static let nascosti: [Motivo] = [
+        .init("E01.1", "SELECT DISTINCT nome FROM prodotti;", .generalita, .daRivedere, "«Cartella» meno volte del dovuto", "La consegna non chiede di togliere le righe uguali", senza: ["Può dipendere"]),
+        .init("E05.1", "SELECT nome, prezzo FROM prodotti WHERE categoria = 'Carta' AND prezzo > 300 GROUP BY nome;", .generalita, .daRivedere, "«Blocco, 350» meno volte del dovuto", "righe uguali", senza: ["Può dipendere"]),
+        .init("E06.1", "SELECT nome, citta FROM clienti WHERE citta = 'Bari' UNION SELECT nome, citta FROM clienti WHERE citta = 'Torino';", .generalita, .daRivedere, "«Gaia, Bari» meno volte del dovuto", senza: ["Può dipendere"]),
+        .init("E21.3", "SELECT c.id, c.nome FROM clienti c JOIN ordini o ON o.cliente_id = c.id WHERE o.stato = 'aperto';", .generalita, .daRivedere, "«2, Bruno» più volte del dovuto", "JOIN ripete una riga per ogni corrispondenza", senza: ["Può dipendere"]),
+        // I ticket 2 e 9 si vedono anche nell'archivio aperto, dove sono giusti: non servono da esempio.
+        .init("T2.1", "SELECT id, oggetto FROM ticket WHERE priorita IN (1, 2) AND oggetto LIKE 'Errore%';", .generalita, .daRivedere, "mostra anche «2002, Errore disco»", "da una condizione dimenticata o da un valore scritto a mano"),
+        .init("T6.1", "SELECT t.id, t.oggetto FROM ticket t WHERE NOT EXISTS (SELECT 1 FROM interventi i WHERE i.ticket_id = t.id);", .generalita, .daRivedere, "mostra anche «2005, Errore vecchio»", "da una condizione dimenticata: rileggi", senza: ["scritto a mano"]),
+        .init("E12.3", "SELECT id, CASE WHEN prezzo <= 300 THEN 'A' WHEN prezzo <= 1000 THEN 'B' ELSE 'C' END AS fascia FROM prodotti;", .generalita, .daRivedere, "invece di", "da un confronto sbagliato al confine", "controlla la colonna fascia"),
+        .init("E21.2", "SELECT id, minuti FROM interventi WHERE minuti >= (SELECT AVG(minuti) FROM interventi);", .generalita, .daRivedere, "da una condizione dimenticata o da un confronto sbagliato al confine: rileggi", senza: ["scritto a mano"]),
+        // «pos = 1» è il primo posto, non un valore copiato dai dati.
+        .init("E32.3", "WITH c AS (SELECT genere, id, titolo, ROW_NUMBER() OVER (PARTITION BY genere ORDER BY anno DESC) AS pos FROM libri) SELECT genere, id, titolo FROM c WHERE pos = 1 ORDER BY genere;", .generalita, .daRivedere, "da una condizione dimenticata o dal criterio usato a parità di valore", senza: ["scritto a mano", "raggruppi"]),
+        // Due libri con lo stesso titolo finiscono nello stesso gruppo.
+        .init("T5.1", "SELECT b.id, b.titolo, COUNT(p.id) AS n FROM libri b LEFT JOIN prestiti p ON p.libro_id = b.id AND p.reso IS NULL GROUP BY b.titolo;", .generalita, .daRivedere, "da come raggruppi e riassumi le righe", "controlla la colonna n", senza: ["scritto a mano"]),
+    ]
+
+    /// Un id scritto a mano è sbagliato solo dove la consegna chiede una condizione.
+    static let identificativi: [Motivo] = [
+        .init("F6", "BEGIN; UPDATE ticket SET tecnico_id = 4 WHERE id = 9 AND chiusura IS NULL AND tecnico_id IS NULL; SELECT id, tecnico_id FROM ticket WHERE id = 9; ROLLBACK;", .generalita, nil),
+        .init("E27.2", "DELETE FROM interventi WHERE id = 4;", .generalita, .nonSoddisfatto, "La consegna non nomina id 4: rileggi quale identificativo indica", senza: ["condizione"]),
+        .init("T2.2", "SELECT id, nome FROM clienti WHERE id IN (6, 7);", .generalita, .nonSoddisfatto, "Descrivi le righe con una condizione"),
+        // Una prova con EXPLAIN non sceglie righe, e un testo al posto di un id è un altro errore.
+        .init("E31.1", "EXPLAIN QUERY PLAN SELECT * FROM prestiti WHERE libro_id = 2;", .generalita, nil),
+        .init("E17.1", "SELECT o.id, c.nome FROM ordini o JOIN clienti c ON c.id = o.cliente_id = 'pagato';", .generalita, nil),
     ]
 
     static let tecniche: [Motivo] = [
@@ -112,6 +155,9 @@ struct MotiviTests {
         .init("E28.1", "BEGIN; UPDATE prodotti SET scorte = scorte + 10 WHERE id = 3; SELECT scorta FROM prodotti WHERE id = 3; ROLLBACK;", .transazione, nil),
         .init("E28.1", "BEGIN; UPDATE prodotti SET scorte = scorte + 10 WHERE id = 3; SELECT scorta FROM prodotti WHERE id = 3; ROLLBACK;", .letturaInterna, nil),
         .init("E28.1", "BEGIN; UPDATE prodotti SET scorte = scorte + 10 WHERE id = 3; SELECT scorta FROM prodotti WHERE id = 3; ROLLBACK;", .esecuzione, .nonSoddisfatto, "Forse cercavi scorte"),
+        // Nella seconda serie il ticket 9 ha già un tecnico.
+        .init("F6", "BEGIN; UPDATE ticket SET tecnico_id = 5 WHERE id = 9 AND chiusura IS NULL AND tecnico_id IS NULL; SELECT id, tecnico_id FROM ticket WHERE id = 9;", .modificheVariante, .soddisfatto, "Con questi dati non c’era nulla da cambiare"),
+        .init("E28.2", "BEGIN; COMMIT; UPDATE prestiti SET reso = '2026-03-10' WHERE id = 3;", .modificheIniziali, .nonSoddisfatto, "La modifica c’è, ma è avvenuta fuori dalla transazione"),
     ]
 
     static let oggetti: [Motivo] = [
@@ -125,9 +171,34 @@ struct MotiviTests {
         .init("E29.3", "CREATE TABLE soglie (prodotto_id INTEGER PRIMARY KEY REFERENCES prodotti(id), minimo INTEGER NOT NULL CHECK (minimo > 0));", .vincoli, .nonSoddisfatto, "Un inserimento valido viene rifiutato: INSERT INTO soglie VALUES (1,0).", "CHECK constraint failed: minimo > 0", senza: ["non valido", "(1,2)"]),
         .init("E29.3", "CREATE TABLE soglie (prodotto_id INTEGER PRIMARY KEY REFERENCES prodotti(id), minimo INTEGER NOT NULL);", .vincoli, .nonSoddisfatto, "Un inserimento non valido viene accettato"),
         .init("E29.2", "CREATE TABLE note (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(area), testo TEXT NOT NULL);", .vincoli, .nonSoddisfatto, "Dopo REFERENCES va la chiave primaria"),
+        .init("E29.1", "CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT UNIQUE);", .struttura, .nonSoddisfatto, "nome deve essere obbligatorio (NOT NULL)"),
+        .init("E29.1", "CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT NOT NULL, UNIQUE (id, nome));", .struttura, .nonSoddisfatto, "nome deve essere univoco (UNIQUE)", "id e nome insieme sono UNIQUE, ma la consegna non lo chiede"),
+        .init("E29.3", "CREATE TABLE soglie (prodotto_id INTEGER PRIMARY KEY REFERENCES prodotti(id), minimo INTEGER NOT NULL CHECK (minimo BETWEEN 0 AND 100));", .vincoli, .nonSoddisfatto, "Un inserimento valido viene rifiutato: INSERT INTO soglie VALUES (5,1000000)"),
+        .init("E29.3", "CREATE TABLE soglie (prodotto_id INTEGER PRIMARY KEY REFERENCES prodotti(id), minimo INTEGER NOT NULL CHECK (minimo <> -1));", .vincoli, .nonSoddisfatto, "Un inserimento non valido viene accettato: INSERT INTO soglie VALUES (6,-20)"),
+        // Le prove aggiunte dal programma si fanno solo se quelle del corso riescono: una frase basta.
+        .init("F7", "CREATE TABLE controlli (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), esito TEXT NOT NULL); CREATE INDEX idx_controlli_ticket ON controlli(ticket_id);", .vincoli, .nonSoddisfatto, "viene accettato: INSERT INTO controlli VALUES (2,1,'forse')", senza: ["'boh'", "'k'"]),
+        .init("F7", "CREATE TABLE controlli (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), esito TEXT NOT NULL CHECK (esito IN ('ok', 'ko', 'boh'))); CREATE INDEX idx_controlli_ticket ON controlli(ticket_id);", .vincoli, .nonSoddisfatto, "Un inserimento non valido viene accettato", "'boh'"),
     ]
 
-    static let tutti: [[Motivo]] = [ordine, valori, tecniche, modifiche, estranei, transazioni, oggetti]
+    /// La vista c'è ma non si può leggere, o ha un altro nome: tabelle e collegamenti sono scritti lo stesso.
+    static let viste: [Motivo] = {
+        let query = "SELECT o.id AS ordine_id, SUM(r.qta * r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id = o.id WHERE o.stato = 'pagato' GROUP BY o.id;"
+        let difettose = [query.replacingOccurrences(of: "r.qta", with: "r.quantita"), query.replacingOccurrences(of: "SELECT o.id", with: "SELECT ordini.id"),
+                         query.replacingOccurrences(of: "'pagato'", with: "pagato")].map { "CREATE VIEW pagamenti AS " + $0 }
+        let altre = ["CREATE VIEW pagamento AS " + query, query]
+        return zip(difettose, ["La tabella righe non ha una colonna chiamata quantita. Le sue colonne sono ordine_id, prodotto_id, qta, unitario.",
+                               "la tabella ordini si chiama o: scrivi o.id", "scrivilo fra apici singoli: 'pagato'"])
+            .map { .init("T8.1", $0, .struttura, .nonSoddisfatto, "La vista pagamenti c’è, ma non si può leggere", $1, senza: ["Davanti al punto"]) }
+            + altre.map { .init("T8.1", $0, .struttura, .nonSoddisfatto, "Non trovo la vista pagamenti") }
+            + (difettose + altre).flatMap { [.init("T8.1", $0, .tabelle, .soddisfatto, "Hai usato ordini, righe"),
+                                             .init("T8.1", $0, .legami, .soddisfatto, "seguono le chiavi")] }
+    }()
+
+    static let tabelle: [Motivo] = [
+        .init("T5.2", "SELECT ordine_id, SUM(qta * unitario) AS cent FROM righe GROUP BY ordine_id ORDER BY cent DESC;", .tabelle, .nonSoddisfatto, "Per rispondere servono anche clienti e ordini."),
+    ]
+
+    static let tutti: [[Motivo]] = [ordine, valori, nascosti, identificativi, tecniche, modifiche, estranei, transazioni, oggetti, viste, tabelle]
 
     @Test("La spiegazione dice la causa vera", arguments: tutti.flatMap { $0 })
     func motivo(_ caso: Motivo) throws {
@@ -198,6 +269,32 @@ struct MotiviTests {
         #expect(senzaBegin.motivi["risultatoIniziale"] == "La modifica c’è, ma non dentro una transazione.", "\(senzaBegin.motivi)")
         let vista = try Materiali.valuta("T8.1", "CREATE VIEW pagamento AS SELECT 1;").punti
         #expect(vista.motivi["condizioni"] == "Non trovo la vista pagamenti.")
+    }
+
+    @Test("Righe e valori sbagliati si distinguono, e un errore solo non toglie due punti")
+    func righeOValori() throws {
+        func punti(_ id: String, _ sql: String) throws -> (condizioni: String?, tecnica: StatoCriterio) {
+            let punti = try Materiali.valuta(id, sql).punti
+            return (punti.motivi["condizioni"], punti.tecnica)
+        }
+        let uguale = try punti("T3.1", "SELECT id, CASE WHEN reso >= scadenza THEN 'tardi' ELSE 'puntuale' END AS esito FROM prestiti WHERE reso IS NOT NULL;")
+        #expect(uguale.condizioni == "Sui dati iniziali la colonna esito non ha i valori richiesti.")
+        let euro = try punti("T8.1", "CREATE VIEW pagamenti AS SELECT o.id AS ordine_id, SUM(r.qta * r.unitario) / 100.0 AS cent FROM ordini o JOIN righe r ON r.ordine_id = o.id WHERE o.stato = 'pagato' GROUP BY o.id;")
+        #expect(euro.condizioni == "Sui dati iniziali la colonna cent della vista non ha i valori richiesti.")
+
+        // I calcoli sono giusti in ogni riga richiesta: mancano, o avanzano, soltanto righe.
+        let giorni = "SELECT t.id, COALESCE(s.nome, 'da assegnare') AS referente, julianday('2026-03-10') - julianday(t.apertura) AS giorni FROM ticket t"
+        let tempi = "WITH tempi AS (SELECT t.tecnico_id, t.id, COALESCE(SUM(i.minuti), 0) AS minuti FROM ticket t LEFT JOIN interventi i ON i.ticket_id = t.id GROUP BY t.tecnico_id, t.id)"
+        for (id, sql) in [
+            ("F2", giorni + " LEFT JOIN tecnici s ON s.id = t.tecnico_id ORDER BY t.id;"),
+            ("F2", giorni + " JOIN tecnici s ON s.id = t.tecnico_id WHERE t.chiusura IS NULL ORDER BY t.id;"),
+            ("F4", "SELECT s.id, COUNT(DISTINCT t.id) AS n, COALESCE(SUM(i.minuti), 0) AS minuti FROM tecnici s JOIN ticket t ON t.tecnico_id = s.id LEFT JOIN interventi i ON i.ticket_id = t.id GROUP BY s.id ORDER BY s.id;"),
+            ("F8", tempi + ", pos AS (SELECT tecnico_id, id, minuti, ROW_NUMBER() OVER (PARTITION BY tecnico_id ORDER BY minuti DESC, id) AS rn FROM tempi) SELECT tecnico_id, id, minuti FROM pos WHERE rn = 1 ORDER BY tecnico_id;"),
+        ] {
+            let esito = try punti(id, sql)
+            #expect(esito.condizioni == "Sui dati iniziali le righe scelte non sono quelle richieste.", "\(id): \(esito.condizioni ?? "")")
+            #expect(esito.tecnica == .daRivedere, "\(id): i calcoli non vanno detti sbagliati")
+        }
     }
 
     @Test("Quanti punti ha accertato il programma, al singolare e al plurale")

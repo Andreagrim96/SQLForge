@@ -105,6 +105,7 @@ struct Avviso<Aggiunta: View>: View {
             Image(systemName: simbolo).foregroundStyle(colore).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(titolo).font(.system(size: 14, weight: .semibold)).foregroundStyle(Colori.testo)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let testo {
                     Text(testo).font(.system(size: 14)).foregroundStyle(Colori.testo)
                         .fixedSize(horizontal: false, vertical: true)

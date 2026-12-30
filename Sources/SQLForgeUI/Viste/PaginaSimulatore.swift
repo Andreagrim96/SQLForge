@@ -40,7 +40,7 @@ struct PaginaSimulatore: View {
     /// Un comando che funziona sull'archivio aperto, com'è adesso.
     private var comandoDiEsempio: String {
         let nome = oggetti.first?.nome ?? area.scenario?.tabelle.first?.nome
-        return nome.map { "SELECT * FROM \($0);" } ?? "CREATE TABLE libri (id INTEGER PRIMARY KEY, titolo TEXT);"
+        return nome.map { "SELECT * FROM \(nomeDaScrivere($0));" } ?? "CREATE TABLE libri (id INTEGER PRIMARY KEY, titolo TEXT);"
     }
 
     // MARK: Barra
@@ -204,7 +204,7 @@ private struct OggettoView: View {
                 }
                 .buttonStyle(.plain).foregroundStyle(Colori.secondario)
                 .accessibilityLabel(aperto ? "Chiudi \(oggetto.nome)" : "Apri \(oggetto.nome)")
-                Button { area.inserisci(oggetto.nome) } label: {
+                Button { area.inserisci(nomeDaScrivere(oggetto.nome)) } label: {
                     HStack(spacing: 5) {
                         Image(systemName: oggetto.vista ? "eye" : "tablecells").font(.system(size: 11))
                         Text(oggetto.nome).font(.system(size: 13, weight: .semibold, design: .monospaced))
@@ -222,7 +222,7 @@ private struct OggettoView: View {
             }
             if aperto {
                 ForEach(oggetto.colonne) { colonna in
-                    Button { area.inserisci(colonna.nome) } label: {
+                    Button { area.inserisci(nomeDaScrivere(colonna.nome)) } label: {
                         HStack(spacing: 5) {
                             Text(colonna.nome).font(.system(size: 12, design: .monospaced)).foregroundStyle(Colori.testo)
                             if colonna.chiave {

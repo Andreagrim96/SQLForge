@@ -808,6 +808,14 @@ struct RifiutiTests {
         .init("T1.2", "SELECT id, nome FROM prodotti WHERE scorte > 1 ORDER BY prezzo, id LIMIT 2;", "un pezzo solo trattato come zero"),
         .init("T2.1", "SELECT id, oggetto FROM ticket WHERE priorita IN (1, 2) AND chiusura IS NULL AND oggetto LIKE '%Errore%';", "Errore cercato ovunque e non all’inizio"),
         .init("E30.2", "CREATE VIEW disponibili AS SELECT id, nome, prezzo FROM prodotti WHERE scorte > 1;", "un pezzo solo trattato come zero"),
+
+        // Modelli di LIKE più larghi o più stretti. Il primo è l'errore spiegato nella lezione 7.
+        .init("T2.1", "SELECT id, oggetto FROM ticket WHERE chiusura IS NULL AND priorita IN (1, 2) AND oggetto LIKE 'Errore %';", "spazio obbligatorio dopo Errore"),
+        .init("T2.1", "SELECT id, oggetto FROM ticket WHERE chiusura IS NULL AND priorita IN (1, 2) AND oggetto LIKE 'Err%';", "solo l’inizio di Errore"),
+        .init("T2.1", "SELECT id, oggetto FROM ticket WHERE chiusura IS NULL AND priorita IN (1, 2) AND oggetto LIKE 'E%';", "solo l’iniziale"),
+        .init("E07.1", "SELECT nome FROM prodotti WHERE nome LIKE 'Pe%';", "solo l’inizio di Pen"),
+        .init("E07.1", "SELECT nome FROM prodotti WHERE nome LIKE 'Penn%';", "una lettera di troppo"),
+        .init("E07.3", "SELECT id, nome FROM clienti WHERE nome LIKE '__a%';", "simbolo % dopo la a"),
         .init("E05.1", "SELECT nome, prezzo FROM prodotti WHERE categoria = 'Carta' AND prezzo >= 300;", ">= al posto di >"),
         .init("T6.2", """
             WITH tot AS (SELECT categoria, SUM(scorte) AS pezzi FROM prodotti GROUP BY categoria)
@@ -874,6 +882,12 @@ struct RifiutiTests {
         .init("T7.1", "BEGIN; INSERT INTO lettori (id, nome, citta) VALUES (92, 'Tea', 'Bari'); SELECT nome FROM lettori ORDER BY id DESC LIMIT 1; ROLLBACK;", "preso l’ultimo lettore e non il 92"),
 
         // Righe perse o contate in modo diverso.
+        .init("E01.1", "SELECT DISTINCT nome FROM prodotti;", "DISTINCT perde i duplicati"),
+        .init("E01.3", "SELECT DISTINCT titolo, anno FROM libri;", "DISTINCT perde i duplicati"),
+        .init("E05.1", "SELECT nome, prezzo FROM prodotti WHERE categoria = 'Carta' AND prezzo > 300 GROUP BY nome;", "GROUP BY perde gli omonimi"),
+        .init("E06.1", "SELECT nome, citta FROM clienti WHERE citta = 'Bari' UNION SELECT nome, citta FROM clienti WHERE citta = 'Torino';", "UNION perde gli omonimi"),
+        .init("E23.2", "SELECT cliente_id FROM ordini WHERE stato = 'pagato' UNION ALL SELECT DISTINCT cliente_id FROM ordini WHERE stato = 'aperto';", "DISTINCT nella seconda query"),
+        .init("F4", "SELECT s.id, COUNT(DISTINCT t.oggetto) AS n, COALESCE(SUM(i.minuti), 0) AS minuti FROM tecnici s LEFT JOIN ticket t ON t.tecnico_id = s.id LEFT JOIN interventi i ON i.ticket_id = t.id GROUP BY s.id ORDER BY s.id;", "contati gli oggetti diversi e non i ticket"),
         .init("E06.1", "SELECT DISTINCT nome, citta FROM clienti WHERE citta IN ('Bari', 'Torino');", "DISTINCT perde i duplicati"),
         .init("E18.2", "SELECT l.id, COUNT(DISTINCT p.libro_id) AS n FROM lettori l LEFT JOIN prestiti p ON p.lettore_id = l.id GROUP BY l.id;", "libri diversi al posto dei prestiti"),
         .init("E18.3", "SELECT s.id, COUNT(t.id) AS aperti FROM tecnici s LEFT JOIN ticket t ON t.tecnico_id = s.id WHERE t.chiusura IS NULL GROUP BY s.id;", "condizione in WHERE al posto di ON"),
@@ -916,6 +930,17 @@ struct RifiutiTests {
             """, "persi i tecnici con soli ticket a zero minuti"),
 
         // Ordini giusti per caso.
+        .init("E20.2", "SELECT o.cliente_id, SUM(r.qta * r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id = o.id WHERE o.stato = 'pagato' GROUP BY o.cliente_id ORDER BY cent DESC, o.id;", "a parità l’ordine e non il cliente"),
+        .init("E20.2", "SELECT c.id AS cliente_id, SUM(r.qta * r.unitario) AS cent FROM clienti c JOIN ordini o ON o.cliente_id = c.id JOIN righe r ON r.ordine_id = o.id WHERE o.stato = 'pagato' GROUP BY c.id ORDER BY cent DESC, c.nome;", "a parità il nome e non l’id"),
+        .init("E09.3", "SELECT id, prezzo * scorte AS valore FROM prodotti ORDER BY valore DESC LIMIT 3;", "spareggio mancante"),
+        .init("E09.3", "SELECT id, prezzo * scorte AS valore FROM prodotti ORDER BY valore DESC, categoria LIMIT 3;", "a parità la categoria e non l’id"),
+        .init("E09.3", "SELECT id, prezzo * scorte AS valore FROM prodotti ORDER BY valore DESC, prezzo DESC LIMIT 3;", "a parità il prezzo e non l’id"),
+        .init("E15.3", "SELECT categoria, SUM(scorte) AS pezzi FROM prodotti GROUP BY categoria HAVING SUM(scorte) < 20 ORDER BY pezzi, nome;", "a parità un nome qualsiasi del gruppo"),
+        .init("T5.2", "SELECT c.citta, SUM(r.qta * r.unitario) AS cent FROM clienti c JOIN ordini o ON o.cliente_id = c.id JOIN righe r ON r.ordine_id = o.id WHERE o.stato = 'pagato' GROUP BY c.citta ORDER BY cent DESC, c.nome;", "a parità il cliente e non la città"),
+        .init("T8.2", """
+            WITH c AS (SELECT area, id, oggetto, ROW_NUMBER() OVER (PARTITION BY area ORDER BY apertura, tecnico_id) AS pos FROM ticket WHERE chiusura IS NULL)
+            SELECT area, id, oggetto FROM c WHERE pos = 1 ORDER BY area;
+            """, "a parità il tecnico e non l’id"),
         .init("T5.2", """
             SELECT c.citta, SUM(r.qta * r.unitario) AS cent
             FROM clienti c JOIN ordini o ON o.cliente_id = c.id JOIN righe r ON r.ordine_id = o.id
@@ -964,6 +989,14 @@ struct RifiutiTests {
             """, "data del sistema sottintesa"),
 
         // Vincoli più larghi o più stretti di quelli chiesti.
+        .init("E29.1", "CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT NOT NULL UNIQUE CHECK (LENGTH(nome) <= 20));", "nomi lunghi rifiutati"),
+        .init("E29.3", "CREATE TABLE soglie (prodotto_id INTEGER PRIMARY KEY REFERENCES prodotti(id), minimo INTEGER NOT NULL CHECK (minimo BETWEEN 0 AND 100));", "massimo non richiesto"),
+        .init("E29.3", "CREATE TABLE soglie (prodotto_id INTEGER PRIMARY KEY REFERENCES prodotti(id), minimo INTEGER NOT NULL CHECK (minimo <> -1));", "escluso solo -1"),
+        .init("F7", """
+            CREATE TABLE controlli (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id),
+                                    esito TEXT NOT NULL CHECK (esito LIKE '%k%'));
+            CREATE INDEX idx_controlli_ticket ON controlli(ticket_id);
+            """, "ammesso ogni testo con una k"),
         .init("E29.2", "CREATE TABLE note (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL UNIQUE REFERENCES ticket(id), testo TEXT NOT NULL);", "una sola nota per ticket"),
         .init("E29.2", "CREATE TABLE note (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), testo TEXT NOT NULL UNIQUE);", "testo univoco non richiesto"),
         .init("E29.3", "CREATE TABLE soglie (prodotto_id INTEGER PRIMARY KEY REFERENCES prodotti(id), minimo INTEGER NOT NULL CHECK (minimo = 0));", "ammesso solo lo zero"),

@@ -150,9 +150,11 @@ extension String {
 
 extension [String] {
     /// «id», «id e nome», «id, nome e citta».
-    var inParole: String {
+    var inParole: String { inParole(con: "e") }
+
+    func inParole(con congiunzione: String) -> String {
         guard let ultimo = last, count > 1 else { return first ?? "" }
-        return dropLast().joined(separator: ", ") + " e " + ultimo
+        return dropLast().joined(separator: ", ") + " \(congiunzione) " + ultimo
     }
 
     /// Ogni voce una volta sola, nell’ordine in cui compare.

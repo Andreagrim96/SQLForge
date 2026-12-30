@@ -5,10 +5,10 @@ import Foundation
 /// Chi comincia si fida di ciò che legge: ogni frase afferma solo quello che si vede nel testo. Quando non
 /// basta a capire l'errore non c'è una causa, e resta l'indicazione del punto.
 struct ErroreDiScrittura {
-    private let caso: CasoErrore
-    private let comando: [TokenSQL]
+    let caso: CasoErrore
+    let comando: [TokenSQL]
     /// Il primo elemento che SQLite non si aspettava. Vale `comando.count` se l'istruzione finisce prima del previsto.
-    private let punto: Int
+    let punto: Int
 
     init(_ caso: CasoErrore) {
         self.caso = caso
@@ -22,38 +22,52 @@ struct ErroreDiScrittura {
     var causa: String? {
         guard let prima = caso.elemento(punto - 1) else { return inizio }
         guard let qui = caso.elemento(punto) else {
-            return modelloDiLike ?? funzioneSenzaParentesi ?? manca(dopo: punto - 1) ?? virgolaFinale(prima) ?? nonChiuso ?? seguito
+            return modelloDiLike ?? funzioneSenzaParentesi ?? manca(dopo: punto - 1) ?? virgolaFinale(prima) ?? interrotto ?? nonChiuso ?? seguito
         }
         // Dalla causa più riconoscibile alla più generica: vale la prima che si adatta.
         let cause = [
-            apostrofo, ripetizione, operatori, nomeRiservato, numeri, virgole, queryInterna, parentesiNonChiusa, parolaDelComando,
-            elementoMancante, clausole, parentesiInPiu, collegamento, puntoMancante, parolaScrittaMale, testoSenzaApici, separatore,
+            apostrofo, ripetizione, dataAParole, spostamento, altreUsanze, confrontiDoppi, negazione, operatori, nomeRiservato, trattino,
+            numeri, congiunzione, virgole, tabellaDaModificare, creazione, inizioDellaCondizione, queryInterna, parentesiNonChiusa, parentesiVuote, parolaDelComando, elementoMancante,
+            clausole, parentesiInPiu, collegamento, puntoMancante, parolaScrittaMale, testoSenzaApici, separatore,
         ]
         return modelloDiLike ?? funzioneSenzaParentesi ?? cause.lazy.compactMap { $0(qui, prima) }.first
     }
 
     // MARK: Che cosa manca
 
+    /// Le parole che continuano un comando, e non possono cominciarne uno.
+    private static let continuano: Set<String> = ["FROM", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "AND", "OR", "ON", "JOIN",
+                                                  "INNER", "LEFT", "UNION", "EXCEPT", "INTERSECT", "SET", "VALUES", "AS"]
+
+    private func chiuso(prima elemento: TokenSQL) -> String {
+        "Il punto e virgola prima di \(elemento.testo) ha già chiuso il comando: toglilo."
+    }
+
+    /// «INSERT INTO clienti (id, nome); VALUES (91, 'Ada')»: ciò che manca c'è, ma dopo un punto e virgola.
+    private var interrotto: String? {
+        guard let seguente = caso.seguente, seguente.tipo == .parolaChiave else { return nil }
+        let nelCase = caso.parteDiCase(punto) != nil && ["WHEN", "THEN", "ELSE", "END"].contains(seguente.maiuscolo)
+        return nelCase || Self.continuano.contains(seguente.maiuscolo) ? chiuso(prima: seguente) : nil
+    }
+
     /// Il primo elemento dell'istruzione non è un comando.
     private var inizio: String? {
         guard let qui = comando.first else { return nil }
-        let continua: Set<String> = ["FROM", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "AND", "OR", "ON", "JOIN",
-                                     "INNER", "LEFT", "UNION", "EXCEPT", "INTERSECT", "SET", "VALUES", "AS"]
-        if qui.tipo == .parolaChiave, continua.contains(qui.maiuscolo) {
-            return caso.seguePuntoEVirgola
-                ? "Il punto e virgola prima di \(qui.testo) ha già chiuso il comando: toglilo."
+        if qui.tipo == .parolaChiave, Self.continuano.contains(qui.maiuscolo) {
+            return caso.seguePuntoEVirgola ? chiuso(prima: qui)
                 : "Un comando non può cominciare con \(qui.testo): una lettura comincia con SELECT."
         }
         if qui.tipo == .apre { return "La query principale si scrive senza parentesi attorno." }
         if ["TABLE", "VIEW", "INDEX", "INTO"].contains(qui.maiuscolo) {
             return "Prima di \(qui.testo) manca \(qui.e("INTO") ? "INSERT" : "CREATE")."
         }
-        guard qui.tipo != .parolaChiave else { return nil }
+        if let rimedio = AltriDatabase.comando(qui.testo) { return rimedio }
+        let generica = "Un comando non può cominciare con \(qui.testo): una lettura comincia con SELECT."
+        guard qui.tipo != .parolaChiave else { return generica }
         if caso.elemento(1)?.e("SET") == true { return "Prima di \(qui.testo) manca UPDATE." }
         if caso.elemento(1)?.e("AS") == true, caso.elemento(2)?.tipo == .apre { return "Prima di \(qui.testo) manca WITH." }
         let comandi = ["SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "WITH", "BEGIN", "COMMIT", "ROLLBACK", "EXPLAIN"]
-        return Self.piuSimile(qui.testo, comandi).map { "Forse volevi scrivere \($0), non \(qui.testo)." }
-            ?? "Un comando non può cominciare con \(qui.testo): una lettura comincia con SELECT."
+        return Self.piuSimile(qui.testo, comandi).map { "Forse volevi scrivere \($0), non \(qui.testo)." } ?? generica
     }
 
     /// Che cosa manca dopo l'elemento `i`, quando da solo non può chiudere un'istruzione o una sua parte.
@@ -62,7 +76,16 @@ struct ErroreDiScrittura {
         let precedente = caso.elemento(i - 1)
         switch elemento.tipo {
         case .punto: return "Dopo il punto manca il nome della colonna."
-        case .operatore: return asteriscoDelleColonne(i) ? nil : "Dopo \(elemento.testo) manca un valore."
+        case .operatore:
+            if asteriscoDelleColonne(i) { return nil }
+            if elemento.testo == "*", let precedente, precedente.eNome, caso.precedeUnPunto(precedente.nomePulito) {
+                return "Fra \(precedente.testo) e * manca il punto: \(precedente.testo).*."
+            }
+            // «prezzo + 10%»
+            if elemento.testo == "%", let numero = precedente.flatMap({ Double($0.testo) }) {
+                return "Per SQL % non indica una percentuale. Per il \(precedente!.testo)% di un valore moltiplicalo per \(numero / 100)."
+            }
+            return "Dopo \(elemento.testo) manca un valore."
         case .parolaChiave: break
         default: return nil
         }
@@ -95,7 +118,10 @@ struct ErroreDiScrittura {
         case "SET": return "Dopo SET manca la colonna da cambiare."
         case "EXISTS": return "Dopo EXISTS serve una query fra parentesi."
         case "OVER": return Self.over
-        case "SAVEPOINT", "RELEASE": return "Dopo \(parola) manca un nome."
+        case "SAVEPOINT", "RELEASE", "CONSTRAINT": return "Dopo \(parola) manca un nome."
+        case "DEFAULT": return "Dopo DEFAULT manca il valore."
+        case "CHECK": return "Dopo CHECK serve una condizione fra parentesi."
+        case "USING": return "Dopo USING va la colonna, fra parentesi."
         case "CREATE": return "Dopo CREATE va TABLE, VIEW oppure INDEX."
         case "PRIMARY", "FOREIGN": return "Dopo \(parola) manca KEY."
         case "LEFT", "INNER", "CROSS": return "Dopo \(parola) manca JOIN."
@@ -129,7 +155,18 @@ struct ErroreDiScrittura {
         }
         if let testo = mancaNelCase(prima: punto) { return testo }
         guard !aperte.isEmpty, incompleta else { return nil }
+        // «(SELECT MAX(anno) FROM libri;)»
+        if caso.seguente?.tipo == .chiude { return "Prima di una parentesi chiusa non va il punto e virgola: toglilo." }
+        // «(id INTEGER; nome TEXT)»: il comando è finito dove doveva esserci una virgola.
+        if let seguente = caso.seguente, seguente.profondita >= livello, !apreUnComando(seguente), !comando[(aperte.last! + 1)...].contains(where: { $0.e("SELECT") }) {
+            return "Fra parentesi si separa con la virgola: il punto e virgola prima di \(seguente.testo) ha già chiuso il comando."
+        }
         return aperte.count == 1 ? "Manca una parentesi chiusa." : "Mancano \(aperte.count) parentesi chiuse."
+    }
+
+    /// Vero per la prima parola di un comando.
+    private func apreUnComando(_ elemento: TokenSQL) -> Bool {
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "BEGIN", "COMMIT", "ROLLBACK", "DROP", "WITH", "EXPLAIN"].contains(elemento.maiuscolo)
     }
 
     private func mancaNelCase(prima i: Int) -> String? {
@@ -185,406 +222,12 @@ struct ErroreDiScrittura {
         return continua ? nonChiuso : nil
     }
 
-    // MARK: Simboli
-
-    /// «'L'isola'»: il testo finisce al secondo apice, e il resto non si capisce più.
-    private func apostrofo(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        prima.tipo == .testo && (qui.eNome || qui.tipo == .parolaChiave) && prima.intervallo.upperBound == qui.intervallo.lowerBound
-            ? "Un apostrofo dentro un testo si scrive doppio: 'L''isola'." : nil
-    }
-
-    /// «LIKE Pen%»: il modello è un testo.
-    private var modelloDiLike: String? {
-        guard let like = comando.indices.last(where: { comando[$0].e("LIKE") }), like + 1 < comando.count,
-              comando[like + 1].tipo != .testo else { return nil }
-        var fine = like + 1
-        while fine + 1 < comando.count, comando[fine].intervallo.upperBound == comando[fine + 1].intervallo.lowerBound { fine += 1 }
-        let modello = comando[(like + 1)...fine].map(\.testo).joined()
-        guard modello.contains("%"), punto > like, punto <= fine + 1 else { return nil }
-        return "Il modello da cercare con LIKE va fra apici singoli: LIKE \(testoSQL(modello))."
-    }
-
-    private func operatori(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        let simboli = ["≥": ">=", "≤": "<=", "≠": "<>"]
-        if let simbolo = simboli.first(where: { qui.testo.contains($0.key) }) {
-            return "Al posto di \(simbolo.key) scrivi \(simbolo.value)."
-        }
-        switch (prima.testo, qui.testo) {
-        case ("=", ">"), ("=", "<"): return "Maggiore o uguale si scrive >= e minore o uguale si scrive <=."
-        case (">", "="), ("<", "="), ("<", ">"), ("!", "="): return "Scrivi \(prima.testo)\(qui.testo) senza spazi in mezzo."
-        case ("&", "&"): return "Per unire due condizioni scrivi AND."
-        default: break
-        }
-        if prima.testo == "=" && qui.e("IS") || prima.e("IS") && qui.testo == "=" {
-            return "Per cercare un dato mancante scrivi IS NULL, senza =."
-        }
-        if qui.testo == "=", prima.e("LIMIT") { return "Dopo LIMIT va subito il numero di righe." }
-        if qui.testo == "*", prima.e("DELETE") { return "DELETE elimina righe intere: togli l’asterisco." }
-        if qui.testo == "*", prima.tipo == .apre { return "Prima di (*) manca COUNT." }
-        if qui.tipo == .apre, prima.e("NOT"), conclude(punto - 2), caso.inCondizione(punto) { return "Per escludere più valori scrivi NOT IN, poi l’elenco fra parentesi." }
-        // «prezzo > 100 AND < 200»: ogni condizione ripete la colonna. Con LIKE SQLite si ferma sull'elemento dopo.
-        for i in [punto, punto - 1] where caso.eConfronto(i) && (i == punto || prima.e("LIKE")) {
-            guard let introduce = caso.elemento(i - 1), !caso.limiteDiBetween(i - 1),
-                  ["WHERE", "AND", "OR", "ON", "HAVING", "WHEN", "NOT"].contains(introduce.maiuscolo)
-                    || introduce.tipo == .apre && caso.inCondizione(i) else { continue }
-            return "Prima di \(comando[i].maiuscolo) manca la colonna da confrontare."
-        }
-        return nil
-    }
-
-    private func numeri(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        if qui.tipo == .numero, prima.tipo == .numero, qui.testo.first == ".",
-           prima.intervallo.upperBound == qui.intervallo.lowerBound {
-            return "Scrivi i numeri senza separare le migliaia: 1000000."
-        }
-        guard qui.tipo == .virgola, prima.tipo == .numero, caso.elemento(punto + 1)?.tipo == .numero else { return nil }
-        // «BETWEEN 10, 20» è un intervallo scritto male, «BETWEEN 10,5 AND 20» un decimale con la virgola.
-        if caso.elemento(punto - 2)?.e("BETWEEN") == true, caso.elemento(punto + 2)?.e("AND") != true {
-            return "Fra i due limiti di BETWEEN scrivi AND, non una virgola."
-        }
-        guard let confronto = caso.elemento(punto - 2), confronto.tipo == .operatore || confronto.e("BETWEEN") || confronto.e("AND")
-        else { return nil }
-        return "I decimali si scrivono con il punto: 2.5."
-    }
-
-    private func virgole(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        if qui.tipo == .virgola {
-            if prima.tipo == .virgola { return "Subito prima c’è una virgola di troppo." }
-            if prima.tipo == .apre || prima.e("SELECT") || prima.e("DISTINCT") || prima.e("BY") || prima.e("SET") {
-                return "Questa virgola è di troppo: prima non c’è nulla da separare."
-            }
-            guard prima.tipo != .operatore, prima.tipo != .parolaChiave || prima.e("NULL") else { return nil }
-            if caso.elemento(punto - 2)?.e("BETWEEN") == true { return "Fra i due limiti di BETWEEN scrivi AND, non una virgola." }
-            if caso.elemento(punto - 2)?.e("IN") == true { return "Dopo IN l’elenco va fra parentesi." }
-            guard ["WHERE", "HAVING", "ON"].contains(caso.clausola(punto)), caso.aperte(prima: punto).isEmpty else { return nil }
-            // «citta = 'Bari', 'Torino'» elenca valori, «prezzo > 10, scorte > 5» condizioni.
-            let segue = caso.elemento(punto + 1)
-            return segue?.eNome == true || segue?.e("NOT") == true ? "Fra due condizioni scrivi AND oppure OR, non una virgola."
-                : "Per confrontare con più valori usa IN e un elenco fra parentesi."
-        }
-        guard prima.tipo == .virgola else { return nil }
-        if qui.e("SET") { return "SET si scrive una volta sola: dopo la virgola va subito la colonna seguente." }
-        if qui.e("DISTINCT") { return "DISTINCT si scrive una volta sola, subito dopo SELECT." }
-        if qui.e("WHEN"), caso.parteDiCase(punto) == nil { return "Prima di WHEN manca CASE." }
-        if qui.e("SELECT") {
-            let cte = caso.verbo == "WITH" && qui.profondita == comando[0].profondita && caso.elemento(punto - 2)?.tipo == .chiude
-            return cte && caso.clausola(punto) == nil ? "Dopo l’ultima CTE non va la virgola."
-                : "Una query dentro un’altra va scritta fra parentesi."
-        }
-        let elemento = qui.eNome || qui.tipo == .numero || qui.tipo == .testo || qui.tipo == .apre
-        return elemento ? nil : "Subito prima c’è una virgola di troppo."
-    }
-
-    // MARK: Query, clausole e parentesi
-
-    private func queryInterna(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        if caso.verbo == "WITH", prima.tipo == .chiude, caso.clausola(punto) == nil, qui.eNome, parolaScrittaMale(qui, prima) == nil {
-            return caso.elemento(punto + 1)?.e("AS") == true ? "Fra una CTE e la seguente va una virgola."
-                : "Dopo le CTE la query comincia con SELECT."
-        }
-        if qui.eNome, prima.e("ALL") || prima.e("UNION") || prima.e("EXCEPT") || prima.e("INTERSECT")
-            || prima.e("AS") && caso.verbo == "CREATE" && caso.clausola(punto) == nil, parolaScrittaMale(qui, prima) == nil {
-            return "Dopo \(prima.maiuscolo) la query comincia con SELECT."
-        }
-        guard qui.e("SELECT") else { return nil }
-        if conclude(punto - 1), let aperta = caso.aperte(prima: punto).last, caso.elemento(aperta - 1)?.e("AS") == true {
-            return "Prima di questo SELECT manca la parentesi che chiude la CTE."
-        }
-        if prima.e("AS"), caso.verbo == "WITH" { return "La query di una CTE va scritta fra parentesi." }
-        if prima.tipo == .operatore || prima.e("EXISTS") || prima.e("IN") {
-            return "Una query dentro un’altra va scritta fra parentesi."
-        }
-        let creazione = caso.verbo == "CREATE" && !comando[..<punto].contains { $0.e("AS") }
-        if creazione, prima.eNome { return "Dopo \(prima.testo) manca AS." }
-        guard prima.tipo == .apre, let nome = caso.elemento(punto - 2), nome.eNome else { return nil }
-        if creazione { return "Dopo \(nome.testo) manca AS." }
-        if caso.verbo == "WITH", let introduce = caso.elemento(punto - 3),
-           introduce.e("WITH") || introduce.tipo == .virgola && caso.clausola(punto - 2) == nil {
-            return "Dopo \(nome.testo) manca AS."
-        }
-        if caso.elemento(punto - 3)?.e("INTO") == true { return "Dopo la tabella la query si scrive senza parentesi." }
-        if let parola = Self.piuSimile(nome.testo, ["EXISTS"]) { return "Forse volevi scrivere \(parola), non \(nome.testo)." }
-        // «prezzo (SELECT …)»: SQLite legge prezzo come il nome di una funzione.
-        return caso.inCondizione(punto - 2) && !Self.funzioni.contains(nome.maiuscolo)
-            ? "Fra \(nome.testo) e la query fra parentesi manca un confronto, per esempio =."
-            : "Una query dentro una funzione vuole parentesi sue, oltre a quelle della funzione."
-    }
-
-    private static let ordine = ["SELECT", "FROM", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT"]
-
-    /// «GROUP BY» e «ORDER BY» sono fatte di due parole.
-    private static func intera(_ clausola: String) -> String { ["GROUP", "ORDER"].contains(clausola) ? clausola + " BY" : clausola }
-
-    /// La posizione di una clausola nell'ordine in cui vanno scritte.
-    private static func rango(_ parola: String) -> Int? { ordine.firstIndex(of: parola) }
-
-    private func clausole(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        guard qui.tipo == .parolaChiave else { return nil }
-        if caso.verbo == "UPDATE" {
-            let set = comando[..<punto].contains { $0.e("SET") }
-            if qui.e("SET"), set { return "SET si scrive una volta sola: separa le colonne con una virgola." }
-            if qui.e("WHERE"), !set { return "In UPDATE scrivi prima SET con i nuovi valori, poi WHERE." }
-            if qui.e("WHERE"), let colonna = caso.elemento(punto - 1), colonna.eNome, let prima = caso.elemento(punto - 2),
-               prima.e("SET") || prima.tipo == .virgola { return "Dopo \(colonna.testo) mancano = e il nuovo valore." }
-        }
-        let precedenti = caso.parole(caso.query(attornoA: punto)).filter { $0.posizione < punto }.map(\.testo)
-        if ["JOIN", "LEFT", "INNER"].contains(qui.maiuscolo),
-           let dopo = precedenti.first(where: { ["WHERE", "GROUP", "HAVING", "ORDER", "LIMIT"].contains($0) }) {
-            return "I collegamenti con JOIN vanno prima di \(Self.intera(dopo)), subito dopo FROM."
-        }
-        if qui.e("PARTITION"), comando[..<punto].last(where: { $0.tipo == .parolaChiave })?.e("BY") == true {
-            return "Dentro OVER scrivi prima PARTITION BY, poi ORDER BY."
-        }
-        if let rango = Self.rango(qui.maiuscolo), rango > 0 {
-            func precedenti(_ i: Int) -> [Int] {
-                caso.parole(caso.query(attornoA: i)).filter { $0.posizione < i }.compactMap { Self.rango($0.testo) }
-            }
-            let fuoriPosto = { (elenco: [Int]) in elenco.contains { $0 >= rango } }
-            let interne = precedenti(punto), aperte = caso.aperte(prima: punto)
-            let nome = Self.intera(qui.maiuscolo)
-            guard fuoriPosto(interne) else { return nil }
-            if let ultima = aperte.last, !fuoriPosto(precedenti(ultima)) {
-                return "Forse prima di \(nome) manca la parentesi che chiude la query interna."
-            }
-            guard interne.contains(rango) else {
-                return "Le parti di una query vanno in quest’ordine: SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT."
-            }
-            switch qui.maiuscolo {
-            case "WHERE", "HAVING": return "\(nome) compare due volte: unisci le condizioni con AND oppure OR."
-            case "ORDER", "GROUP": return "\(nome) compare due volte: scrivi le colonne in un solo \(nome), separate da virgole."
-            case "FROM": return "FROM compare due volte: per leggere un’altra tabella usa JOIN."
-            default: return "\(nome) compare due volte."
-            }
-        }
-        return nil
-    }
-
-    /// «COUNT(* AS n»: dentro le parentesi di una funzione, o di un elenco, non può cominciare un'altra parte della query.
-    private func parentesiNonChiusa(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        if prima.tipo == .apre, !qui.e("SELECT"), !qui.e("WITH"), parolaScrittaMale(qui, prima) == nil,
-           let introduce = caso.elemento(punto - 2), introduce.e("EXISTS") || introduce.e("AS") && caso.verbo == "WITH" {
-            return Self.senzaSelect
-        }
-        guard !creaTabella else { return nil }
-        let fuori: Set<String> = ["AS", "OVER", "FROM", "JOIN", "ON", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "VALUES"]
-        for aperta in caso.aperte(prima: punto).reversed() {
-            guard let dopo = caso.elemento(aperta + 1), !dopo.e("SELECT"), !dopo.e("WITH") else { return nil }
-            let introduce = caso.elemento(aperta - 1), nome = introduce?.maiuscolo ?? ""
-            guard !["CAST", "FROM", "JOIN", "TRIM", "SUBSTRING"].contains(nome) else { continue }
-            // ORDER BY può stare dentro OVER e, nelle versioni recenti, dentro GROUP_CONCAT.
-            let ammesse: Set<String> = nome == "OVER" || nome == "GROUP_CONCAT" ? ["ORDER"] : []
-            guard let i = ((aperta + 1)...punto).first(where: { i in
-                comando[i].tipo == .parolaChiave && comando[i].profondita == comando[aperta].profondita + 1
-                    && fuori.subtracting(ammesse).contains(comando[i].maiuscolo)
-            }) else { continue }
-            if nome == "EXTRACT" { return "SQLite non ha EXTRACT. L’anno di una data si ricava con strftime('%Y', data)." }
-            // Se la parentesi è chiusa e contiene FROM, doveva essere una query.
-            if comando[i].e("FROM"), introduce?.eNome != true, caso.chiusura(di: aperta) != nil { return Self.senzaSelect }
-            return "Prima di \(Self.intera(comando[i].maiuscolo)) manca una parentesi chiusa."
-        }
-        let conteggio = prima.testo == "*" && caso.elemento(punto - 2)?.tipo == .apre && caso.elemento(punto - 3)?.maiuscolo == "COUNT"
-        return conteggio && qui.tipo != .chiude ? "Dopo COUNT(* manca la parentesi chiusa." : nil
-    }
-
-    private static let senzaSelect = "La query fra parentesi comincia con SELECT."
-
-    private var creaTabella: Bool { caso.verbo == "CREATE" && comando.contains { $0.e("TABLE") } }
-
-    private func parentesiInPiu(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        qui.tipo == .chiude && caso.aperte(prima: punto).isEmpty ? "Questa parentesi chiusa è di troppo: nessuna è aperta." : nil
-    }
-
-    // MARK: Parole
-
-    /// «FROM FROM»: la stessa parola due volte.
-    private func ripetizione(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        // In «clienti c c.id» la seconda c comincia un confronto.
-        guard qui.tipo == prima.tipo, qui.tipo == .parolaChiave || qui.tipo == .nome && caso.elemento(punto + 1)?.tipo != .punto,
-              uguali(qui.testo, prima.testo), caso.clausola(punto) != "SET" else { return nil }
-        return "\(qui.testo) è scritto due volte di seguito."
-    }
-
-    static let funzioni: Set<String> = [
-        "COUNT", "SUM", "AVG", "MIN", "MAX", "ROUND", "COALESCE", "IFNULL", "NULLIF", "LENGTH", "UPPER", "LOWER", "TRIM", "SUBSTR",
-        "STRFTIME", "JULIANDAY", "ROW_NUMBER", "RANK", "DENSE_RANK", "GROUP_CONCAT",
-    ]
-
-    /// «SUM scorte»: senza parentesi SQLite legge SUM come il nome di una colonna.
-    var funzioneSenzaParentesi: String? {
-        for i in comando.indices.dropLast() where i < punto && comando[i].tipo == .nome && Self.funzioni.contains(comando[i].maiuscolo) {
-            let introdotta = caso.elemento(i - 1).map {
-                [.virgola, .apre, .operatore].contains($0.tipo) || $0.tipo == .parolaChiave && !$0.e("AS")
-            } ?? false
-            guard introdotta, !caso.nomiDati.contains(where: { uguali($0, comando[i].testo) }) else { continue }
-            let dopo = comando[i + 1], argomento: String
-            if dopo.testo == "*" { argomento = "*" } else {
-                guard dopo.eNome || dopo.tipo == .numero || dopo.tipo == .testo || dopo.e("DISTINCT") || dopo.e("CASE") else { continue }
-                argomento = dopo.eNome && caso.elemento(i + 2)?.tipo != .apre ? riferimento(i + 1) : "…"
-            }
-            return "\(comando[i].testo) vuole le parentesi: \(comando[i].testo)(\(argomento))."
-        }
-        return nil
-    }
-
-    /// «o.stato» per intero, oppure l'elemento da solo.
-    private func riferimento(_ i: Int) -> String {
-        guard comando[i].eNome, caso.elemento(i + 1)?.tipo == .punto, let colonna = caso.elemento(i + 2), colonna.eNome
-        else { return comando[i].testo }
-        return "\(comando[i].testo).\(colonna.testo)"
-    }
-
-    /// «o id» al posto di «o.id».
-    private func puntoMancante(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        guard qui.eNome, prima.eNome, caso.elemento(punto - 2)?.tipo != .punto, caso.elemento(punto - 2)?.e("AS") != true,
-              ![.punto, .apre].contains(caso.elemento(punto + 1)?.tipo), caso.precedeUnPunto(prima.nomePulito), !["FROM", "JOIN"].contains(caso.clausola(punto)) else { return nil }
-        return "Fra \(prima.testo) e \(qui.testo) manca il punto: \(prima.testo).\(qui.testo)."
-    }
-
-    /// «LEFT JON ordini o»: SQLite aspetta JOIN e si ferma qualche elemento dopo.
-    private func collegamento(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        guard let i = (max(1, punto - 2)...punto).last(where: {
-            comando[$0].tipo == .nome && ["LEFT", "INNER", "CROSS", "OUTER"].contains(comando[$0 - 1].maiuscolo)
-        }) else { return nil }
-        return Self.piuSimile(comando[i].testo, ["JOIN"]).map { "Forse volevi scrivere \($0), non \(comando[i].testo)." }
-            ?? "Dopo \(comando[i - 1].maiuscolo) manca JOIN."
-    }
-
-    /// Una parola di SQL usata come nome di una colonna, di una tabella o di un oggetto.
-    private func nomeRiservato(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        guard qui.tipo == .parolaChiave else { return nil }
-        let riservata = "\(qui.testo) è una parola riservata di SQL. Come nome scegline un altro."
-        if qui.e("ORDER") || qui.e("GROUP") {
-            guard let dopo = caso.elemento(punto + 1) else { return riservata }
-            let alPostoDiUnNome = prima.e("AS") || prima.e("TABLE") || prima.e("SELECT") || [.virgola, .apre, .punto].contains(prima.tipo)
-            return !dopo.e("BY") && (alPostoDiUnNome || !dopo.eNome) ? riservata : nil
-        }
-        let vincoli: Set<String> = ["PRIMARY", "FOREIGN", "UNIQUE", "CHECK", "CONSTRAINT", "NOT", "NULL", "SELECT", "DEFAULT", "REFERENCES"]
-        if prima.e("AS") {
-            // «prezzo AS FROM prodotti»: manca il nome. «prezzo AS from FROM prodotti»: il nome è from.
-            let seguono: Set<String> = ["ON", "AS", "JOIN", "LEFT", "INNER", "CROSS", "UNION", "EXCEPT", "INTERSECT"]
-            guard Self.rango(qui.maiuscolo) != nil || seguono.contains(qui.maiuscolo) else { return riservata }
-            let dopo = caso.elemento(punto + 1)
-            return dopo == nil || dopo?.tipo == .virgola || Self.rango(dopo?.maiuscolo ?? "") != nil ? riservata : nil
-        }
-        guard caso.verbo == "CREATE", comando.count > 1, comando[1].e("TABLE") else { return nil }
-        if prima.e("TABLE") { return riservata }
-        // Il nome di una colonna.
-        let inElenco = caso.aperte(prima: punto).count == 1 && (prima.tipo == .apre || prima.tipo == .virgola)
-        return inElenco && !vincoli.contains(qui.maiuscolo) && caso.elemento(punto + 1)?.eNome == true ? riservata : nil
-    }
-
-    /// Ciò che ciascun comando vuole subito dopo le sue prime parole.
-    private func parolaDelComando(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        if qui.e("DISTINCT") { return "DISTINCT si scrive una volta sola, subito dopo SELECT." }
-        if qui.tipo == .apre {
-            if caso.verbo == "INSERT", prima.tipo == .chiude {
-                return comando[..<punto].contains { $0.e("VALUES") } ? "Fra un gruppo di valori e il seguente va una virgola."
-                    : "Prima dei valori manca VALUES."
-            }
-            if prima.e("OVER"), let funzione = caso.elemento(punto - 2), funzione.eNome {
-                return "Prima di OVER servono le parentesi della funzione: \(funzione.testo)()."
-            }
-        }
-        if prima.e("DESC") || prima.e("ASC"), let precedente = caso.elemento(punto - 2), precedente.e("BY") || precedente.tipo == .virgola {
-            return "\(prima.maiuscolo) si scrive dopo la colonna."
-        }
-        // Una parola scritta male, come FORM o INT, ha già la sua spiegazione.
-        guard qui.eNome, parolaScrittaMale(qui, prima) == nil else { return nil }
-        if prima.e("CHECK") { return "Dopo CHECK la condizione va fra parentesi." }
-        let nome = qui.testo
-        switch caso.verbo {
-        case "CREATE" where prima.e("CREATE"): return "Dopo CREATE va TABLE, VIEW oppure INDEX."
-        case "DELETE" where prima.e("DELETE"):
-            return comando.contains { $0.e("FROM") } ? "DELETE elimina righe intere: dopo DELETE va subito FROM." : "Dopo DELETE manca FROM."
-        case "INSERT" where prima.e("INSERT"): return "Dopo INSERT manca INTO."
-        case "INSERT" where caso.elemento(punto - 2)?.e("INTO") == true: return "Dopo il nome della tabella le colonne vanno fra parentesi."
-        case "UPDATE" where punto == 2: return "Dopo il nome della tabella manca SET."
-        case "CREATE":
-            if prima.e("KEY"), caso.elemento(punto - 2)?.e("FOREIGN") == true {
-                return "Dopo FOREIGN KEY la colonna va fra parentesi."
-            }
-            if caso.elemento(punto - 2)?.e("REFERENCES") == true {
-                return "La colonna della tabella collegata va fra parentesi: \(prima.testo)(\(nome))."
-            }
-            guard caso.aperte(prima: punto).isEmpty else { return nil }
-            if comando[..<punto].contains(where: { $0.e("INDEX") }) {
-                return comando[..<punto].contains { $0.e("ON") } ? "Le colonne dell’indice vanno fra parentesi."
-                    : "Dopo il nome dell’indice manca ON."
-            }
-            return comando[..<punto].contains { $0.e("TABLE") } ? "Le colonne della tabella vanno fra parentesi." : nil
-        default: return nil
-        }
-    }
-
-    /// Le parole che si possono riconoscere anche con una lettera sbagliata.
-    private static let parole = [
-        "SELECT", "DISTINCT", "FROM", "WHERE", "GROUP", "ORDER", "HAVING", "LIMIT", "JOIN", "INNER", "LEFT", "AND", "LIKE",
-        "BETWEEN", "NULL", "EXISTS", "CASE", "WHEN", "THEN", "ELSE", "END", "DESC", "ASC", "UNION", "EXCEPT", "INTERSECT",
-        "INTO", "VALUES", "SET", "TABLE", "VIEW", "INDEX", "PRIMARY", "FOREIGN", "REFERENCES", "UNIQUE", "CHECK", "DEFAULT",
-        "TRANSACTION", "PARTITION", "OVER", "ROWS", "NOT",
-    ]
-
-    /// Un nome inatteso che somiglia a una parola di SQL. Spesso SQLite si ferma sull'elemento dopo: in
-    /// «SELECT nome FORM prodotti» legge FORM come il nome dato alla colonna.
-    private func parolaScrittaMale(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        var sospetti = [punto]
-        let introducono: Set<String> = ["FROM", "JOIN", "INTO", "UPDATE", "TABLE", "VIEW", "INDEX", "AS"]
-        if let precedente = caso.elemento(punto - 2), precedente.tipo != .punto, !introducono.contains(precedente.maiuscolo) {
-            sospetti.append(punto - 1)
-        }
-        // «LEFT JOUN ordini ON»: la parola sbagliata è due elementi più indietro.
-        if qui.e("ON"), punto >= 2 { sospetti.append(punto - 2) }
-        for i in sospetti where comando[i].tipo == .nome {
-            guard let parola = parolaSimile(i) else { continue }
-            return "Forse volevi scrivere \(parola)" + (uguali(comando[i].testo, "non") ? "." : ", non \(comando[i].testo).")
-        }
-        return nil
-    }
-
-    private func parolaSimile(_ i: Int) -> String? {
-        let testo = comando[i].testo, condizione = caso.inCondizione(i)
-        if condizione, !caso.precedeUnPunto(testo) {
-            if ["e", "ed"].contains(testo.lowercased()) { return "AND" }
-            if ["o", "oppure"].contains(testo.lowercased()) { return "OR" }
-        }
-        // I nomi dell'archivio, e quelli usati anche altrove nel comando, sono giusti così.
-        let noti = caso.scenario?.tabelle.flatMap { [$0.nome] + $0.campi } ?? []
-        guard testo.count >= 2, !noti.contains(where: { uguali($0, testo) }),
-              comando.filter({ $0.eNome && uguali($0.nomePulito, testo) }).count == 1 else { return nil }
-        let dopo = caso.elemento(i + 1), finestra = caso.inOver(i)
-        let parole = Self.parole.filter { parola in
-            switch parola {
-            case "AND": return condizione
-            case "ASC", "DESC": return finestra || caso.clausola(i) == "ORDER"
-            case "SET": return caso.verbo == "UPDATE"
-            case "WHEN", "THEN", "ELSE", "END": return comando[..<i].contains { $0.e("CASE") }
-            case "NOT": return ["IN", "LIKE", "BETWEEN", "EXISTS", "NULL"].contains(dopo?.maiuscolo)
-            case "OVER": return dopo?.tipo == .apre
-            case "ROWS": return finestra
-            default: return testo.count >= 3
-            }
-        }
-        return Self.piuSimile(testo, parole)
-    }
-
-    /// Più severo che per i nomi dell'archivio: una parola di SQL si riconosce se cambia una lettera sola,
-    /// due quando è lunga.
-    private static func piuSimile(_ testo: String, _ parole: [String]) -> String? {
-        SpiegatoreErrori.piuSimile(testo, parole, distanza: testo.count < 7 ? 1 : 2)
-    }
-
-    /// «citta = Reggio Emilia»: più parole di seguito dopo un confronto sono un testo.
-    private func testoSenzaApici(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        guard prima.tipo == .nome, !creaTabella, caso.attendeUnValore(punto - 1),
-              !caso.citate.contains(where: { $0.tabella.haCampo(prima.testo) }) else { return nil }
-        let testo = caso.testoContinuo(da: punto - 1)
-        return testo == prima.testo ? nil : "Se è un testo, scrivilo fra apici singoli: \(testoSQL(testo))."
-    }
-
     // MARK: Che cosa manca in mezzo
 
+    static let dueQuery = "Fra due query va il punto e virgola. Se vuoi un solo risultato, uniscile con UNION, UNION ALL oppure EXCEPT."
+
     /// Vero se l'elemento `i` può concludere un valore, un nome o una condizione.
-    private func conclude(_ i: Int) -> Bool {
+    func conclude(_ i: Int) -> Bool {
         guard let elemento = caso.elemento(i) else { return false }
         return elemento.eNome || [.numero, .testo, .chiude].contains(elemento.tipo)
             || ["NULL", "END", "KEY", "UNIQUE", "DESC", "ASC"].contains(elemento.maiuscolo) || asteriscoDelleColonne(i)
@@ -597,17 +240,19 @@ struct ErroreDiScrittura {
             return "Prima di BY manca \(caso.inOver(punto) ? "PARTITION oppure ORDER" : "ORDER oppure GROUP")."
         }
         if qui.e("EXISTS"), prima.e("NOT"), conclude(punto - 2) { return manca(fra: punto - 1) }
+        if qui.e("OFFSET") || prima.e("OFFSET"), !caso.parole(caso.query(attornoA: punto)).contains(where: { $0.testo == "LIMIT" }) {
+            return "OFFSET si scrive dopo LIMIT, per esempio LIMIT 5 OFFSET 2."
+        }
         guard conclude(punto - 1) || prima.e("BEGIN") else { return nil }
-        let comandi: Set<String> = ["SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "BEGIN", "COMMIT", "ROLLBACK", "DROP"]
-        if qui.tipo == .parolaChiave, comandi.contains(qui.maiuscolo), caso.aperte(prima: punto).isEmpty {
-            return "Forse manca il punto e virgola che chiude l’istruzione precedente."
+        if qui.tipo == .parolaChiave, apreUnComando(qui), caso.aperte(prima: punto).isEmpty {
+            return qui.e("SELECT") && ["SELECT", "WITH"].contains(caso.verbo) ? Self.dueQuery
+                : "Forse manca il punto e virgola che chiude l’istruzione precedente."
         }
         if qui.e("ON") { return "ON segue JOIN e il nome della tabella da collegare." }
         if qui.e("NULL"), caso.inCondizione(punto) { return "Per cercare un dato mancante scrivi IS NULL." }
         if qui.tipo == .apre, let dentro = caso.elemento(punto + 1), dentro.e("PARTITION") || dentro.e("ORDER") {
             return "Prima di questa parentesi manca OVER."
         }
-        if prima.maiuscolo == "TOP" { return "Per limitare le righe scrivi LIMIT in fondo alla query." }
         let comincia = qui.eNome || qui.tipo == .numero || qui.tipo == .testo || qui.tipo == .apre && !prima.eNome
             || ["EXISTS", "CASE", "CAST"].contains(qui.maiuscolo)
         if comincia { return manca(fra: punto) }
@@ -624,10 +269,9 @@ struct ErroreDiScrittura {
 
     /// Che cosa manca prima dell'elemento `i`, secondo la parte della query in cui si trova.
     private func manca(fra i: Int) -> String? {
-        let nome = comando[i].tipo == .apre ? "questa parentesi" : riferimento(i)
-        let virgola = "Forse manca una virgola prima di \(nome).", condizioni = "Fra due condizioni serve AND oppure OR."
-        let modello = comando[i].tipo == .testo && nome.contains("%")
-        let confronto = "Prima di \(nome) manca un confronto, per esempio \(modello ? "LIKE" : "=")."
+        let nome = comando[i].tipo == .apre ? "questa parentesi" : caso.riferimento(i)
+        let virgola = "Forse manca una virgola prima di \(nome)."
+        let condizioni = valoreInPiu(i) ?? "Fra due condizioni serve AND oppure OR.", confronto = senzaConfronto(i, nome)
         if let parte = caso.parteDiCase(i) {
             if parte == "THEN" { return "Dopo il risultato di THEN va un altro WHEN, ELSE oppure END." }
             guard parte == "WHEN" else { return mancaNelCase(prima: i) }
@@ -649,7 +293,7 @@ struct ErroreDiScrittura {
         let collegata = "Per leggere un’altra tabella serve JOIN."
         switch caso.clausola(i) {
         case "SELECT":
-            guard !parole.contains("FROM") else { return virgola }
+            guard !parole.contains("FROM") else { return nomeDiPiuParole(i) ?? virgola }
             // «SELECT nome prodotti p»: il nome della tabella è passato per un alias.
             if let tabella = [i - 1, i].first(where: { comando[$0].eNome && caso.eTabella(comando[$0].nomePulito) }) {
                 return "Prima di \(comando[tabella].testo) manca FROM."
@@ -660,12 +304,63 @@ struct ErroreDiScrittura {
         case "SET": return parole.contains("WHERE") ? virgola : "Prima di \(nome) manca una virgola, oppure WHERE."
         case "GROUP": return caso.iniziaUnConfronto(i) ? "Prima di \(nome) manca HAVING." : virgola
         case "ORDER": return comando[i].tipo == .numero ? "Prima di \(nome) manca LIMIT, oppure una virgola." : virgola
-        case "FROM": return caso.iniziaUnConfronto(i) ? "Prima di \(nome) manca WHERE." : collegata
-        case "JOIN": return caso.iniziaUnConfronto(i) ? "Prima di \(nome) manca ON." : collegata
+        case "FROM", "JOIN":
+            let parola = caso.clausola(i) == "FROM" ? "WHERE" : "ON"
+            // «FROM clienti c dove c.id = 1»
+            if estranea(i), caso.iniziaUnConfronto(i + 1) { return "Al posto di \(nome) serve \(parola)." }
+            return caso.iniziaUnConfronto(i) ? "Prima di \(nome) manca \(parola)." : collegata
         case "ON" where caso.eTabella(comando[i].nomePulito) && !caso.iniziaUnConfronto(i): return collegata
         case "ON" where caso.confronta(prima: i) && !parole.contains("WHERE"): return "Prima di \(nome) manca WHERE, AND oppure OR."
         case "WHERE", "HAVING", "ON": return caso.confronta(prima: i) ? condizioni : confronto
         default: return nil
         }
+    }
+
+    /// Vero per una parola che non è una colonna dell'archivio né un nome dato in questa query.
+    func estranea(_ i: Int) -> Bool {
+        guard comando[i].tipo == .nome, caso.elemento(i + 1)?.tipo != .punto else { return false }
+        let noti = (caso.scenario?.tabelle.flatMap(\.campi) ?? []) + caso.nomiDati
+        return !noti.contains { uguali($0, comando[i].testo) } && !caso.precedeUnPunto(comando[i].testo)
+    }
+
+    /// «citta 'Roma'», «citta uguale 'Roma'», «id EXISTS (…)»: davanti all'elemento `i` c'è una colonna sola.
+    private func senzaConfronto(_ i: Int, _ nome: String) -> String {
+        if comando[i].e("EXISTS") || comando[i].e("NOT") {
+            return "Prima di \(comando[i].e("NOT") ? "NOT EXISTS" : "EXISTS") non va una colonna: togli \(caso.riferimento(cheFinisceIn: i - 1))."
+        }
+        let dopo = caso.elemento(i + 1), chiude = dopo == nil || dopo?.tipo == .chiude || dopo?.tipo == .operatore || dopo?.e("AND") == true || dopo?.e("OR") == true
+        if estranea(i), !chiude {
+            return "«\(nome)» non è un confronto di SQL: usa =, <>, <, >, LIKE, IN, BETWEEN oppure IS NULL."
+        }
+        return "Prima di \(nome) manca un confronto, per esempio \(comando[i].tipo == .testo && nome.contains("%") ? "LIKE" : "=")."
+    }
+
+    /// «citta = 'Roma' 'Bari'», «prezzo > 10 euro»: la condizione è completa, e segue un altro valore.
+    private func valoreInPiu(_ i: Int) -> String? {
+        guard let prima = caso.elemento(i - 1), prima.tipo == .numero || prima.tipo == .testo else { return nil }
+        if caso.elemento(i - 2)?.e("BETWEEN") == true { return "Dopo BETWEEN servono due limiti uniti da AND." }
+        let dopo = caso.elemento(i + 1), finisce = dopo == nil || dopo?.tipo == .chiude || dopo?.tipo == .parolaChiave && !caso.eConfronto(i + 1)
+        if comando[i].tipo == .testo || comando[i].tipo == .numero, finisce { return piuValori(dopo: i - 2) }
+        return prima.tipo == .numero && estranea(i) && finisce ? "Un numero si scrive da solo: togli \(comando[i].testo)." : nil
+    }
+
+    /// Il confronto nella posizione `i` è seguito da più valori invece che da uno.
+    func piuValori(dopo i: Int) -> String? {
+        switch caso.elemento(i)?.maiuscolo {
+        case "=", "==": return "Per confrontare con più valori usa IN e un elenco fra parentesi."
+        case "<>", "!=": return "Per escludere più valori usa NOT IN e un elenco fra parentesi."
+        case "LIKE": return "LIKE vuole un modello solo: per cercarne un altro ripeti la condizione dopo OR."
+        default: return nil
+        }
+    }
+
+    /// «AS prezzo medio»: il nome dato a una colonna finisce al primo spazio.
+    private func nomeDiPiuParole(_ i: Int) -> String? {
+        let colonne = caso.scenario?.tabelle.flatMap(\.campi) ?? []
+        guard estranea(i), comando[i - 1].eNome, SpiegatoreErrori.piuSimile(comando[i].testo, colonne) == nil,
+              caso.elemento(i - 2)?.e("AS") == true || conclude(i - 2) else { return nil }
+        let altre = comando[i...].prefix { $0.eNome }
+        guard let dopo = caso.elemento(altre.endIndex), dopo.tipo == .virgola || dopo.e("FROM") else { return nil }
+        return "Un nome è fatto di una parola sola: scrivi \(([comando[i - 1]] + altre).map(\.nomePulito).joined(separator: "_"))."
     }
 }

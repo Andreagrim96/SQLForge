@@ -38,18 +38,52 @@ enum Confronto {
         }
     }
 
-    /// Una riga che distingue i due elenchi: «mostra anche…», «non mostra…», «mostra… invece di…».
-    static func esempio(_ verbo: String, _ trovate: [[ValoreSQL]], _ attese: [[ValoreSQL]]) -> String {
+    /// Una riga che distingue due elenchi, scelta per essere capita da chi non vede i dati.
+    struct Esempio {
+        /// «mostra anche…», «non mostra…», «mostra… invece di…».
+        let testo: String
+        /// La riga c'è in entrambi gli elenchi, ma un numero diverso di volte.
+        var ripetizioni: Ripetizioni?
+        /// La posizione dell'unico valore sbagliato, in una riga riconoscibile dal primo.
+        var colonna: Int?
+        enum Ripetizioni { case mancanti, inPiu }
+    }
+
+    /// - Parameter note: le righe giuste sui dati che chi studia può vedere. Portarne una come esempio di
+    ///   errore confonderebbe: lì la risposta è corretta.
+    static func esempio(_ verbo: String, _ trovate: [[ValoreSQL]], _ attese: [[ValoreSQL]], note: [[ValoreSQL]] = []) -> Esempio {
         func testo(_ riga: [ValoreSQL]) -> String {
             let valori = riga.map(\.descrizione).joined(separator: ", ")
             return "«\(valori.count > 90 ? valori.prefix(88) + "…" : valori)»"
         }
-        switch (differenza(trovate, attese).first, differenza(attese, trovate).first) {
-        case (let inPiu?, let manca?): return "\(verbo) \(testo(inPiu)) invece di \(testo(manca))"
-        case (let inPiu?, nil): return "\(verbo) anche \(testo(inPiu))"
-        case (nil, let manca?): return "non \(verbo) \(testo(manca))"
-        case (nil, nil): return "\(verbo) le stesse righe in un ordine diverso"
+        func presente(_ riga: [ValoreSQL], in righe: [[ValoreSQL]]) -> Bool { righe.contains { equivalenti($0, riga) } }
+        /// Meglio una riga con un identificativo che nei dati visibili non c'è: nessuno la cercherà lì.
+        func aggiunta(_ riga: [ValoreSQL]) -> Bool {
+            riga.contains { if case .intero(let n) = $0 { return n > RigheDiControllo.scostamento } else { return false } }
         }
+        func scelta(_ righe: [[ValoreSQL]]) -> [ValoreSQL]? {
+            let nuove = righe.filter { !presente($0, in: note) }
+            return nuove.first(where: aggiunta) ?? nuove.first ?? righe.first
+        }
+
+        let inPiu = differenza(trovate, attese), mancanti = differenza(attese, trovate)
+        guard let una = scelta(inPiu) else {
+            guard let manca = scelta(mancanti) else { return Esempio(testo: "\(verbo) le stesse righe in un ordine diverso") }
+            return presente(manca, in: trovate)
+                ? Esempio(testo: "\(verbo) \(testo(manca)) meno volte del dovuto", ripetizioni: .mancanti)
+                : Esempio(testo: "non \(verbo) \(testo(manca))")
+        }
+        guard !mancanti.isEmpty else {
+            return presente(una, in: attese)
+                ? Esempio(testo: "\(verbo) \(testo(una)) più volte del dovuto", ripetizioni: .inPiu)
+                : Esempio(testo: "\(verbo) anche \(testo(una))")
+        }
+        // La riga giusta da mettere accanto è quella che le somiglia di più: di solito ha lo stesso id.
+        func somiglianza(_ a: [ValoreSQL], _ b: [ValoreSQL]) -> Int { zip(a, b).filter { $0.equivale(a: $1) }.count }
+        let accanto = mancanti.max { somiglianza(una, $0) < somiglianza(una, $1) }!
+        let diverse = zip(una, accanto).enumerated().filter { !$1.0.equivale(a: $1.1) }.map(\.offset)
+        return Esempio(testo: "\(verbo) \(testo(una)) invece di \(testo(accanto))",
+                       colonna: diverse.count == 1 && diverse[0] > 0 ? diverse[0] : nil)
     }
 
     /// Ordina i valori dentro ogni riga, per riconoscere le stesse informazioni in colonne

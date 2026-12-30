@@ -160,7 +160,8 @@ struct FoglioAppunto: View {
             }
             .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 10)
             Divider()
-            EditorAppunti(appunto: appunto, comandi: comandi) { rtf, testo in
+            // Anche qui dal modello: con il testo di prima l'editor lo ricaricherebbe, e ⌘Z non riporterebbe più nulla.
+            EditorAppunti(appunto: modello.appunti.first { $0.id == appunto.id } ?? appunto, comandi: comandi) { rtf, testo in
                 modello.scriviAppunto(appunto.id, rtf: rtf, testo: testo)
             }
             .padding(.horizontal, 6)

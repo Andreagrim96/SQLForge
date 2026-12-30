@@ -51,7 +51,10 @@ private func controllaRegoleComuni(_ errore: ErroreSQL, _ s: SpiegazioneErrore, 
     if let intervallo = s.intervallo {
         let inizio = sql.utf8.distance(from: sql.startIndex, to: intervallo.lowerBound)
         let fine = sql.utf8.distance(from: sql.startIndex, to: intervallo.upperBound)
-        #expect(inizio <= posizione && posizione < fine, "evidenziato «\(sql[intervallo])», l'errore è al byte \(posizione)")
+        // SQLite si ferma dopo un trattino lungo o una virgoletta curva: si evidenzia il segno da riscrivere.
+        let daRiscrivere = sql[intervallo].contains { "–—−‘’“”".contains($0) }
+        #expect((inizio <= posizione || (daRiscrivere && inizio <= fine)) && (posizione < fine || daRiscrivere),
+                "evidenziato «\(sql[intervallo])», l'errore è al byte \(posizione)")
     }
 }
 
@@ -129,7 +132,33 @@ struct ErroriTests {
         ErroreTipico(sql: "SELECT nome FROM clienti WHERE nome = 'D’Angelo' AND citta = Roma", messaggio: "no such column: Roma", titolo: colonna, consiglio: "no such column", indicato: "Roma"),
         ErroreTipico(sql: "-- l’elenco “completo”\nSELECT nme FROM clienti", messaggio: "no such column: nme", titolo: colonna, consiglio: "no such column", indicato: "nme", riga: 2),
         ErroreTipico(sql: "SELECT *", messaggio: "no tables specified", titolo: "Manca FROM", contiene: ["FROM"]),
+        // Un apice curvo che chiude un testo aperto bene.
+        ErroreTipico(sql: "SELECT nome FROM clienti WHERE citta = 'Roma’", messaggio: "unrecognized token", contiene: ["L’apice che chiude 'Roma' è curvo: riscrivilo dritto"], nonContiene: ["L''isola"]),
+        ErroreTipico(sql: "SELECT nome FROM clienti WHERE citta = 'Roma’ AND nome = 'Ada'", messaggio: "near \"Ada\"", titolo: sintassi, contiene: ["L’apice che chiude 'Roma' è curvo"]),
+        ErroreTipico(sql: "INSERT INTO clienti VALUES (91, 'Dario’, 'Genova', NULL)", messaggio: "near \"Genova\"", titolo: sintassi, contiene: ["L’apice che chiude 'Dario' è curvo"]),
+        ErroreTipico(sql: "SELECT nome FROM clienti WHERE citta = ‘Roma'", messaggio: "unrecognized token", titolo: tipografiche, contiene: ["'Roma'"], indicato: "‘Roma"),
+        ErroreTipico(sql: "SELECT nome FROM clienti WHERE citta = 'L’Aquila", messaggio: "unrecognized token", contiene: ["aperto ma non chiuso"], nonContiene: ["curvo"]),
     ]
+
+    private static let trattino = "Trattino non riconosciuto"
+
+    /// Segni che il Mac scrive da solo, o che si copiano da una pagina, al posto di quelli di SQL.
+    static let segni: [ErroreTipico] = [
+        ErroreTipico(sql: "SELECT nome, prezzo – 10 AS scontato FROM prodotti", messaggio: "near \"10\"", titolo: trattino, contiene: ["scrivi -", "scrivi --"], indicato: "–", riga: 1),
+        ErroreTipico(sql: "SELECT nome FROM prodotti WHERE prezzo > –5", messaggio: "no such column", titolo: trattino, contiene: ["numero negativo"], indicato: "–5"),
+        ErroreTipico(sql: "SELECT nome FROM prodotti WHERE prezzo − 10 > 5", messaggio: "near \"−\"", titolo: trattino, indicato: "−"),
+        ErroreTipico(sql: "— tutti i prodotti\nSELECT nome FROM prodotti", messaggio: "near \"—\"", titolo: trattino, contiene: ["per un commento scrivi --"], indicato: "—", riga: 1),
+        ErroreTipico(sql: "SELECT nome — il nome\nFROM prodotti", messaggio: "near \"il\"", titolo: trattino, contiene: ["per un commento scrivi --"], indicato: "—", riga: 1),
+        ErroreTipico(sql: "SELECT nome, prezzo × 2 FROM prodotti", messaggio: "near \"2\"", titolo: sintassi, contiene: ["Per moltiplicare scrivi *, non ×."]),
+        ErroreTipico(sql: "SELECT nome FROM prodotti WHERE prezzo ÷ 2 > 5", messaggio: "near \"÷\"", titolo: sintassi, contiene: ["Per dividere scrivi /, non ÷."]),
+        ErroreTipico(sql: "SELECT nome FROM prodotti WHERE prezzo ≥ 10", messaggio: "near \"≥\"", titolo: sintassi, contiene: ["scrivi >="]),
+        // Dentro un testo, un nome o un commento un trattino lungo è lecito e non è la causa.
+        ErroreTipico(sql: "SELECT nom FROM prodotti -- un commento – con trattino", messaggio: "no such column: nom", titolo: "Colonna non trovata", indicato: "nom"),
+        ErroreTipico(sql: "SELECT nom /* — */ AS \"a – b\" FROM prodotti WHERE nome = '— x'", messaggio: "no such column: nom", titolo: "Colonna non trovata", indicato: "nom"),
+    ]
+
+    @Test("Trattini lunghi, × e ÷ al posto dei segni di SQL", arguments: segni)
+    func segno(_ caso: ErroreTipico) throws { try controlla(caso) }
 
     @Test("Virgole, parentesi, apici e ordine delle parti", arguments: scrittura)
     func scrittura(_ caso: ErroreTipico) throws { try controlla(caso) }
@@ -204,7 +233,7 @@ struct ErroriTests {
         ErroreTipico(sql: "CREATE TABLE \"tabella mia\"(x); CREATE TABLE \"tabella mia\"(x)", messaggio: "table \"tabella mia\" already exists", contiene: ["tabella mia"]),
         // Lo spazio unificatore arriva copiando da una pagina web o premendo Opzione e barra spaziatrice.
         ErroreTipico(sql: "SELECT nome FROM clienti WHERE nome = 'L'isola'", messaggio: "near \"isola\"", contiene: ["'L''isola'"]),
-        ErroreTipico(sql: "SELECT nome FROM prodotti WHERE prezzo > 10,5", messaggio: "near \",\"", contiene: ["2.5"]),
+        ErroreTipico(sql: "SELECT nome FROM prodotti WHERE prezzo > 10,5", messaggio: "near \",\"", contiene: ["10.5"]),
         ErroreTipico(sql: "SELECT nome FROM prodotti WHERE nome LIKE Pen%", messaggio: "incomplete input", contiene: ["LIKE 'Pen%'"]),
         ErroreTipico(sql: "SELECT clienti.nome FROM clienti c", messaggio: "no such column: clienti.nome", contiene: ["si chiama c", "c.nome"]),
         ErroreTipico(sql: "SELECT * FROM WHERE id = 1", messaggio: "near \"WHERE\"", contiene: ["Dopo FROM manca il nome della tabella"], nonContiene: [ordine]),

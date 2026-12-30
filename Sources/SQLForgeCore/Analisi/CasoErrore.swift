@@ -1,7 +1,7 @@
 import Foundation
 
 /// Ciò che si sa di un errore segnalato da SQLite: il messaggio e l'istruzione che lo ha causato.
-struct CasoErrore {
+struct CasoErrore: StrutturaComando {
     let messaggio: String
     let scenario: Scenario?
     /// Gli elementi dell'istruzione sbagliata, senza spazi, commenti e punto e virgola finale.
@@ -14,13 +14,20 @@ struct CasoErrore {
     let seguente: TokenSQL?
     /// Le tabelle e le viste create dalle istruzioni precedenti.
     let creati: [String]
+    /// La prima parola di ogni istruzione precedente.
+    let verbiPrecedenti: [String]
+    /// Un commento contiene FROM: di solito ha nascosto il resto della query.
+    let fromCommentato: Bool
 
     /// - Parameters:
-    ///   - elementi: tutto il testo eseguito, senza spazi né commenti.
-    ///   - qui: l'elemento indicato da SQLite, se c'è.
-    init(_ errore: ErroreSQL, elementi: [TokenSQL], qui: Int?, scenario: Scenario?) {
+    ///   - testo: tutti gli elementi del testo eseguito.
+    ///   - indicato: l'elemento indicato da SQLite, se c'è.
+    init(_ errore: ErroreSQL, testo: [TokenSQL], indicato: TokenSQL?, scenario: Scenario?) {
+        let elementi = testo.filter { $0.tipo != .spazio && $0.tipo != .commento }
+        let qui = indicato.flatMap { elementi.firstIndex(of: $0) }
         messaggio = errore.messaggio
         self.scenario = scenario
+        fromCommentato = testo.contains { $0.tipo == .commento && $0.maiuscolo.contains("FROM ") }
         let precedenti: ArraySlice<TokenSQL>
         if let qui {
             let inizio = (elementi[..<qui].lastIndex { $0.tipo == .puntoEVirgola } ?? -1) + 1
@@ -40,6 +47,7 @@ struct CasoErrore {
             seguente = i + 1 < istruzioni.count ? istruzioni[i + 1].first : nil
             precedenti = i > 0 ? elementi[..<istruzioni[i].startIndex] : []
         }
+        verbiPrecedenti = precedenti.split { $0.tipo == .puntoEVirgola }.compactMap { $0.first?.maiuscolo }
         creati = precedenti.indices.filter { precedenti[$0].e("TABLE") || precedenti[$0].e("VIEW") }.compactMap { i in
             precedenti[(i + 1)...].first { !$0.e("IF") && !$0.e("NOT") && !$0.e("EXISTS") }
         }.filter(\.eNome).map(\.nomePulito)
@@ -59,11 +67,7 @@ struct CasoErrore {
         return String(messaggio[a.upperBound..<b.lowerBound])
     }
 
-    // MARK: L'istruzione
-
-    var verbo: String { comando.first?.maiuscolo ?? "" }
-
-    func elemento(_ i: Int) -> TokenSQL? { comando.indices.contains(i) ? comando[i] : nil }
+    // MARK: I nomi
 
     /// Una tabella dell'archivio nominata nell'istruzione, con il nome che vi riceve.
     struct Citazione {
@@ -95,122 +99,40 @@ struct CasoErrore {
         scenario?.tabella(nome) != nil || nomiCTE.contains { uguali($0, nome) }
     }
 
+    /// Il primo valore fra le parentesi di una funzione, se è una colonna.
+    func argomento(di funzione: Int) -> String? {
+        guard elemento(funzione + 1)?.tipo == .apre, elemento(funzione + 2)?.eNome == true else { return nil }
+        let colonna = riferimento(funzione + 2), fine = funzione + (elemento(funzione + 3)?.tipo == .punto ? 5 : 3)
+        return [.chiude, .virgola].contains(elemento(fine)?.tipo) ? colonna : nil
+    }
+
+    /// Il nome della CTE o della sottoquery che contiene la posizione `i`, se ne ha uno.
+    func queryConNome(cheContiene i: Int) -> String? {
+        for aperta in aperte(prima: i).reversed() where elemento(aperta + 1)?.e("SELECT") == true {
+            // «WITH t AS (…)»
+            if elemento(aperta - 1)?.e("AS") == true, let nome = elemento(aperta - 2), nome.eNome { return nome.nomePulito }
+            // «FROM (…) t», «FROM (…) AS t»
+            guard elemento(aperta - 1)?.e("IN") != true, let fine = chiusura(di: aperta),
+                  let dopo = comando[(fine + 1)...].first(where: { !$0.e("AS") }) else { return nil }
+            return dopo.eNome && ["FROM", "JOIN"].contains(clausola(aperta)) ? dopo.nomePulito : nil
+        }
+        return nil
+    }
+
+    /// La CTE da cui legge la query che contiene la posizione `i`, se non legge altro.
+    func unicaCTE(attornoA i: Int) -> String? {
+        let query = query(attornoA: i)
+        let lette = query.filter { j in
+            comando[j].eNome && comando[j].profondita == comando[query.lowerBound].profondita && ["FROM", "JOIN"].contains(elemento(j - 1)?.maiuscolo)
+        }
+        guard lette.count == 1, let nome = lette.first.map({ comando[$0].nomePulito }), nomiCTE.contains(where: { uguali($0, nome) }) else { return nil }
+        return nome
+    }
+
     /// Vero se il nome può precedere un punto: è una tabella letta dalla query, o il nome che vi riceve.
     func precedeUnPunto(_ nome: String) -> Bool {
         citate.contains { uguali($0.alias ?? $0.tabella.nome, nome) }
             || comando.indices.contains { comando[$0].eNome && uguali(comando[$0].nomePulito, nome) && elemento($0 + 1)?.tipo == .punto }
-    }
-
-    /// La query più interna che contiene la posizione `i`: comincia dopo la parentesi che la racchiude,
-    /// o dopo UNION, e finisce prima della parentesi chiusa o dell'UNION seguente.
-    func query(attornoA i: Int) -> Range<Int> {
-        let unioni: Set<String> = ["UNION", "EXCEPT", "INTERSECT"]
-        var inizio = 0, chiuse = 0
-        for j in stride(from: min(i, comando.count) - 1, through: 0, by: -1) {
-            if comando[j].tipo == .chiude { chiuse += 1; continue }
-            if comando[j].tipo == .apre {
-                if chiuse > 0 { chiuse -= 1; continue }
-                guard j + 1 < comando.count, comando[j + 1].e("SELECT") || comando[j + 1].e("WITH") else { continue }
-                inizio = j + 1
-                break
-            }
-            if chiuse == 0, unioni.contains(comando[j].maiuscolo), comando[j].tipo == .parolaChiave {
-                inizio = j + (elemento(j + 1)?.e("ALL") == true ? 2 : 1)
-                break
-            }
-        }
-        guard inizio < comando.count else { return inizio..<inizio }
-        let livello = comando[inizio].profondita
-        let fine = comando.indices[max(inizio, min(i, comando.count))...].first { j in
-            comando[j].profondita < livello
-                || comando[j].profondita == livello && comando[j].tipo == .parolaChiave && unioni.contains(comando[j].maiuscolo)
-        }
-        return inizio..<(fine ?? comando.count)
-    }
-
-    /// Le parole chiave scritte direttamente nella query, non dentro le sue parentesi.
-    func parole(_ query: Range<Int>) -> [(posizione: Int, testo: String)] {
-        guard let primo = elemento(query.lowerBound), !query.isEmpty else { return [] }
-        return query.filter { comando[$0].tipo == .parolaChiave && comando[$0].profondita == primo.profondita }
-            .map { ($0, comando[$0].maiuscolo) }
-    }
-
-    /// La parte della query in cui si trova la posizione `i`: SELECT, FROM, JOIN, WHERE, GROUP…
-    func clausola(_ i: Int) -> String? {
-        let parti: Set<String> = ["SELECT", "FROM", "JOIN", "ON", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "SET", "VALUES", "INTO"]
-        return parole(query(attornoA: i)).last { $0.posizione < i && parti.contains($0.testo) }?.testo
-    }
-
-    /// Le parentesi aperte prima della posizione `i` e non ancora chiuse, dalla più esterna.
-    func aperte(prima i: Int) -> [Int] {
-        var pila: [Int] = []
-        for j in comando[..<min(i, comando.count)].indices {
-            if comando[j].tipo == .apre { pila.append(j) } else if comando[j].tipo == .chiude { _ = pila.popLast() }
-        }
-        return pila
-    }
-
-    /// La parentesi che chiude quella aperta nella posizione `i`.
-    func chiusura(di i: Int) -> Int? {
-        comando.indices[(i + 1)...].first { comando[$0].tipo == .chiude && comando[$0].profondita == comando[i].profondita }
-    }
-
-    /// Quante parentesi racchiudono la posizione `i`, contate come nella profondità degli elementi.
-    private func livello(_ i: Int) -> Int { aperte(prima: i).count + (comando.first?.profondita ?? 0) }
-
-    /// Vero se la posizione `i` è fra le parentesi di OVER.
-    func inOver(_ i: Int) -> Bool { aperte(prima: i).last.map { elemento($0 - 1)?.e("OVER") == true } ?? false }
-
-    /// La parte di un CASE ancora aperto in cui si trova la posizione `i`: CASE, WHEN, THEN o ELSE.
-    func parteDiCase(_ i: Int) -> String? {
-        let livello = livello(i), inizio = (aperte(prima: i).last ?? -1) + 1
-        var parti: [String] = []
-        for elemento in comando[inizio..<min(i, comando.count)] where elemento.tipo == .parolaChiave && elemento.profondita == livello {
-            switch elemento.maiuscolo {
-            case "CASE": parti.append("CASE")
-            case "WHEN", "THEN", "ELSE": if !parti.isEmpty { parti[parti.count - 1] = elemento.maiuscolo }
-            case "END": _ = parti.popLast()
-            default: break
-            }
-        }
-        return parti.last
-    }
-
-    /// Vero se nella posizione `i` si sta scrivendo una condizione.
-    func inCondizione(_ i: Int) -> Bool {
-        if let parte = parteDiCase(i) { return parte == "WHEN" }
-        if let aperta = aperte(prima: i).last, elemento(aperta - 1)?.e("CHECK") == true { return true }
-        return !inOver(i) && ["WHERE", "HAVING", "ON"].contains(clausola(i))
-    }
-
-    private static let confronti: Set<String> = ["=", "==", "<>", "!=", "<", ">", "<=", ">=", "IS", "IN", "LIKE", "GLOB", "BETWEEN"]
-
-    /// Vero se l'elemento `i` confronta due valori.
-    func eConfronto(_ i: Int) -> Bool { elemento(i).map { Self.confronti.contains($0.maiuscolo) && !$0.eNome } ?? false }
-
-    /// Vero se la condizione che arriva alla posizione `i` contiene già un confronto.
-    func confronta(prima i: Int) -> Bool {
-        let livello = livello(i)
-        for j in stride(from: i - 1, through: 0, by: -1) where comando[j].profondita <= livello {
-            if comando[j].profondita < livello { return false }
-            if eConfronto(j) || comando[j].e("EXISTS") { return true }
-            guard ["WHERE", "ON", "HAVING", "WHEN", "AND", "OR", "NOT"].contains(comando[j].maiuscolo) else { continue }
-            // Una condizione fra parentesi è già completa.
-            if limiteDiBetween(j) || elemento(j + 1)?.tipo == .apre { return true }
-            if !comando[j].e("NOT") { return false }
-        }
-        return false
-    }
-
-    /// Vero se dalla posizione `i` comincia un confronto, come «scorte > 0» o «o.stato = 'pagato'».
-    func iniziaUnConfronto(_ i: Int) -> Bool {
-        guard let primo = elemento(i) else { return false }
-        if primo.e("NOT") || primo.e("EXISTS") { return true }
-        guard primo.eNome || primo.tipo == .numero || primo.tipo == .testo else { return false }
-        var fine = i
-        while elemento(fine + 1)?.tipo == .punto, elemento(fine + 2)?.eNome == true { fine += 2 }
-        if elemento(fine + 1)?.tipo == .apre { fine = chiusura(di: fine + 1) ?? fine }
-        return eConfronto(fine + 1) || elemento(fine + 1)?.e("NOT") == true
     }
 
     /// Vero se nella posizione `i` ci si aspetta un valore: dopo un confronto, in un elenco, in un CASE.
@@ -237,7 +159,7 @@ struct CasoErrore {
 
     /// Le parole che formano un testo scritto senza apici, come Reggio Emilia o anna@mail.it.
     func testoContinuo(da i: Int) -> String {
-        var testo = comando[i].testo, fine = i
+        var testo = comando[i].nomePulito, fine = i
         while let dopo = elemento(fine + 1) {
             let attaccato = comando[fine].intervallo.upperBound == dopo.intervallo.lowerBound
             let parola = dopo.tipo == .nome || dopo.tipo == .numero
@@ -246,16 +168,5 @@ struct CasoErrore {
             fine += 1
         }
         return testo
-    }
-
-    /// Vero se l'AND nella posizione `i` separa i due limiti di BETWEEN, invece di unire due condizioni.
-    func limiteDiBetween(_ i: Int) -> Bool {
-        let livello = comando[i].profondita
-        for j in stride(from: i - 1, through: 0, by: -1) where comando[j].profondita <= livello {
-            if comando[j].profondita < livello { return false }
-            if comando[j].e("BETWEEN") { return true }
-            if ["AND", "OR", "WHERE", "ON", "HAVING", "SELECT"].contains(comando[j].maiuscolo) { return false }
-        }
-        return false
     }
 }

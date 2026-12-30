@@ -102,6 +102,18 @@ struct ControlliComuni {
         return brevi
     }
 
+    /// Righe e valori sono errori diversi: chi ha scelto bene le righe deve saperlo.
+    /// - Parameter vista: « della vista», quando le righe non vengono dalla risposta.
+    func righeSbagliate(_ differenza: ConfrontoLettura.Differenza?, _ serie: SerieDati, vista: String = "") -> String {
+        let dove = serie == .iniziale ? "Sui dati iniziali " : "Sulla seconda serie di dati "
+        switch differenza {
+        case .valori(_, _, let colonna?)?: return dove + "la colonna \(colonna)\(vista) non ha i valori richiesti."
+        case .valori?: return dove + "le righe\(vista.isEmpty ? " scelte" : vista), o i loro valori, non sono quelli richiesti."
+        case .arrotondamento?, .arrotondamentoInPiu?, .numeriComeTesto?: return dove + "i valori\(vista) non hanno la forma richiesta."
+        default: return dove + "le righe\(vista.isEmpty ? " scelte" : vista) non sono quelle richieste."
+        }
+    }
+
     /// Gli identificativi confrontati nella risposta che la consegna non nomina.
     var identificativiEstranei: [IdentificativoScritto] {
         let numeri = Set(attivita.consegna.split { !$0.isNumber }.map(String.init))
@@ -119,18 +131,36 @@ struct ControlliComuni {
         let estranei = identificativiEstranei
         guard !estranei.isEmpty else { return nil }
         let elenco = estranei.map { "\($0.colonna) \($0.valore)" }.joined(separator: ", ")
+        // «Elimina solo l’intervento con id 3»: qui l'identificativo va scritto, ma quello giusto.
+        if AnalisiSQL(riferimento.soluzione.sql).istruzioni.contains(where: { !$0.identificativiScritti.isEmpty }) {
+            return Riscontro(.generalita, .nonSoddisfatto,
+                             "La consegna non nomina \(elenco): rileggi quale identificativo indica.")
+        }
         return Riscontro(.generalita, .nonSoddisfatto,
                          "La consegna non indica questi identificativi: \(elenco). Descrivi le righe con "
                          + "una condizione, così la query funziona anche quando i dati cambiano.")
     }
 
     /// Giusta sui dati del corso ma non sulla terza copia: decide chi studia, con un esempio davanti.
-    func soloSuiDatiDelCorso(_ differenza: String) -> Riscontro {
-        let ordine = risposta.contains(where: \.scegliePerOrdine) ? ", dal criterio usato a parità di valore" : ""
+    func soloSuiDatiDelCorso(_ differenza: DifferenzaDiControllo) -> Riscontro {
+        let causa: String
+        if differenza.arrotondata {
+            causa = "La consegna non chiede di arrotondare: togli ROUND."
+        } else if differenza.ripetizioni == .mancanti, risposta.contains(where: \.toglieDoppioni) {
+            causa = "La consegna non chiede di togliere le righe uguali."
+        } else if differenza.ripetizioni == .inPiu, risposta.contains(where: \.usaJoin) {
+            causa = "JOIN ripete una riga per ogni corrispondenza che trova."
+        } else {
+            var cause = ["da una condizione dimenticata"]
+            if risposta.contains(where: \.confrontaAlConfine) { cause.append("da un confronto sbagliato al confine") }
+            if differenza.colonna != nil, risposta.contains(where: \.raggruppa) { cause.append("da come raggruppi e riassumi le righe") }
+            if risposta.contains(where: \.scegliePerOrdine) { cause.append("dal criterio usato a parità di valore") }
+            if risposta.contains(where: \.confrontaConValori) { cause.append("da un valore scritto a mano") }
+            causa = "Può dipendere \(cause.inParole(con: "o")): rileggi la consegna"
+                + (differenza.colonna.map { " e controlla la colonna \($0)." } ?? ".")
+        }
         return Riscontro(.generalita, .daRivedere,
-                         "Sulle due serie di dati va bene. Con altre righe di prova, però, \(differenza) "
-                         + "Può dipendere da una condizione dimenticata\(ordine) o da un valore scritto a mano: "
-                         + "rileggi la consegna.")
+                         "Sulle due serie di dati va bene. Con altre righe di prova, però, \(differenza.testo) \(causa)")
     }
 
     var dataDellaConsegna: Riscontro? {
@@ -172,7 +202,7 @@ struct ControlliComuni {
                                 "Hai usato \(riferimento.tabelle.sorted().joined(separator: ", ")).")
         } else {
             tabelle = Riscontro(.tabelle, .nonSoddisfatto,
-                                "Per rispondere serve anche \(mancanti.joined(separator: ", ")).")
+                                "Per rispondere \(mancanti.count == 1 ? "serve" : "servono") anche \(mancanti.inParole).")
         }
         guard !riferimento.colonneDiLegame.isEmpty else { return (tabelle, nil) }
 
@@ -299,20 +329,22 @@ private struct VerificaLettura {
             guard let confronto = prova.confronto, prova.esecuzione.errore == nil else { continue }
             if case .numeroColonne = confronto.differenza { continue }
             let giusto = confronto.differenza == .nessuna
-            var testo = ConfrontoLettura.descrivi(confronto.differenza)
+            var testo = ConfrontoLettura.descrivi(confronto.differenza) + (colonnaScambiata(prova) ?? "")
             if giusto {
                 testo = "\(ControlliComuni.righe(prova.lettura?.righeTotali ?? 0)), come richiesto."
             } else if prova.serie == .variante, base.righeGiuste {
-                testo += " Sui dati iniziali era giusto: la query dipende dai valori che hai visto."
+                testo += " Sui dati iniziali era giusto: con altri dati non lo è più."
             }
             riscontri.append(Riscontro(aspetto, giusto ? .soddisfatto : .nonSoddisfatto, testo))
         }
 
         let entrambe = base.righeGiuste && variante.righeGiuste
-        let controllo = entrambe ? try copiaDiControllo() : nil
+        let controllo = entrambe ? try copiaDiControllo(note: base.atteso.righe + variante.atteso.righe) : nil
 
         let ordinamento = ordinamento(base, variante, controllo)
         if let ordinamento { riscontri.append(ordinamento) }
+        // Il riscontro spiega già che un testo fra apici non ordina nulla.
+        if let testo = comuni.risposta.last?.testoFissoInOrdine, ordinamento?.stato == .nonSoddisfatto { note.removeAll { $0.hasPrefix(testo) } }
         // Senza un risultato la tecnica non si giudica: la risposta può averla scritta più avanti.
         let tecnica = base.lettura == nil ? nil : comuni.tecnica
         if let tecnica { riscontri.append(tecnica) }
@@ -383,19 +415,35 @@ private struct VerificaLettura {
         let risposta = esecuzione.letture.last
         return Prova(serie: serie, esecuzione: esecuzione, risposta: risposta, atteso: atteso,
                      confronto: risposta?.tabella.map {
-                         ConfrontoLettura($0, atteso, decimali: regola.decimali,
-                                          arrotondata: risposta?.traccia.funzioni.contains("round") == true)
+                         ConfrontoLettura($0, atteso, decimali: regola.decimali, arrotondata: arrotondaMale(risposta))
                      })
+    }
+
+    /// Con «nome» al posto di «id» i valori mostrati sono giusti: è sbagliata la colonna.
+    private func colonnaScambiata(_ prova: Prova) -> String? {
+        guard case .valori(_, _, let colonna?)? = prova.confronto?.differenza, let i = prova.lettura?.colonne.firstIndex(of: colonna),
+              i < prova.atteso.colonne.count, !uguali(prova.atteso.colonne[i], colonna) else { return nil }
+        let campi = Set(riferimento.scenario.tabelle.flatMap(\.campi))
+        guard campi.contains(colonna.lowercased()), campi.contains(prova.atteso.colonne[i].lowercased()) else { return nil }
+        return " Al suo posto la consegna chiede \(prova.atteso.colonne[i])."
+    }
+
+    /// Vero se la risposta usa ROUND, ma con cifre diverse da quelle della consegna.
+    private func arrotondaMale(_ risposta: EsitoIstruzione?) -> Bool {
+        guard let risposta, risposta.traccia.funzioni.contains("round") else { return false }
+        guard let decimali = regola.decimali else { return true }
+        return !AnalisiSQL(risposta.testo).istruzioni.contains { $0.arrotonda(a: decimali) }
     }
 
     private struct EsitoControllo {
         let stesseRighe: Bool
         let stessaSequenza: Bool
-        /// Che cosa cambia rispetto alla soluzione, in parole.
-        let differenza: String
+        /// Che cosa cambia rispetto alla soluzione.
+        let differenza: DifferenzaDiControllo
     }
 
-    private func copiaDiControllo() throws -> EsitoControllo? {
+    /// - Parameter note: le righe giuste sui dati che chi studia può vedere.
+    private func copiaDiControllo(note: [[ValoreSQL]]) throws -> EsitoControllo? {
         // rowid coincide con id solo negli archivi originali.
         guard let atteso = riferimento.letturaDiControllo,
               !comuni.risposta.contains(where: \.usaRowid) else { return nil }
@@ -405,12 +453,15 @@ private struct VerificaLettura {
         guard esecuzione.errore == nil, let lettura = esecuzione.letture.last?.tabella else {
             let motivo = esecuzione.errore.map { comuni.spiega($0, .iniziale) } ?? ""
             return EsitoControllo(stesseRighe: false, stessaSequenza: false,
-                                  differenza: "la risposta si interrompe. " + motivo)
+                                  differenza: DifferenzaDiControllo("la risposta si interrompe. " + motivo))
         }
+        var differenza = DifferenzaDiControllo("il risultato ", Confronto.esempio("mostra", lettura.righe, atteso.righe, note: note),
+                                               colonne: atteso.colonne)
+        differenza.arrotondata = ConfrontoLettura(lettura, atteso, decimali: regola.decimali, arrotondata: arrotondaMale(esecuzione.letture.last))
+            .differenza == .arrotondamentoInPiu
         return EsitoControllo(
             stesseRighe: Confronto.stesseRighe(lettura.righe, atteso.righe),
-            stessaSequenza: Confronto.stessaSequenza(lettura.righe, atteso.righe),
-            differenza: "il risultato " + Confronto.esempio("mostra", lettura.righe, atteso.righe) + ".")
+            stessaSequenza: Confronto.stessaSequenza(lettura.righe, atteso.righe), differenza: differenza)
     }
 
     private func ordinamento(_ base: Prova, _ variante: Prova, _ controllo: EsitoControllo?) -> Riscontro? {
@@ -428,23 +479,32 @@ private struct VerificaLettura {
         let criteri = "La consegna indica \(richiesti) criteri di ordinamento, la risposta ne ha \(termini)."
         let nota = termini < richiesti ? " " + criteri : ""
         if base.righeGiuste, base.confronto?.stessaSequenza == false {
-            return no("Le righe sono giuste, ma non nell’ordine richiesto." + nota)
+            return no((variante.righeGiuste ? "Le" : "Sui dati iniziali le") + " righe sono giuste, ma non nell’ordine richiesto." + nota)
         }
         if variante.righeGiuste, variante.confronto?.stessaSequenza == false {
             return no("Sulla seconda serie di dati le righe non sono nell’ordine richiesto." + nota)
         }
         let righeGiuste = base.righeGiuste && variante.righeGiuste
         if termini < richiesti {
-            return no(righeGiuste ? "Manca un criterio: a parità di valore la consegna indica come ordinare le righe."
-                      : criteri)
+            // Manca lo spareggio solo se il primo criterio c'è.
+            let principale = comuni.risposta.last?.primoCriterio == AnalisiSQL(riferimento.soluzione.sql).istruzioni.last?.primoCriterio
+            return no(righeGiuste && principale
+                      ? "Manca un criterio: a parità di valore la consegna indica come ordinare le righe." : criteri)
         }
         if let controllo, controllo.stesseRighe, !controllo.stessaSequenza {
             return no("Sulle due serie di dati l’ordine torna. Con altre righe di prova, però, no: rileggi i criteri "
                       + "della consegna, la direzione di ciascuno e che cosa vale a parità di valore.")
         }
         guard righeGiuste else {
-            return Riscontro(.ordinamento, .daRivedere,
-                             "L’ORDER BY c’è, ma le righe non sono quelle richieste: la sequenza non si può controllare.")
+            let colonne = [base, variante].contains { prova in
+                switch prova.confronto?.differenza {
+                case .ordineColonne, .numeroColonne: return true
+                default: return false
+                }
+            }
+            return Riscontro(.ordinamento, .daRivedere, colonne
+                             ? "L’ORDER BY c’è. La sequenza si controlla quando le colonne sono quelle della consegna."
+                             : "L’ORDER BY c’è, ma il risultato non è quello richiesto: la sequenza non si può controllare.")
         }
         // Con LIMIT un criterio sbagliato non cambia la sequenza, ma le righe che restano.
         if let controllo, !controllo.stesseRighe, comuni.risposta.last?.scegliePerOrdine == true {
@@ -484,25 +544,23 @@ private struct VerificaLettura {
             }
             return ConfrontoLettura.stesseInformazioni(lettura, prova.atteso, decimali: regola.decimali)
         }
+        func sbagliate(_ prova: Prova) -> String { comuni.righeSbagliate(prova.confronto?.differenza, prova.serie) }
         if let generalita, generalita.stato == .nonSoddisfatto { return generalita }
         if base.esecuzione.errore != nil { return Riscontro(.righeIniziali, .nonSoddisfatto, ControlliComuni.interrotta) }
-        guard giuste(base) else {
-            return Riscontro(.righeIniziali, .nonSoddisfatto, "Sui dati iniziali le righe scelte non sono quelle richieste.")
-        }
-        guard giuste(variante) else {
-            return Riscontro(.righeVariante, .nonSoddisfatto,
-                             "Sulla seconda serie di dati le righe scelte non sono quelle richieste.")
-        }
+        guard giuste(base) else { return Riscontro(.righeIniziali, .nonSoddisfatto, sbagliate(base)) }
+        guard giuste(variante) else { return Riscontro(.righeVariante, .nonSoddisfatto, sbagliate(variante)) }
         if let generalita { return generalita }
         return Riscontro(.righeVariante, .soddisfatto, "Le righe scelte sono quelle richieste su entrambe le serie.")
     }
 
-    /// Nei compiti d'esame con valori calcolati, il calcolo fa parte della tecnica.
+    /// Nei compiti d'esame con valori calcolati, il calcolo fa parte della tecnica. Le righe in più o in
+    /// meno tolgono già altri punti.
     private func calcoli(_ base: Prova, _ variante: Prova) -> Riscontro? {
         guard attivita.genere == .compito, attivita.id != "F1", attivita.id != "F5" else { return nil }
         for prova in [base, variante] {
             guard let lettura = prova.lettura, prova.esecuzione.errore == nil,
-                  ConfrontoLettura.stesseInformazioni(lettura, prova.atteso, decimali: regola.decimali) else {
+                  ConfrontoLettura.stesseInformazioni(lettura, prova.atteso, decimali: regola.decimali)
+                    || ConfrontoLettura.stessiValori(chiave: regola.colonneChiave, lettura, prova.atteso, decimali: regola.decimali) else {
                 let dove = prova.serie == .iniziale ? "sui dati iniziali" : "sulla seconda serie di dati"
                 return Riscontro(.tecnica, .nonSoddisfatto, "I valori calcolati non sono quelli richiesti \(dove).")
             }
@@ -573,6 +631,7 @@ private struct VerificaStato {
         var tracciaVista: [TracciaIstruzione] = []
         /// Una vista si può creare anche quando la sua query non funziona: l'errore arriva leggendola.
         var erroreVista: ErroreSQL?
+        var spiegazioneVista = ""
         var problemiStruttura: [String] = []
         var problemiIndici: [String] = []
         var problemiVincoli: [String] = []
@@ -608,7 +667,7 @@ private struct VerificaStato {
             istruzione.verbo == .create
                 || istruzione.verbo.modificaDati && !istruzione.traccia.tabelleScritte.isDisjoint(with: scenario)
         }
-        comuni.risposta = decisive.flatMap { AnalisiSQL($0.testo).istruzioni }
+        comuni.risposta = (decisive.isEmpty ? base.esecuzione.istruzioni : decisive).flatMap { AnalisiSQL($0.testo).istruzioni }
         // Dopo un errore il resto non viene eseguito: ciò che sembra mancare può essere scritto più avanti.
         // Basta una serie arrivata in fondo per sapere che cosa contiene la risposta.
         let interrotta = prove.allSatisfy { $0.esecuzione.errore != nil }
@@ -657,11 +716,13 @@ private struct VerificaStato {
 
         let data = comuni.dataDellaConsegna
         if let data { riscontri.append(data) }
-        var generalita = comuni.generalita(tabelleUsate: scenario)
+        // Senza una modifica non c'è una scelta da giudicare: «WHERE libro_id = 2» in EXPLAIN è una prova.
+        var generalita = decisive.isEmpty ? nil : comuni.generalita(tabelleUsate: scenario)
         if generalita == nil, base.completa, variante.completa, let soluzione = riferimento.modificheDiControllo {
             let prova = try ProvaDiControllo(comuni.sql, comuni.materiale, attivita,
                                              viste: Array(soluzione.viste.keys), limiti: limiti)
-            generalita = prova.differenza(da: soluzione, comuni).map(comuni.soloSuiDatiDelCorso)
+            generalita = prova.differenza(da: soluzione, comuni, note: prove.flatMap { $0.atteso.riscontro?.righe ?? [] })
+                .map(comuni.soloSuiDatiDelCorso)
         }
         if let generalita { riscontri.append(generalita) }
 
@@ -682,8 +743,14 @@ private struct VerificaStato {
             .filter(\.eNome).map { $0.nomePulito.lowercased() })
         var usate = tracce.reduce(into: Set<String>()) { $0.formUnion($1.tabelleLette); $0.formUnion($1.tabelleScritte) }
             .intersection(nominate)
-        let colonne = tracce.reduce(into: Set<ColonnaLetta>()) { $0.formUnion($1.colonneLette) }
+        var colonne = tracce.reduce(into: Set<ColonnaLetta>()) { $0.formUnion($1.colonneLette) }
             .filter { nominate.contains($0.tabella) }
+        // Una vista che manca, o che non si può leggere, non mostra che cosa consulta: vale ciò che è scritto.
+        if riferimento.oggettiNuovi.values.contains(where: { $0.tipo == "view" }),
+           prove.allSatisfy({ $0.tracciaVista.isEmpty || $0.erroreVista != nil }) {
+            usate.formUnion(nominate.intersection(scenario))
+            colonne.formUnion(riferimento.colonneDiLegame)
+        }
         // Una chiave esterna usa la tabella a cui si riferisce, anche se nessuno la legge.
         for prova in prove {
             for nome in riferimento.strutture.keys {
@@ -907,8 +974,9 @@ private struct VerificaStato {
                 prova.tracciaVista = lettura.istruzioni.map(\.traccia)
                 prova.erroreVista = lettura.errore
                 if let errore = lettura.errore {
-                    prova.problemiStruttura.append("La vista \(creato.nome) c’è, ma non si può leggere. "
-                                                   + comuni.spiega(errore, .iniziale, testo: interrogazione))
+                    prova.problemiStruttura.append("La vista \(creato.nome) c’è, ma non si può leggere.")
+                    prova.spiegazioneVista = " " + comuni.spiega(errore.nellaVista ?? errore, .iniziale,
+                                                                 testo: errore.vista?.query ?? interrogazione)
                 }
             default: break
             }
@@ -960,7 +1028,7 @@ private struct VerificaStato {
     }
 
     /// Prova i vincoli, nell'ordine del corso e poi con gli inserimenti aggiunti dal programma,
-    /// ogni volta su un'altra copia che si butta.
+    /// ogni volta su un'altra copia che si butta. Quelli aggiunti servono solo se i primi vanno bene.
     private func vincoli(_ prova: inout Prova, _ sessione: SessioneSQL) throws {
         guard !prova.atteso.proveVincoli.isEmpty else { return }
         // Gli inserimenti elencano i valori per posizione: con altre colonne darebbero esiti senza senso.
@@ -970,7 +1038,7 @@ private struct VerificaStato {
         }
         let contenuto = try sessione.contenuto()
         prova.vincoliProvati = true
-        for gruppo in [prova.atteso.proveVincoli, regola.proveVincoli] {
+        for gruppo in [prova.atteso.proveVincoli, regola.proveVincoli] where prova.problemiVincoli.isEmpty {
             let sacrificabile = try SessioneSQL(contenuto: contenuto, politica: .laboratorio)
             for caso in gruppo {
                 let comando = caso.sql.trimmingCharacters(in: CharacterSet(charactersIn: "; "))
@@ -1062,8 +1130,9 @@ private struct VerificaStato {
     private func riscontroStruttura(_ prove: [Prova]) -> Riscontro? {
         let richiesti = riferimento.oggettiNuovi.values.filter { $0.tipo != "index" }
         guard !richiesti.isEmpty else { return nil }
-        let problemi = primaVoce(prove, \.problemiStruttura)
-        if !problemi.isEmpty { return Riscontro(.struttura, .nonSoddisfatto, problemi.joined(separator: " ")) }
+        if let prova = prove.first(where: { !$0.problemiStruttura.isEmpty }) {
+            return Riscontro(.struttura, .nonSoddisfatto, prova.problemiStruttura.joined(separator: " ") + prova.spiegazioneVista)
+        }
         guard prove.allSatisfy({ $0.dopo != nil }) else { return nil }
         let nomi = richiesti.map { ($0.tipo == "view" ? "la vista " : "la tabella ") + $0.nome }
         return Riscontro(.struttura, .soddisfatto, "Hai creato \(nomi.joined(separator: " e ")).")
@@ -1117,7 +1186,10 @@ private struct VerificaStato {
         // e del resto parla il controllo sulla transazione.
         if !prova.interneGiuste, !prova.interne.isEmpty || regola.transazione == .annullamento {
             guard let interna = prova.interne.last(where: { !$0.isEmpty }) else {
-                return no("La modifica richiesta non è avvenuta.")
+                // Se la transazione non è stata chiusa, lo dice già il controllo che la riguarda.
+                if richieste(prova.serie).isEmpty { return Riscontro(aspetto, .soddisfatto, Self.nullaDaCambiare) }
+                return no(prova.variazioni.isEmpty ? "La modifica richiesta non è avvenuta."
+                          : "La modifica c’è, ma è avvenuta fuori dalla transazione.")
             }
             let testo = differenze(prova, interna, richieste(prova.serie))
             return no("Dentro la transazione " + testo.conInizialeMinuscola)
@@ -1138,11 +1210,13 @@ private struct VerificaStato {
                              : "\(voci.inParole), come richiesto.")
     }
 
+    private static let nullaDaCambiare = "Con questi dati non c’era nulla da cambiare."
+
     /// Che cosa non torna nelle modifiche fatte, tabella per tabella.
     private func differenze(_ prova: Prova, _ fatte: [String: Variazione], _ attese: [String: Variazione]) -> String {
         if attese.isEmpty {
             return SerieDati.allCases.allSatisfy { richieste($0).isEmpty } ? "La consegna non chiede di cambiare i dati."
-                : "Con questi dati non c’era nulla da cambiare."
+                : Self.nullaDaCambiare
         }
         var mancanze: [String] = [], complete = true
         for (nome, attesa) in attese.sorted(by: { $0.key < $1.key }) {
@@ -1209,7 +1283,10 @@ private struct VerificaStato {
                 if !prova.problemiStruttura.isEmpty { return no(prova.problemiStruttura.joined(separator: " ")) }
                 guard let atteso = prova.atteso.riscontro, let trovato = prova.controllo,
                       ConfrontoLettura.stesseInformazioni(trovato, atteso, decimali: nil) else {
-                    return no("Le righe della vista non sono quelle richieste \(dove).")
+                    let confronto = prova.atteso.riscontro.flatMap { atteso in
+                        prova.controllo.map { ConfrontoLettura($0, atteso, decimali: nil).differenza }
+                    }
+                    return no(comuni.righeSbagliate(confronto, prova.serie, vista: " della vista"))
                 }
             } else {
                 // Conta la modifica in sé: chi la conferma invece di annullarla perde altri punti.

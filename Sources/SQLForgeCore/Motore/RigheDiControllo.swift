@@ -9,6 +9,9 @@
 /// Le quantità sono scelte in modo che qualche riga valga esattamente quanto la media: cambiandone una
 /// si perde il confronto fra «maggiore» e «maggiore o uguale» in E21.2, E24.2 e T6.2.
 enum RigheDiControllo {
+    /// Quanto aumentano gli identificativi delle righe ripetute. Quelli delle righe aggiunte partono da 2000.
+    static let scostamento: Int64 = 1000
+
     static func per(_ database: String) -> String? { archivi[database] }
 
     /// Gli indici fanno incontrare a SQLite prima l'id maggiore: a parità di valore, chi non ha
@@ -17,43 +20,53 @@ enum RigheDiControllo {
 
     private static let archivi: [String: String] = [
         "negozio": """
+            -- Quattro prodotti con lo stesso valore delle scorte, il più alto: fra loro l'ordine degli id
+            -- è diverso da quello di ogni altra colonna.
             UPDATE prodotti SET scorte = 30 WHERE id = 3;
-            -- Nomi di tre lettere che non finiscono in a, email presenti e assenti nelle stesse città,
-            -- un secondo Bruno.
+            UPDATE prodotti SET scorte = 3 WHERE id IN (5, 1005);
+            -- Un nome che comincia per Pen ma non per Penn.
+            UPDATE prodotti SET nome = 'Pendaglio' WHERE id = 1009;
+            -- Nomi di tre lettere che non finiscono in a, un nome più lungo con la a al terzo posto, email
+            -- presenti e assenti nelle stesse città, un secondo Bruno.
             INSERT INTO clienti VALUES
+                (2005, 'Diana', 'Modena', 'diana@example.org'),
                 (2004, 'Ivo', 'Lecce', 'ivo@example.org'),
                 (2003, 'Eva', 'Torino', NULL),
                 (2002, 'Ugo', 'Milano', 'ugo@example.org'),
                 (2001, 'Bruno', 'Bari', 'altro.bruno@example.org');
             -- Prezzi e scorte sui confini delle consegne: 299, 300 e 301; 499, 500 e 501; 999, 1000 e 1001;
-            -- un pezzo, dieci, undici.
+            -- un pezzo, dieci, undici. Due coppie di categorie con gli stessi pezzi in totale.
             INSERT INTO prodotti VALUES
-                (2013, 'Compasso', 'Disegno', 1200, 9),
+                (2013, 'Compasso', 'Disegno', 1500, 7),
                 (2012, 'Penna rossa', 'Scrittura', 150, 3),
-                (2011, 'Gesso', 'Vernici', 50, 1),
-                (2010, 'Etichette', 'Archivio', 499, 1),
+                (2011, 'Lampada', 'Arredo', 499, 1),
+                (2010, 'Gesso', 'Vernici', 50, 1),
                 (2009, 'Album', 'Carta', 299, 5),
-                (2008, 'Astina', 'Accessori', 999, 1),
-                (2007, 'Raccoglitore', 'Carta', 300, 11),
-                (2006, 'Evidenziatore', 'Scrittura', 1000, 10),
+                (2008, 'Astina', 'Accessori', 150, 1),
+                (2007, 'Raccoglitore', 'Carta', 300, 4),
+                (2006, 'Evidenziatore', 'Scrittura', 1000, 1),
                 (2005, 'Fogli', 'Carta', 301, 0),
                 (2004, 'Nastro', 'Ufficio', 1001, 10),
                 (2003, 'Colla', 'Ufficio', 501, 10),
                 (2002, 'Timbro', 'Tecnico', 500, 11),
-                (2001, 'Pinza', 'Tecnico', 999, 8);
+                (2001, 'Perno', 'Tecnico', 999, 8);
             -- Un altro febbraio, ordini annullati accanto a quelli pagati, il cliente 7 con un solo ordine
-            -- annullato.
+            -- annullato, il cliente 2 con due ordini aperti.
             INSERT INTO ordini VALUES
+                (2008, 2, '2026-03-12', 'aperto'),
+                (2007, 2005, '2025-03-02', 'pagato'),
                 (2003, 2001, '2025-02-10', 'annullato'),
                 (2002, 2002, '2025-02-11', 'annullato'),
-                (2001, 2003, '2025-02-28', 'pagato'),
+                (2001, 2004, '2025-02-28', 'pagato'),
                 (2004, 2002, '2026-02-15', 'annullato'),
-                (2005, 2004, '2025-03-01', 'pagato'),
+                (2005, 2003, '2025-03-01', 'pagato'),
                 (2006, 7, '2026-02-20', 'annullato');
-            -- Due righe dello stesso importo nello stesso ordine e due città con lo stesso incasso.
+            -- Due righe dello stesso importo nello stesso ordine; tre clienti, in tre città, con lo stesso
+            -- incasso: l'ordine dei clienti, delle città e degli ordini è sempre diverso.
             INSERT INTO righe VALUES
-                (2003, 1, 1, 150), (2002, 1, 1, 150), (2001, 2006, 1, 300), (2001, 2005, 1, 300),
-                (2004, 1, 1, 150), (2005, 2006, 2, 300), (2006, 2010, 1, 499);
+                (2008, 1, 1, 150), (2007, 2006, 1, 300), (2007, 2005, 1, 300),
+                (2003, 1, 1, 150), (2002, 1, 1, 150), (2001, 2006, 2, 300),
+                (2004, 1, 1, 150), (2005, 2006, 1, 600), (2006, 2011, 1, 499);
             """,
         "biblioteca": """
             -- Ogni lettore ai due lati del confine di E23.1 ha una città che non si ripete.
@@ -78,6 +91,13 @@ enum RigheDiControllo {
         "assistenza": """
             -- Il ticket 9 è chiuso ma ancora senza tecnico.
             UPDATE ticket SET chiusura = '2026-03-05' WHERE id = 9;
+            -- «Errore» da solo, una parola che comincia allo stesso modo, due ticket del tecnico 2 con lo
+            -- stesso oggetto.
+            UPDATE ticket SET oggetto = 'Errore' WHERE id = 1012;
+            UPDATE ticket SET oggetto = 'Errata stampa' WHERE id = 8;
+            UPDATE ticket SET oggetto = 'Errore rete' WHERE id = 7;
+            -- Fra due ticket aperti nello stesso giorno, quello con l'id minore ha il tecnico maggiore.
+            UPDATE ticket SET tecnico_id = 1 WHERE id = 1002;
             INSERT INTO tecnici VALUES (2003, 'Dino', 'Pisa'), (2002, 'Rita', 'Bari'), (2001, 'Ugo', 'Roma');
             -- Ogni riga soddisfa solo alcune delle condizioni chieste insieme: urgente ma chiuso, senza
             -- tecnico ma chiuso, «Errore» non all'inizio, un altro febbraio.

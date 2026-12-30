@@ -126,6 +126,37 @@ final class ConnessioneSQLite {
         return tabella
     }
 
+    func haTabella(_ nome: String) -> Bool { sqlite3_table_column_metadata(db, nil, nome, nil, nil, nil, nil, nil, nil) == SQLITE_OK }
+
+    /// Il tipo dichiarato di una colonna, in maiuscolo; niente se la tabella non ha quella colonna.
+    func tipo(_ colonna: String, in tabella: String) -> String? {
+        var tipo: UnsafePointer<CChar>?
+        guard sqlite3_table_column_metadata(db, nil, tabella, colonna, &tipo, nil, nil, nil, nil) == SQLITE_OK else { return nil }
+        return tipo.map { String(cString: $0).uppercased() } ?? ""
+    }
+
+    /// L'errore che SQLite segnala preparando una query, senza eseguirla.
+    func difetto(di query: String) -> (messaggio: String, posizione: Int?)? {
+        var istruzione: OpaquePointer?
+        defer { sqlite3_finalize(istruzione) }
+        guard sqlite3_prepare_v3(db, query, -1, 0, &istruzione, nil) != SQLITE_OK else { return nil }
+        let posizione = sqlite3_error_offset(db)
+        return (String(cString: sqlite3_errmsg(db)), posizione < 0 ? nil : Int(posizione))
+    }
+
+    /// Le viste presenti nella copia, comprese quelle temporanee, con la query di ciascuna.
+    func viste() -> [(nome: String, query: String)] {
+        let elenco = try? leggi("""
+            SELECT name, sql FROM temp.sqlite_master WHERE type = 'view'
+            UNION ALL SELECT name, sql FROM main.sqlite_master WHERE type = 'view'
+            """)
+        return (elenco?.righe ?? []).compactMap { riga in
+            guard case .testo(let nome) = riga[0], case .testo(let sql) = riga[1],
+                  let come = LettoreSQL.leggi(sql).first(where: { $0.e("AS") && $0.profondita == 0 }) else { return nil }
+            return (nome, String(sql[come.intervallo.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }
+
     /// Il contenuto completo dell'archivio, da cui ricavare un'altra copia.
     func serializza() throws -> Data {
         var numero: sqlite3_int64 = 0
@@ -170,6 +201,13 @@ final class ConnessioneSQLite {
 /// Racchiude un nome fra virgolette, raddoppiando quelle interne.
 func nomeSQL(_ nome: String) -> String {
     "\"" + nome.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+}
+
+/// Una tabella o una colonna come si scrive in un comando: le virgolette servono solo se il nome contiene
+/// spazi o segni, comincia con una cifra oppure è una parola di SQL.
+public func nomeDaScrivere(_ nome: String) -> String {
+    let elementi = LettoreSQL.leggi(nome)
+    return elementi.count == 1 && elementi[0].tipo == .nome ? nome : nomeSQL(nome)
 }
 
 /// Racchiude un testo fra apici, raddoppiando quelli interni: 'L''isola'.

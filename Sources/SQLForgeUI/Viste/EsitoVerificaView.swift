@@ -197,6 +197,7 @@ struct SoluzioneView: View {
             }
             Text("Va bene anche una query scritta in modo diverso, se soddisfa la consegna.")
                 .font(.system(size: 13)).foregroundStyle(Colori.secondario)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)

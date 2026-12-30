@@ -26,7 +26,8 @@ struct EditorSQL: View {
             area: area, testo: $area.testo, selezione: $area.selezione, altezza: $altezza, dimensione: dimensione,
             errore: intervalloErrore, nomi: nomi, etichetta: "Editor SQL per \(area.id)",
             esegui: esegui, verifica: verifica, quandoAttivo: quandoAttivo)
-        .frame(minHeight: minima, idealHeight: elastico ? nil : altezzaScelta,
+        // Senza un minimo uguale all'altezza scelta, SwiftUI lo schiaccia quando nella scheda compaiono altri testi.
+        .frame(minHeight: elastico ? minima : altezzaScelta, idealHeight: elastico ? nil : altezzaScelta,
                maxHeight: elastico ? .infinity : altezzaScelta)
         .overlay(alignment: .topLeading) {
             if area.testo.isEmpty {
@@ -58,6 +59,19 @@ struct EditorSQL: View {
     private var nomi: [String] {
         guard let scenario = area.scenario else { return [] }
         return Array(Set(scenario.tabelle.map(\.nome) + scenario.tabelle.flatMap(\.campi))).sorted()
+    }
+}
+
+extension NSTextView {
+    /// In SQL gli apici devono restare dritti e le parole come sono state scritte.
+    func lasciaIlTestoComeScritto() {
+        isAutomaticQuoteSubstitutionEnabled = false
+        isAutomaticDashSubstitutionEnabled = false
+        isAutomaticTextReplacementEnabled = false
+        isAutomaticSpellingCorrectionEnabled = false
+        // Con questi due basta uno spazio per accettare la parola, o il risultato, che macOS propone.
+        if #available(macOS 14, *) { inlinePredictionType = .no }
+        if #available(macOS 15, *) { mathExpressionCompletionType = .no }
     }
 }
 
@@ -93,11 +107,7 @@ private struct TestoSQL: NSViewRepresentable {
         vista.backgroundColor = Colori.Editor.sfondo
         vista.insertionPointColor = .white
         vista.selectedTextAttributes = [.backgroundColor: Colori.Editor.selezione]
-        // In SQL gli apici devono restare dritti e le parole come sono state scritte.
-        vista.isAutomaticQuoteSubstitutionEnabled = false
-        vista.isAutomaticDashSubstitutionEnabled = false
-        vista.isAutomaticTextReplacementEnabled = false
-        vista.isAutomaticSpellingCorrectionEnabled = false
+        vista.lasciaIlTestoComeScritto()
         vista.isContinuousSpellCheckingEnabled = false
         vista.isGrammarCheckingEnabled = false
         vista.isAutomaticLinkDetectionEnabled = false

@@ -67,7 +67,6 @@ public final class ArchiviDidattici: @unchecked Sendable {
         let copia = try SessioneSQL(contenuto: nil, politica: .laboratorio)
         try copia.eseguiFidato("PRAGMA foreign_keys = OFF")
         let contenuto = try origine.fidato { try Istantanea($0) }
-        let scostamento: Int64 = 1000
 
         for (nome, tabella) in contenuto.tabelle {
             guard let oggetto = contenuto.schema[nome] else { continue }
@@ -82,7 +81,7 @@ public final class ArchiviDidattici: @unchecked Sendable {
             let doppie = tabella.righe.map { riga in
                 zip(tabella.colonne, riga).map { colonna, valore -> ValoreSQL in
                     if daSpostare.contains(colonna), case .intero(let n) = valore {
-                        return .intero(n + scostamento)
+                        return .intero(n + RigheDiControllo.scostamento)
                     }
                     if univoche.contains(colonna), case .testo(let t) = valore { return .testo("bis." + t) }
                     return valore

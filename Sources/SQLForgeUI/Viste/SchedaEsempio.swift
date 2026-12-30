@@ -88,11 +88,12 @@ struct SchedaEsempio: View {
                 NotaBreve("Prima esegui l’esempio: il controllo legge la stessa copia.")
             }
             if let esito = area.esitoControllo {
-                PannelloEsecuzione(esecuzione: esito, errore: nil, titolo: "Il tuo controllo")
+                PannelloEsecuzione(esecuzione: esito, errore: area.erroreControllo, titolo: "Il tuo controllo")
             }
             if let riscontro = esempio.atteso.riscontro {
                 Text(esempio.atteso.controlloStabile == nil ? "Controllo di riferimento" : "Controllo di riferimento. Il testo del piano può cambiare con la versione di SQLite.")
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(Colori.testo)
+                    .fixedSize(horizontal: false, vertical: true)
                 TabellaStatica(tabella: riscontro)
             }
         }

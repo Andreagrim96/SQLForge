@@ -23,6 +23,34 @@ final class CartellaProvvisoria {
     }
 }
 
+/// Un sito su questo Mac che accetta le chiamate senza rispondere mai: dice se qualcuno l'ha cercato.
+final class SitoMuto {
+    private let presa: Int32
+    let indirizzo: String
+
+    init() throws {
+        let presa = socket(AF_INET, SOCK_STREAM, 0)
+        self.presa = presa
+        var qui = sockaddr_in(sin_len: UInt8(MemoryLayout<sockaddr_in>.size), sin_family: sa_family_t(AF_INET), sin_port: 0,
+                              sin_addr: in_addr(s_addr: inet_addr("127.0.0.1")), sin_zero: (0, 0, 0, 0, 0, 0, 0, 0))
+        var lunghezza = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let pronto = withUnsafeMutablePointer(to: &qui) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(presa, $0, lunghezza) == 0 && listen(presa, 8) == 0 && getsockname(presa, $0, &lunghezza) == 0
+            }
+        }
+        guard pronto, fcntl(presa, F_SETFL, O_NONBLOCK) == 0 else { throw Scaduto(description: "Il sito di prova non si apre") }
+        indirizzo = "http://127.0.0.1:\(UInt16(bigEndian: qui.sin_port))"
+    }
+    deinit { close(presa) }
+
+    var contattato: Bool {
+        let chiamata = accept(presa, nil, nil)
+        if chiamata >= 0 { close(chiamata) }
+        return chiamata >= 0
+    }
+}
+
 struct Scaduto: Error, CustomStringConvertible {
     let description: String
 }
@@ -38,6 +66,15 @@ func attendi(_ che: String, entro secondi: Double = 10, _ condizione: () -> Bool
         try await Task.sleep(nanoseconds: 10_000_000)
         trascorsi += min(Date().timeIntervalSince(prima), 0.05)
     }
+}
+
+/// La prima vista di un certo tipo, cercata in profondità.
+@MainActor
+func trova<V: NSView>(_ tipo: V.Type, in vista: NSView?, _ condizione: (V) -> Bool = { _ in true }) -> V? {
+    guard let vista else { return nil }
+    if let trovata = vista as? V, condizione(trovata) { return trovata }
+    for figlia in vista.subviews { if let trovata = trova(tipo, in: figlia, condizione) { return trovata } }
+    return nil
 }
 
 extension AreaLavoro {
@@ -70,12 +107,15 @@ func compatta(_ testo: String) -> String {
 }
 
 extension [String] {
-    func contiene(_ testo: String) -> Bool { joined().contains(compatta(testo)) }
+    /// Vicino a un trattino basso PDFKit può mescolare due righe: lì si confrontano le singole parole.
+    func contiene(_ testo: String) -> Bool {
+        joined().contains(compatta(testo)) || testo.contains("_") && contieneParole(testo)
+    }
 
     /// Vero se una stessa pagina contiene tutte le parole. Serve dove PDFKit, rileggendo il PDF,
     /// scambia l'ordine di due righe.
     func contieneParole(_ testo: String) -> Bool {
-        let parole = testo.split(whereSeparator: \.isWhitespace).map { compatta(String($0)) }
+        let parole = testo.split { $0.isWhitespace || $0 == "_" }.map { compatta(String($0)) }
         return contains { pagina in parole.allSatisfy(pagina.contains) }
     }
 }

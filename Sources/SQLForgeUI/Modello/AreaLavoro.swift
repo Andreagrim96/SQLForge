@@ -32,6 +32,7 @@ final class AreaLavoro: ObservableObject, Identifiable {
     @Published private(set) var errore: SpiegazioneErrore?
     /// L'esito del controllo successivo di un esempio.
     @Published private(set) var esitoControllo: EsitoEsecuzione?
+    @Published private(set) var erroreControllo: SpiegazioneErrore?
     @Published private(set) var transazioneAperta = false
     /// Cambia ogni volta che la copia può essere diversa, per aggiornare la scheda.
     @Published private(set) var revisione = 0
@@ -48,6 +49,7 @@ final class AreaLavoro: ObservableObject, Identifiable {
     private let corso: ModelloApp.Corso?
     private let quandoCambia: (String) -> Void
     private var sessione: SessioneSQL?
+    private var ultimaStruttura: [OggettoArchivio] = []
 
     init(id: String, database: String?, serie: SerieDati = .iniziale, politica: PoliticaSQL,
          limiti: LimitiEsecuzione = .attivita, testo: String = "", corso: ModelloApp.Corso?,
@@ -113,6 +115,7 @@ final class AreaLavoro: ObservableObject, Identifiable {
         usata = true
         errore = nil
         esitoControllo = nil
+        erroreControllo = nil
         sessione.annuncia()
         Task {
             let esito = await inSottofondo { sessione.esegui(brano.testo) }
@@ -142,9 +145,12 @@ final class AreaLavoro: ObservableObject, Identifiable {
         inCorso = true
         sessione.annuncia()
         Task {
-            esitoControllo = await inSottofondo { sessione.esegui(sql) }
+            let esito = await inSottofondo { sessione.esegui(sql) }
             inCorso = false
             revisione += 1
+            guard self.sessione === sessione else { return }
+            esitoControllo = esito
+            erroreControllo = esito.errore.flatMap { corso?.spiegatore.spiega($0, sql: sql, database: database) }
         }
     }
 
@@ -170,6 +176,7 @@ final class AreaLavoro: ObservableObject, Identifiable {
     func cambia(database: String?, serie: SerieDati, testo: String? = nil) {
         self.database = database
         self.serie = serie
+        ultimaStruttura = []
         ripristina()
         if let testo { mostra(testo) }
     }
@@ -183,10 +190,11 @@ final class AreaLavoro: ObservableObject, Identifiable {
         vistaTesto.didChangeText()
     }
 
-    /// Tabelle e viste presenti ora nella copia.
+    /// Tabelle e viste presenti ora nella copia. Durante una query sono quelle di prima.
     func struttura() -> [OggettoArchivio] {
-        guard !inCorso, let sessione = try? apriSessione() else { return [] }
-        return (try? sessione.struttura()) ?? []
+        guard !inCorso else { return ultimaStruttura }
+        ultimaStruttura = (try? apriSessione().struttura()) ?? []
+        return ultimaStruttura
     }
 
     /// Va a capo prima di ogni clausola, senza cambiare il significato del testo.
@@ -221,6 +229,7 @@ final class AreaLavoro: ObservableObject, Identifiable {
     func pulisciRisultati() {
         esecuzione = nil
         esitoControllo = nil
+        erroreControllo = nil
         errore = nil
         eseguito = nil
     }

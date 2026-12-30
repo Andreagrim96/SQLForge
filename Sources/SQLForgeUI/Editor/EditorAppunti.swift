@@ -70,10 +70,11 @@ final class ComandiTesto: ObservableObject {
         vista.window?.makeFirstResponder(vista)
     }
 
-    /// Aggiunge o toglie il punto elenco dalle righe selezionate.
+    /// Aggiunge o toglie il punto elenco dalle righe selezionate, che restano selezionate.
     func elenco() {
         guard let vista, let deposito = vista.textStorage else { return }
-        let righe = (vista.string as NSString).paragraphRange(for: vista.selectedRange())
+        let scelta = vista.selectedRange()
+        let righe = (vista.string as NSString).paragraphRange(for: scelta)
         let brano = NSMutableAttributedString(attributedString: deposito.attributedSubstring(from: righe))
         let testo = brano.string as NSString
         let punto = VistaAppunti.punto
@@ -85,9 +86,10 @@ final class ComandiTesto: ObservableObject {
             posizione = NSMaxRange(testo.lineRange(for: NSRange(location: posizione, length: 0)))
         } while posizione < testo.length
         let puntate = Set(inizi.filter { testo.substring(from: $0).hasPrefix(punto) })
+        let toglie = puntate.count == inizi.count
         // Dal fondo, così gli inizi già trovati restano validi. Il resto della riga conserva il suo stile.
         for inizio in inizi.reversed() {
-            if puntate.count == inizi.count {
+            if toglie {
                 brano.deleteCharacters(in: NSRange(location: inizio, length: lungo))
             } else if !puntate.contains(inizio) {
                 var attributi = inizio < brano.length ? brano.attributes(at: inizio, effectiveRange: nil) : vista.typingAttributes
@@ -98,7 +100,14 @@ final class ComandiTesto: ObservableObject {
                 brano.insert(NSAttributedString(string: punto, attributes: attributi), at: inizio)
             }
         }
-        vista.insertText(brano, replacementRange: righe)
+        // Il cursore resta davanti alla stessa lettera.
+        func spostata(_ posizione: Int) -> Int {
+            let qui = posizione - righe.location
+            return posizione + inizi.filter { $0 <= qui && (toglie || !puntate.contains($0)) }
+                .reduce(0) { $0 + (toglie ? -min(lungo, qui - $1) : lungo) }
+        }
+        let inizio = spostata(scelta.location)
+        vista.sostituisci(righe, con: brano, selezionando: NSRange(location: inizio, length: spostata(NSMaxRange(scelta)) - inizio))
     }
 }
 
@@ -120,8 +129,8 @@ struct EditorAppunti: NSViewRepresentable {
         vista.usesFindBar = true
         vista.isIncrementalSearchingEnabled = true
         vista.drawsBackground = false
-        vista.isAutomaticQuoteSubstitutionEnabled = false
-        vista.isAutomaticDashSubstitutionEnabled = false
+        // Negli appunti si scrivono query: macOS cambierebbe citta in «città» e qta in «eta». Gli errori restano sottolineati.
+        vista.lasciaIlTestoComeScritto()
         vista.isContinuousSpellCheckingEnabled = true
         vista.textContainerInset = NSSize(width: 14, height: 14)
         vista.isVerticallyResizable = true
@@ -201,6 +210,22 @@ struct EditorAppunti: NSViewRepresentable {
     }
 }
 
+extension NSTextView {
+    /// Scrive un testo formattato come `insertText`, che però gli darebbe la dimensione del punto in cui arriva.
+    /// - Parameter scelta: che cosa resta selezionato. Se manca, il cursore va dopo il testo scritto.
+    func sostituisci(_ intervallo: NSRange, con testo: NSAttributedString, selezionando scelta: NSRange? = nil) {
+        breakUndoCoalescing()
+        guard let deposito = textStorage, shouldChangeText(in: intervallo, replacementString: testo.string) else { return }
+        // Chi continua a scrivere conserva il suo stile.
+        let stile = typingAttributes
+        deposito.replaceCharacters(in: intervallo, with: testo)
+        didChangeText()
+        setSelectedRange(scelta ?? NSRange(location: intervallo.location + testo.length, length: 0))
+        typingAttributes = stile
+        scrollRangeToVisible(selectedRange())
+    }
+}
+
 final class VistaAppunti: NSTextView {
     static let punto = "• "
     weak var comandi: ComandiTesto?
@@ -219,16 +244,14 @@ final class VistaAppunti: NSTextView {
         return true
     }
 
-    override func paste(_ sender: Any?) {
-        if !incollaFormattato(da: .general) { super.paste(sender) }
-    }
-
-    /// Il testo formattato entra con gli elenchi già riscritti come quelli dell'app.
-    /// - Returns: falso se c'è solo testo semplice, che prende lo stile del punto in cui si incolla.
-    func incollaFormattato(da banco: NSPasteboard) -> Bool {
-        guard banco.availableType(from: [.rtfd, .rtf, .html]) != nil,
-              let testo = banco.readObjects(forClasses: [NSAttributedString.self])?.first as? NSAttributedString else { return false }
-        insertText(FormatoAppunti.pulito(testo), replacementRange: selectedRange())
+    /// Da qui passa ciò che si incolla e ciò che si trascina. Il testo formattato entra con gli elenchi già
+    /// riscritti come quelli dell'app; quello semplice prende lo stile del punto in cui arriva.
+    override func readSelection(from banco: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+        // macOS chiama il testo semplice anche con il nome che aveva prima degli identificativi «public».
+        guard type != .string, type.rawValue != "NSStringPboardType", let testo = FormatoAppunti.formattato(da: banco) else {
+            return super.readSelection(from: banco, type: type)
+        }
+        sostituisci(selectedRange(), con: testo)
         return true
     }
 

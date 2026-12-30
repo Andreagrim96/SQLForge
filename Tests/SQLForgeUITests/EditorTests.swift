@@ -61,6 +61,53 @@ struct EditorTests {
         finestra.contentView = nil
     }
 
+    /// «citta» diventava «città», «qta» «eta», -- un trattino lungo, e i comandi copiati dagli appunti non funzionavano.
+    @Test("Né l’editor SQL né gli appunti lasciano a macOS la libertà di riscrivere le parole")
+    func testoComeScritto() async throws {
+        let cartella = try CartellaProvvisoria(), modello = cartella.modello()
+        let area = AreaLavoro(id: "E01.1", database: "negozio", politica: .lettura, corso: modello.corso), finestra = aperta([area])
+        let (foglio, appunto) = try await appunto(modello)
+        for vista in [try #require(area.vistaTesto), appunto] {
+            #expect(!vista.isAutomaticQuoteSubstitutionEnabled && !vista.isAutomaticDashSubstitutionEnabled)
+            #expect(!vista.isAutomaticTextReplacementEnabled && !vista.isAutomaticSpellingCorrectionEnabled)
+            if #available(macOS 14, *) { #expect(vista.inlinePredictionType == .no) }
+            if #available(macOS 15, *) { #expect(vista.mathExpressionCompletionType == .no) }
+        }
+        #expect(appunto.isContinuousSpellCheckingEnabled, "gli errori restano sottolineati")
+        (finestra.contentView, foglio.contentView) = (nil, nil)
+    }
+
+    /// La pagina degli appunti con dentro un appunto vuoto, in una finestra mai mostrata.
+    private func appunto(_ modello: ModelloApp) async throws -> (NSWindow, VistaAppunti) {
+        modello.appuntoAperto = modello.nuovoAppunto(titolo: "")
+        let finestra = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: .borderless, backing: .buffered, defer: false)
+        finestra.isReleasedWhenClosed = false
+        finestra.contentView = NSHostingView(rootView: PaginaAppunti(corso: try #require(modello.corso)).environmentObject(modello))
+        finestra.contentView?.layoutSubtreeIfNeeded()
+        try await attendi("la pagina degli appunti è pronta") { trova(VistaAppunti.self, in: finestra.contentView) != nil }
+        let vista = try #require(trova(VistaAppunti.self, in: finestra.contentView))
+        finestra.makeFirstResponder(vista)
+        return (finestra, vista)
+    }
+
+    @Test("Scrivere il titolo subito dopo il testo non toglie «Annulla» al testo")
+    func titoloSubitoDopo() async throws {
+        let cartella = try CartellaProvvisoria(), modello = cartella.modello()
+        let (finestra, vista) = try await appunto(modello)
+        vista.insertText("prima riga", replacementRange: vista.selectedRange())
+        try await Task.sleep(nanoseconds: 50_000_000)
+        let titolo = try #require(trova(NSTextField.self, in: finestra.contentView) { $0.placeholderString == "Titolo" })
+        finestra.makeFirstResponder(titolo)
+        (titolo.currentEditor() as? NSTextView)?.insertText("JOIN", replacementRange: NSRange(location: NSNotFound, length: 0))
+        try await attendi("il titolo arriva all’appunto") { modello.appunti.first?.titolo == "JOIN" }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        #expect(vista.string == "prima riga" && modello.appunti.first?.testo == vista.string)
+        #expect(vista.selectedRange().location == 10, "il cursore resta dov’era")
+        vista.undoManager?.undo()
+        #expect(vista.string.isEmpty)
+        finestra.contentView = nil
+    }
+
     @Test("Una lettera accentata con il tasto morto prende il posto della parola selezionata")
     func tastoMorto() async throws {
         let modello = try CartellaProvvisoria().modello()
@@ -158,6 +205,21 @@ struct EditorTests {
         #expect(grassetto(vista, 0) && !grassetto(vista, 4))
     }
 
+    @Test("Con «Elenco puntato» il cursore resta davanti alla stessa lettera", arguments: [
+        ("uno\ndue\ntre", NSRange(location: 6, length: 0), "uno\n• due\ntre", NSRange(location: 8, length: 0)),
+        ("uno\n\ntre", NSRange(location: 4, length: 0), "uno\n• \ntre", NSRange(location: 6, length: 0)),
+        ("", NSRange(location: 0, length: 0), "• ", NSRange(location: 2, length: 0)),
+        ("uno\ndue\ntre", NSRange(location: 1, length: 5), "• uno\n• due\ntre", NSRange(location: 3, length: 7)),
+        ("• uno\ndue", NSRange(location: 3, length: 4), "• uno\n• due", NSRange(location: 3, length: 6)),
+        ("• uno\n• due", NSRange(location: 1, length: 8), "uno\ndue", NSRange(location: 0, length: 5)),
+    ])
+    func cursoreNellElenco(_ prima: String, _ scelta: NSRange, _ dopo: String, _ resta: NSRange) {
+        let (vista, comandi) = vista(prima)
+        vista.setSelectedRange(scelta)
+        comandi.elenco()
+        #expect(vista.string == dopo && vista.selectedRange() == resta, "\(vista.string.debugDescription) \(vista.selectedRange())")
+    }
+
     @Test("Una selezione già in parte puntata riceve un solo punto per riga")
     func elencoMisto() {
         let (vista, comandi) = vista("• uno\ndue")
@@ -197,6 +259,65 @@ struct EditorTests {
         #expect(vista.string.isEmpty && salvati.last == "")
     }
 
+    private func dimensioni(_ vista: NSTextView) -> [String: CGFloat] {
+        var trovate: [String: CGFloat] = [:]
+        vista.textStorage?.enumerateAttribute(.font, in: NSRange(location: 0, length: vista.textStorage?.length ?? 0)) { carattere, dove, _ in
+            let testo = (vista.string as NSString).substring(with: dove).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !testo.isEmpty { trovate[testo] = (carattere as? NSFont)?.pointSize }
+        }
+        return trovate
+    }
+
+    /// AppKit darebbe al testo la dimensione del punto in cui arriva: titoli piccoli e codice grande.
+    @Test("Tagliare, incollare e mettere in elenco non cambiano la dimensione dei caratteri")
+    func dimensioniConservate() throws {
+        let (vista, comandi) = vista("")
+        let brano = NSMutableAttributedString(string: "Titolo\n", attributes: FormatoAppunti.titolo)
+        brano.append(NSAttributedString(string: "testo\n", attributes: FormatoAppunti.corpo))
+        brano.append(NSAttributedString(string: "SELECT 1;", attributes: FormatoAppunti.codice))
+        vista.textStorage?.setAttributedString(brano)
+        let prima = dimensioni(vista)
+        #expect(Set(prima.values).count == 3, "\(prima)")
+
+        let banco = NSPasteboard.withUniqueName()
+        defer { banco.releaseGlobally() }
+        banco.setData(brano.rtf, forType: .rtf)
+        for punto in [0, 9, brano.length] {
+            vista.textStorage?.setAttributedString(brano)
+            vista.setSelectedRange(NSRange(location: 0, length: brano.length))
+            vista.delete(nil)
+            vista.typingAttributes = punto == 0 ? FormatoAppunti.corpo : punto == 9 ? FormatoAppunti.codice : FormatoAppunti.titolo
+            let scritto = vista.typingAttributes[.font] as? NSFont
+            #expect(vista.readSelection(from: banco))
+            #expect(dimensioni(vista) == prima)
+            #expect(vista.typingAttributes[.font] as? NSFont == scritto, "chi continua a scrivere conserva il suo stile")
+        }
+        vista.textStorage?.setAttributedString(brano)
+        vista.setSelectedRange(NSRange(location: 0, length: brano.length))
+        comandi.elenco()
+        #expect(vista.string == "• Titolo\n• testo\n• SELECT 1;")
+        comandi.elenco()
+        #expect(vista.string == brano.string && dimensioni(vista) == prima)
+    }
+
+    @Test("Un elenco che comincia da 3, o diviso da un comando, conserva i suoi numeri", arguments: [
+        ("<ol start=\"3\"><li>terzo</li><li>quarto</li></ol>", ["3. terzo", "4. quarto"]),
+        ("<ol><li>uno</li></ol><pre>SELECT 1;</pre><ol start=\"2\"><li>due</li></ol>", ["1. uno", "SELECT 1;", "2. due"]),
+        ("<ol start=\"0\"><li>uno</li><li>due</li></ol>", ["0. uno", "1. due"]),
+    ])
+    func numeriDegliElenchi(_ html: String, _ attese: [String]) throws {
+        let banco = NSPasteboard.withUniqueName()
+        defer { banco.releaseGlobally() }
+        banco.setString(html, forType: .html)
+        let (vista, _) = vista("")
+        #expect(vista.readSelection(from: banco))
+        #expect(vista.string.split(separator: "\n").map(String.init) == attese, "\(vista.string)")
+        // Riaperto dal file salvato, i numeri sono ancora quelli.
+        var salvato = Appunto(titolo: "")
+        salvato.rtf = try #require(vista.textStorage?.rtf)
+        #expect(salvato.contenuto.string == vista.string)
+    }
+
     private static let incollato = """
         <p style="color:black;background:yellow">Ordine:</p><ol><li>FROM e JOIN</li><li>WHERE</li></ol>
         <ul><li>uno<ul><li>dentro</li></ul></li><li>due</li></ul>
@@ -213,7 +334,7 @@ struct EditorTests {
         let coordinatore = editor.makeCoordinator(), vista = VistaAppunti(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
         vista.isRichText = true
         coordinatore.segui(vista)
-        #expect(vista.incollaFormattato(da: banco))
+        #expect(vista.readSelection(from: banco))
         vista.insertText("poi scrivo", replacementRange: vista.selectedRange())
         let atteso = ["Ordine:", "1. FROM e JOIN", "2. WHERE", "• uno", "    • dentro", "• due", "cella"]
         #expect(vista.string.split(separator: "\n").map(String.init).prefix(7) == atteso[...], "\(vista.string)")
@@ -225,9 +346,41 @@ struct EditorTests {
             for cella in (attributi[.paragraphStyle] as? NSParagraphStyle)?.textBlocks ?? [] { #expect(cella.backgroundColor == nil) }
         }
         #expect(vista.typingAttributes[.foregroundColor] as? NSColor == .textColor)
-        banco.clearContents()
-        banco.setString("solo testo", forType: .string)
-        #expect(!vista.incollaFormattato(da: banco), "il testo semplice prende lo stile del punto in cui si incolla")
+    }
+
+    @Test("Il testo semplice prende lo stile del punto in cui si incolla")
+    func incollaSemplice() throws {
+        let banco = NSPasteboard.withUniqueName()
+        defer { banco.releaseGlobally() }
+        banco.setString("<b>LIMIT</b> 5", forType: .html)
+        banco.setString("LIMIT 5", forType: .string)
+        let (vista, _) = vista("")
+        vista.typingAttributes = FormatoAppunti.codice
+        // «Incolla e adegua lo stile» chiede il testo semplice anche quando ce n'è uno formattato.
+        #expect(vista.readSelection(from: banco, type: .string))
+        #expect(vista.string == "LIMIT 5" && !grassetto(vista, 0))
+        #expect((vista.textStorage?.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)?.isFixedPitch == true)
+        #expect(vista.readSelection(from: banco) && vista.string.hasPrefix("LIMIT 5LIMIT 5") && grassetto(vista, 7))
+    }
+
+    /// Le pagine copiate da un browser portano con sé gli indirizzi delle immagini, e non sempre la codifica.
+    @Test("Una pagina web si incolla con gli accenti giusti e senza chiedere nulla in rete", arguments: [
+        ("", String.Encoding.utf8), ("<meta charset=\"iso-8859-1\">", .utf8), ("<meta charset=\"utf-8\">", .utf8),
+        ("", .utf16), ("", .windowsCP1252),
+    ])
+    func incollaPagina(_ intestazione: String, _ codifica: String.Encoding) throws {
+        let sito = try SitoMuto()
+        let pagina = """
+            \(intestazione)<link rel="stylesheet" href="\(sito.indirizzo)/stile.css"><style>@import url("\(sito.indirizzo)/altro.css");</style>
+            <p style="background-image:url(\(sito.indirizzo)/sfondo.png)">Città: è <b>più</b> l’<img src="\(sito.indirizzo)/foto.png">ultima</p>
+            """
+        let banco = NSPasteboard.withUniqueName()
+        defer { banco.releaseGlobally() }
+        banco.setData(pagina.data(using: codifica), forType: .html)
+        let (vista, _) = vista("")
+        #expect(vista.readSelection(from: banco))
+        #expect(vista.string.trimmingCharacters(in: .newlines) == "Città: è più l’ultima")
+        #expect(!sito.contattato, "ha chiesto \(sito.indirizzo)")
     }
 
     @Test("Un appunto conserva grassetto e carattere del codice dopo il salvataggio")

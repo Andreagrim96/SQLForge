@@ -286,6 +286,17 @@ public final class ModelloApp: ObservableObject {
         }
     }
 
+    /// Registra l'esito di una verifica nel ciclo da cui è partita, riconosciuto dal suo inizio.
+    ///
+    /// Una query lenta finisce quando si è già cambiato pagina: nel frattempo l'esercizio può essere
+    /// ricominciato, o i progressi azzerati.
+    /// - Returns: falso se quel ciclo non è più quello in corso.
+    func registra(_ esito: EsitoVerifica, sql: String, esercizio id: String, ciclo inizio: Date?) -> Bool {
+        guard progressi.esercizi[id]?.attuale.inizio == inizio else { return false }
+        aggiornaEsercizio(id) { $0.registra(esito, sql: sql) }
+        return true
+    }
+
     func aggiornaVerifica(_ id: String, silenzioso: Bool = false, _ modifica: (inout ProgressoVerifica) -> Void) {
         aggiorna(silenzioso: silenzioso) { progressi in
             var verifica = progressi.verifiche[id] ?? ProgressoVerifica()

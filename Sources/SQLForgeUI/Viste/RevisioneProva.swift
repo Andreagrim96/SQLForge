@@ -104,11 +104,11 @@ struct RevisioneProva: View {
 
     @ViewBuilder private var ripasso: some View {
         let lezioni = consegna.ripasso(contenuti).compactMap { contenuti.lezione($0) }
-        let consiglio = prova.corso.regole.ripasso[prova.id]
+        let consiglio = prova.corso.consiglio(per: consegna)
         if !lezioni.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 TitoloSezione("Da ripassare")
-                if let consiglio, !esito.stato.raggiunta || esito.totale < esito.massimo { Paragrafo(consiglio) }
+                if let consiglio { Paragrafo(consiglio) }
                 Fila {
                     ForEach(lezioni) { lezione in
                         Button { modello.vai(.lezione(lezione.id)) } label: {
@@ -216,8 +216,7 @@ private struct RevisioneCompito: View {
                 }
                 risultati
                 if punteggio.azzerata {
-                    Avviso(.errore, "Compito azzerato",
-                           "La risposta ha modificato qualcosa che la consegna non chiede. \(prova.corso.regole.modificaEstranea)")
+                    Avviso(.errore, "Compito azzerato", prova.corso.compitoAzzerato)
                 }
                 if !inBianco { griglia }
                 if let controllo = prova.corso.regole.controlliEsame[compito.id] {

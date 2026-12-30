@@ -4,9 +4,11 @@ import PDFKit
 /// Il PDF mostrato in anteprima: il testo si confronta con i file del corso, le pagine si fotografano.
 struct TestoPDF {
     private let documento: PDFDocument
-    private let testo: String
+    private let pagine: [String]
     /// La prima pagina occupa quasi tutta la larghezza e comincia in cima al visore.
     let inVista: Bool
+    /// La parte visibile della prima pagina, in coordinate della sua finestra.
+    let riquadro: NSRect
 
     @MainActor
     init?(in radice: NSView) {
@@ -18,15 +20,22 @@ struct TestoPDF {
         let foglio = visore.convert(prima.bounds(for: .mediaBox), from: prima)
         inVista = foglio.width > visore.bounds.width * 0.8 && foglio.width <= visore.bounds.width
             && abs(foglio.maxY - visore.bounds.maxY) < 12
+        riquadro = visore.convert(foglio.intersection(visore.bounds), to: nil)
         // Testata e numero di pagina spezzerebbero i paragrafi che continuano nella pagina dopo.
-        testo = (0..<documento.pageCount).compactMap { documento.page(at: $0) }.map { pagina in
+        pagine = (0..<documento.pageCount).compactMap { documento.page(at: $0) }.map { pagina in
             let foglio = pagina.bounds(for: .mediaBox)
             let corpo = CGRect(x: 0, y: 50, width: foglio.width, height: foglio.height - 50 - 50)
             return Self.compatta(pagina.selection(for: corpo)?.string ?? "")
-        }.joined()
+        }
     }
 
-    func contains(_ parte: String) -> Bool { testo.contains(Self.compatta(parte)) }
+    /// Vicino a un trattino basso PDFKit può mescolare due righe: lì basta che una stessa pagina contenga tutte le parole.
+    func contains(_ parte: String) -> Bool {
+        if pagine.joined().contains(Self.compatta(parte)) { return true }
+        guard parte.contains("_") else { return false }
+        let parole = parte.split { $0.isWhitespace || $0 == "_" }.map { Self.compatta(String($0)) }
+        return pagine.contains { pagina in parole.allSatisfy(pagina.contains) }
+    }
 
     /// Nel PDF le righe vanno a capo, e chi legge le pagine sposta i trattini bassi in righe loro.
     private static func compatta(_ testo: String) -> String {

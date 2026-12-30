@@ -556,6 +556,32 @@ struct SalvataggioTests {
 
     // MARK: Versioni
 
+    /// Un campo nuovo in un tipo salvato renderebbe illeggibile tutto il file, e chi aggiorna l'app
+    /// ripartirebbe da zero. I file sono stati scritti dalla 1.0.1, la prima pubblicata.
+    @Test("Chi aggiorna l'app dalla prima versione ritrova progressi, prove consegnate e appunti")
+    func primaVersione() throws {
+        let origine = Materiali.cartella.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Tests/Salvataggi della 1.0.1")
+        let cartella = CartellaProgressi()
+        try FileManager.default.copyItem(at: origine, to: cartella.url)
+
+        let (letti, provenienza) = cartella.archivio().carica(), attesi = try Self.percorso()
+        #expect(provenienza == .ripreso)
+        #expect(letti.lezioniAperte == attesi.lezioniAperte && letti.puntoLezione == attesi.puntoLezione)
+        #expect(letti.esempi == attesi.esempi && letti.ultimaSchermata == attesi.ultimaSchermata)
+        #expect(letti.simulatore.bozze == attesi.simulatore.bozze && letti.simulatore.cronologia.map(\.sql) == ["SELECT 1"])
+        #expect(letti.esercizi["E01.1"]?.bozza == attesi.esercizi["E01.1"]?.bozza)
+        #expect(letti.esercizi.mapValues(\.stato) == ["E01.1": .conSoluzione, "E01.2": .autonomo])
+        #expect(letti.verifiche["M1"]?.foglio == attesi.verifiche["M1"]?.foglio)
+        #expect(letti.verifiche.mapValues { $0.ultima?.esito.totale } == ["M1": 4, "M2": 0, Revisore.esame: 5])
+        let errori = letti.verifiche.values.flatMap(\.consegne).flatMap(\.correzioni).compactMap { $0.interrotta?.errore }
+        #expect(Set(errori.map(\.genere)) == [.sqlite, .bloccato] && errori.count == 4)
+
+        let (appunti, danneggiato) = ArchivioAppunti(cartella: cartella.url).carica()
+        #expect(danneggiato == nil && appunti.map(\.titolo) == ["Le chiavi"])
+        #expect(appunti.first.flatMap { NSAttributedString(rtf: $0.rtf, documentAttributes: nil) }?.string == "Una chiave")
+    }
+
     @Test("Ogni versione del corso ha i suoi progressi")
     func versioni() throws {
         let cartella = CartellaProgressi(), progressi = try Self.percorso()

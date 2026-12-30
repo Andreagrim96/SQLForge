@@ -46,6 +46,25 @@ public struct ErroreSQL: Codable, Hashable, Sendable, Error {
     /// Quale istruzione ha dato errore, contando da zero.
     public let istruzione: Int
     public let blocco: MotivoBlocco?
+    /// La vista in cui si trova l'errore, quando il comando che la legge è scritto bene.
+    public internal(set) var vista: VistaConErrore?
+
+    /// L'errore riferito alla query della vista che lo contiene.
+    var nellaVista: ErroreSQL? {
+        vista.map {
+            ErroreSQL(genere: .sqlite, codice: codice, messaggio: $0.messaggio, posizione: $0.posizione, istruzione: 0, blocco: nil)
+        }
+    }
+}
+
+/// Una vista che non si può leggere. SQLite la crea senza controllarla: l'errore arriva al comando che la usa.
+public struct VistaConErrore: Codable, Hashable, Sendable {
+    public let nome: String
+    /// La query della vista, che comincia con SELECT o WITH.
+    public let query: String
+    public let messaggio: String
+    /// Posizione nella query, in byte UTF-8.
+    public let posizione: Int?
 }
 
 /// Che cosa è successo eseguendo un'istruzione.
@@ -60,6 +79,8 @@ public struct EsitoIstruzione: Codable, Hashable, Sendable {
     public let transazioneDopo: Bool
     public let traccia: TracciaIstruzione
     public let durata: Double
+    /// Che cosa conviene scrivere diversamente, anche se il comando funziona.
+    public internal(set) var consigli: [String] = []
 
     /// I valori scritti fra virgolette doppie. Per SQL sarebbero nomi: SQLite li legge come testi solo
     /// perché una colonna con quel nome non c'è.
@@ -67,26 +88,6 @@ public struct EsitoIstruzione: Codable, Hashable, Sendable {
         guard testo.contains("\"") else { return [] }
         return AnalisiSQL(testo).istruzioni.flatMap(\.nomiAlPostoDiValori)
             .filter { !traccia.colonneLette.map(\.colonna).contains($0.lowercased()) }
-    }
-
-    /// Che cosa conviene scrivere diversamente, anche se il comando funziona.
-    public var consigli: [String] {
-        // Un testo enorme non è scritto a mano: analizzarlo a ogni ridisegno costerebbe troppo.
-        guard testo.utf8.count < 20_000 else { return [] }
-        let analisi = AnalisiSQL(testo).istruzioni, virgolette = testiFraVirgolette
-        var elenco: [String] = []
-        if let testo = virgolette.first(where: { !uguali($0, "NULL") }) {
-            elenco.append("SQLite ha letto \"\(testo)\" come un testo, perché non c’è una colonna con questo nome. "
-                          + "Per i testi usa gli apici singoli: \(testoSQL(testo)).")
-        }
-        if analisi.contains(where: \.citaNullComeTesto) || virgolette.contains(where: { uguali($0, "NULL") }) {
-            elenco.append("'NULL' fra apici è un testo. Un dato mancante si scrive NULL, senza apici, "
-                          + "e si cerca con IS NULL o IS NOT NULL.")
-        }
-        if let data = analisi.lazy.compactMap(\.dataSenzaApici).first {
-            elenco.append("Senza apici \(data) è una sottrazione. Una data si scrive fra apici singoli: '\(data)'.")
-        }
-        return elenco
     }
 }
 

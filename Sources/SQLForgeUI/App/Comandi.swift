@@ -14,6 +14,8 @@ struct ComandiApp: Commands {
             }
             .keyboardShortcut("n")
         }
+        // «Trova», «Ortografia e grammatica» e «Trasformazioni» di macOS, che agiscono sul testo in cui si scrive.
+        TextEditingCommands()
         CommandGroup(replacing: .printItem) {
             Button("Stampa…") { modello.stampaAttuale() }.keyboardShortcut("p")
         }

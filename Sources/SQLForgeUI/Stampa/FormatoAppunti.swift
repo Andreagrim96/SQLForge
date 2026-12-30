@@ -32,6 +32,26 @@ enum FormatoAppunti {
 
     // MARK: Testo che arriva da altri programmi
 
+    /// Il testo formattato copiato in un altro programma, pronto per un appunto.
+    /// - Returns: assente se c'è solo testo semplice.
+    static func formattato(da banco: NSPasteboard) -> NSAttributedString? {
+        let testo = banco.data(forType: .rtfd).flatMap { NSAttributedString(rtfd: $0, documentAttributes: nil) }
+            ?? banco.data(forType: .rtf).flatMap { NSAttributedString(rtf: $0, documentAttributes: nil) }
+            ?? banco.data(forType: .html).flatMap(pagina)
+        return testo.map(pulito)
+    }
+
+    /// Un pezzo di pagina web. Spesso non dice come sono codificate le lettere accentate, e potrebbe chiedere in
+    /// rete immagini e stili che negli appunti non servono: SQLForge lavora senza internet.
+    private static func pagina(_ dati: Data) -> NSAttributedString? {
+        let doppi = dati.starts(with: [0xFF, 0xFE]) || dati.starts(with: [0xFE, 0xFF])
+        guard let testo = String(data: dati, encoding: doppi ? .utf16 : .utf8) ?? String(data: dati, encoding: .windowsCP1252)
+        else { return nil }
+        let isolata = #"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">"# + testo
+        return NSAttributedString(html: Data(isolata.utf8), options: [.characterEncoding: String.Encoding.utf8.rawValue],
+                                  documentAttributes: nil)
+    }
+
     /// Riscrive gli elenchi come quelli dell'app, con numeri e punti nel testo.
     ///
     /// Nel testo formattato i segni stanno nello stile del paragrafo: secondo la versione di macOS
@@ -47,7 +67,9 @@ enum FormatoAppunti {
             let paragrafo = intero.paragraphRange(for: NSRange(location: inizio, length: 0))
             if let stile = copia.attribute(.paragraphStyle, at: inizio, effectiveRange: nil) as? NSParagraphStyle,
                let elenco = stile.textLists.last {
-                voci.append((paragrafo, elenco.marker(forItemNumber: copia.itemNumber(in: elenco, at: inizio)), stile))
+                // Un elenco può cominciare da 3, per esempio se nella pagina il codice lo divide in più parti.
+                let numero = elenco.startingItemNumber + copia.itemNumber(in: elenco, at: inizio) - 1
+                voci.append((paragrafo, elenco.marker(forItemNumber: numero), stile))
             }
             inizio = NSMaxRange(paragrafo)
         }

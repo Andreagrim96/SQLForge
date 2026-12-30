@@ -529,6 +529,18 @@ struct LimitiTests {
         #expect(eUtilizzabile(sessione))
     }
 
+    @Test("La lunghezza massima vale per il singolo comando, non per tutto lo script")
+    func scriptLungo() throws {
+        let righe = (1...4_000).map { "INSERT INTO clienti (id, nome, citta) VALUES (\($0 + 100), 'Cliente \($0)', 'Roma');" }
+        let script = righe.joined(separator: "\n"), sessione = try Materiali.sessione("negozio")
+        #expect(script.utf8.count > 250_000)
+        let esito = sessione.esegui(script + "\nSELECT COUNT(*) FROM clienti WHERE id > 100;")
+        #expect(esito.errore == nil && esito.istruzioni.last?.tabella?.righe == [[.intero(4_000)]])
+        let unico = "SELECT 1 " + String(repeating: "+ 1 /* un commento */ ", count: 12_000)
+        #expect(sessione.esegui(unico + ";").errore != nil)
+        #expect(sessione.esegui("SELECT 1;").errore == nil)
+    }
+
     @Test("Un inserimento di massa non supera la dimensione della copia")
     func inserimentoDiMassa() throws {
         let sessione = try sessioneConLimite(20)

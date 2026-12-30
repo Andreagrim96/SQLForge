@@ -137,6 +137,23 @@ struct StampaTests {
         #expect(esame.contiene("Tabelle e collegamenti: 1 punto verificato."))
     }
 
+    @Test("La revisione stampata dice che cosa controllare, perché un compito è azzerato e che cosa ripassare")
+    func revisione() throws {
+        let chiavi = corso.materiale.chiavi.soluzioni, avviso = "Compito azzerato" + corso.compitoAzzerato
+        let sbagliato = try pagine(compositore.revisione(corso.revisore.correggiEsame(sql: ["F1": "DELETE FROM ticket; SELECT 1;"], frasi: [:])))
+        #expect(sbagliato.contiene(avviso))
+        #expect(corso.regole.controlliEsame.count == 8)
+        for controllo in corso.regole.controlliEsame.values { #expect(sbagliato.contiene("Che cosa controllare" + controllo)) }
+        #expect(sbagliato.contiene("Da ripassare"))
+
+        let giuste = Dictionary(uniqueKeysWithValues: corso.contenuti.esame.prove.compactMap { prova in chiavi[prova.id].map { (prova.id, $0.sql) } })
+        let giusto = try pagine(compositore.revisione(corso.revisore.correggiEsame(sql: giuste, frasi: [:])))
+        #expect(!giusto.contiene(avviso) && !giusto.contiene("Da ripassare"))
+        let modulo = corso.contenuti.moduli[1]
+        #expect(try pagine(compositore.revisione(corso.revisore.correggi(modulo: modulo, quiz: [:], sql: [:])))
+            .contiene(#require(corso.regole.ripasso[modulo.id])))
+    }
+
     @Test("Un titolo non resta mai da solo in fondo alla pagina, un gruppo non si divide")
     func titoli() throws {
         // Testi di lunghezza diversa spostano ciò che segue in ogni punto della pagina.

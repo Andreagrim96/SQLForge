@@ -170,15 +170,15 @@ struct SchedaEsercizio: View {
         if area.superato { area.pulisciRisultati() }
         verificaInCorso = true
         erroreInterno = nil
-        let id = esercizio.id, sql = area.testo, correttore = corso.correttore
+        let id = esercizio.id, sql = area.testo, correttore = corso.correttore, inizio = modello.progressi.esercizi[id]?.attuale.inizio
         Task {
             let risultato = await inSottofondo { Result { try correttore.valuta(id, risposta: sql) } }
             verificaInCorso = false
             switch risultato {
             case .success(let nuovo):
+                guard modello.registra(nuovo, sql: sql, esercizio: id, ciclo: inizio) else { return }
                 esito = nuovo
                 testoVerificato = sql
-                modello.aggiornaEsercizio(id) { $0.registra(nuovo, sql: sql) }
             case .failure(let errore):
                 erroreInterno = errore.localizedDescription
             }

@@ -9,6 +9,8 @@ struct PannelloEsecuzione: View {
     var risultatoVuoto: Voce?
     var titolo = "Il tuo risultato"
     var elastico = false
+    /// Prove ed esame non danno indicazioni prima della consegna.
+    var conConsigli = true
     /// Nel frattempo il testo nell'editor è cambiato.
     var superato = false
 
@@ -30,7 +32,7 @@ struct PannelloEsecuzione: View {
             let piu = esecuzione.istruzioni.count > 1
             ForEach(Array(esecuzione.istruzioni.enumerated()), id: \.offset) { indice, istruzione in
                 IstruzioneView(istruzione: istruzione, titolo: piu ? "Istruzione \(indice + 1)" : titolo,
-                               mostraTesto: piu, risultatoVuoto: risultatoVuoto,
+                               mostraTesto: piu, risultatoVuoto: risultatoVuoto, consigli: conConsigli ? istruzione.consigli : [],
                                elastica: elastico && !piu && errore == nil)
             }
             if esecuzione.istruzioni.isEmpty, errore == nil { NotaBreve("Non c’è nessun comando da eseguire.") }
@@ -44,6 +46,7 @@ private struct IstruzioneView: View {
     let titolo: String
     let mostraTesto: Bool
     let risultatoVuoto: Voce?
+    let consigli: [String]
     let elastica: Bool
 
     var body: some View {
@@ -58,14 +61,22 @@ private struct IstruzioneView: View {
             }
             if let tabella = istruzione.tabella {
                 GrigliaRisultati(tabella: tabella, elastica: elastica)
-                if tabella.righeTotali == 0, let risultatoVuoto {
-                    Avviso(.nota, "Nessuna riga soddisfa la richiesta", risultatoVuoto.testo)
-                }
             } else {
                 Label(istruzione.descrizioneEffetto, systemImage: istruzione.simboloEffetto)
                     .font(.system(size: 14)).foregroundStyle(Colori.testo)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(istruzione.consigli, id: \.self) { NotaBreve($0) }
+            nota
+        }
+    }
+
+    /// Che cosa controllare: la causa precisa, se si riconosce, altrimenti il consiglio del corso per un risultato vuoto.
+    @ViewBuilder private var nota: some View {
+        let vuoto = istruzione.tabella?.righeTotali == 0, titolo = vuoto ? "Nessuna riga soddisfa la richiesta" : "Da controllare"
+        if !consigli.isEmpty {
+            Avviso(.nota, titolo, consigli.joined(separator: "\n"))
+        } else if vuoto, let risultatoVuoto {
+            Avviso(.nota, titolo, risultatoVuoto.testo)
         }
     }
 }
@@ -127,6 +138,7 @@ struct ErroreView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(errore.riga.map { "SQLite, riga \($0):" } ?? "SQLite:")
                 Text(errore.messaggioSQLite).font(.system(size: 12, design: .monospaced))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .font(.system(size: 12)).foregroundStyle(Colori.secondario)
             .padding(.top, 2)

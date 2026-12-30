@@ -50,6 +50,26 @@ struct EsecuzioneOsservata {
     }
 }
 
+/// Che cosa cambia sulla terza copia rispetto alla soluzione.
+struct DifferenzaDiControllo {
+    /// Una frase finita, da scrivere dopo «Con altre righe di prova, però,».
+    let testo: String
+    var ripetizioni: Confronto.Esempio.Ripetizioni?
+    /// La sola colonna con un valore sbagliato.
+    var colonna: String?
+    /// La risposta arrotonda valori che la consegna vuole interi.
+    var arrotondata = false
+
+    init(_ testo: String) { self.testo = testo }
+
+    /// - Parameter colonne: i nomi delle colonne del risultato, se le righe vengono da una lettura.
+    init(_ inizio: String, _ esempio: Confronto.Esempio, colonne: [String] = []) {
+        testo = inizio + esempio.testo + "."
+        ripetizioni = esempio.ripetizioni
+        colonna = esempio.colonna.flatMap { $0 < colonne.count ? colonne[$0] : nil }
+    }
+}
+
 /// Ciò che una risposta fa sulla terza copia, da confrontare con ciò che fa la soluzione.
 struct ProvaDiControllo {
     let osservata: EsecuzioneOsservata
@@ -65,9 +85,10 @@ struct ProvaDiControllo {
     }
 
     /// La prima differenza rispetto alla soluzione, in parole. Assente se fanno le stesse cose.
-    func differenza(da soluzione: ProvaDiControllo, _ comuni: ControlliComuni) -> String? {
+    /// - Parameter note: le righe giuste delle viste, sui dati che chi studia può vedere.
+    func differenza(da soluzione: ProvaDiControllo, _ comuni: ControlliComuni, note: [[ValoreSQL]]) -> DifferenzaDiControllo? {
         if let errore = osservata.esecuzione.errore {
-            return "la risposta si interrompe. " + comuni.spiega(errore, .iniziale)
+            return DifferenzaDiControllo("la risposta si interrompe. " + comuni.spiega(errore, .iniziale))
         }
         if let testo = Self.differenza(osservata.variazioni, soluzione.osservata.variazioni) { return testo }
         if let attese = soluzione.osservata.interne.last,
@@ -77,28 +98,29 @@ struct ProvaDiControllo {
         for (nome, attesa) in soluzione.viste {
             let trovate = viste[nome]?.righe ?? []
             if !Confronto.stesseRighe(trovate, attesa.righe) {
-                return "la vista \(nome) " + Confronto.esempio("mostra", trovate, attesa.righe) + "."
+                return DifferenzaDiControllo("la vista \(nome) ", Confronto.esempio("mostra", trovate, attesa.righe, note: note),
+                                             colonne: attesa.colonne)
             }
         }
         if let attesa = soluzione.osservata.lettureInterne.first?.tabella,
            !osservata.lettureInterne.compactMap(\.tabella).contains(where: {
                ConfrontoLettura($0, attesa, decimali: nil).differenza == .nessuna
            }) {
-            return "la lettura intermedia non mostra il valore previsto."
+            return DifferenzaDiControllo("la lettura intermedia non mostra il valore previsto.")
         }
         return nil
     }
 
-    private static func differenza(_ reali: [String: Variazione], _ attese: [String: Variazione]) -> String? {
+    private static func differenza(_ reali: [String: Variazione], _ attese: [String: Variazione]) -> DifferenzaDiControllo? {
         for nome in Set(reali.keys).union(attese.keys).sorted() {
             let vuota = Variazione(prima: [], dopo: [])
             let reale = reali[nome] ?? vuota, attesa = attese[nome] ?? vuota
             // Prima le righe toccate, poi i nuovi valori.
             if !Confronto.stesseRighe(reale.prima, attesa.prima) {
-                return "in \(nome) " + Confronto.esempio("cambia", reale.prima, attesa.prima) + "."
+                return DifferenzaDiControllo("in \(nome) ", Confronto.esempio("cambia", reale.prima, attesa.prima))
             }
             if !Confronto.stesseRighe(reale.dopo, attesa.dopo) {
-                return "in \(nome) " + Confronto.esempio("scrive", reale.dopo, attesa.dopo) + "."
+                return DifferenzaDiControllo("in \(nome) ", Confronto.esempio("scrive", reale.dopo, attesa.dopo))
             }
         }
         return nil

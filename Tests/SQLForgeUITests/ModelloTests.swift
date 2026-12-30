@@ -228,6 +228,24 @@ struct ModelloTests {
         #expect(modello.progressi.verifiche.isEmpty, "dopo l’azzeramento quel foglio non c’è più")
     }
 
+    @Test("L’esito di una verifica lenta vale solo per il tentativo da cui è partita")
+    func verificaLenta() throws {
+        let modello = try CartellaProvvisoria().modello(), sql = "SELECT nome FROM prodotti;"
+        let esito = try #require(modello.corso).correttore.valuta("E01.1", risposta: sql)
+        func inizio() -> Date? { modello.progressi.esercizi["E01.1"]?.attuale.inizio }
+        func registra(_ ciclo: Date?) -> Bool { modello.registra(esito, sql: sql, esercizio: "E01.1", ciclo: ciclo) }
+        #expect(registra(inizio()) && registra(inizio()))
+        let primo = inizio()
+        #expect(modello.progressi.esercizi["E01.1"]?.attuale.tentativi.count == 2)
+
+        modello.aggiornaEsercizio("E01.1") { $0.ricomincia() }
+        #expect(!registra(primo) && modello.progressi.esercizi["E01.1"]?.attuale.tentativi.count == 0)
+        #expect(registra(inizio()))
+        let secondo = inizio()
+        try modello.azzeraProgressi()
+        #expect(!registra(secondo) && modello.progressi.esercizi.isEmpty)
+    }
+
     @Test("Una prova superata e riaperta risulta in corso")
     func provaRiaperta() throws {
         let modello = try CartellaProvvisoria().modello()

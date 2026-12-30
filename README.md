@@ -18,6 +18,7 @@ Funziona con macOS 13 o successivi, su Mac Intel e Apple Silicon.
 - 8 verifiche di modulo e un esame finale, con la revisione di ogni risposta.
 - Un simulatore per scrivere qualsiasi interrogazione sui tre archivi del corso: negozio, biblioteca e assistenza.
 - Correzione automatica: conta il risultato, non la forma della scrittura.
+- Errori spiegati in italiano con il loro rimedio, e un avviso quando un comando funziona ma non fa ciò che sembra.
 - Appunti personali, collegati alle lezioni.
 - Stampa di lezioni, esercizi, verifiche, soluzioni e appunti, anche in PDF.
 

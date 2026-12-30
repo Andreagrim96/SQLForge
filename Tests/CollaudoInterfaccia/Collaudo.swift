@@ -25,6 +25,14 @@ final class Collaudo {
         try automa.fotografa(nome)
     }
 
+    /// Lo stesso per una pagina con l'anteprima di stampa. PDFKit la disegna a pezzi, quando il documento è già pronto.
+    private func fotografaAnteprima(_ nome: String, di altra: NSWindow? = nil) async throws {
+        try await automa.attendi("\(nome): le pagine si vedono") {
+            self.pdf.map { self.automa.disegnato($0.riquadro, in: altra ?? self.automa.finestra) } == true
+        }
+        if let altra { try automa.fotografa(nome, di: altra) } else { try fotografa(nome) }
+    }
+
     /// Lo stesso per una pagina lunga, che entra tutta in una finestra molto alta.
     private func fotografaIntera(_ nome: String) async throws {
         try await automa.ridimensiona(altezza: 6000)
@@ -281,9 +289,17 @@ final class Collaudo {
         try await automa.scrivi("SELECT nome, citta FROM clienti;", in: "E01.2")
         controlla(automa.mostra("Hai cambiato il testo dopo questa esecuzione."), "Un risultato superato viene segnalato")
         try await automa.premi("Verifica", dopo: corso.lezioni[0].esercizi[1].consegna, esatta: true)
-        try await automa.attendi("E01.2 respinta") { self.automa.mostra("Non ancora") }
-        controlla(!automa.mostra("no such column: cità"), "La verifica toglie l’errore del comando precedente")
+        // «Non ancora» è già a video dalla verifica precedente: cambia soltanto il motivo.
+        try await automa.attendi("la verifica toglie l’errore del comando precedente") { !self.automa.mostra("no such column: cità") }
+        controlla(automa.mostra("Non ancora"), "E01.2 respinta")
         try fotografa("esercizio-non-corretto")
+
+        // Un comando che funziona ma non fa ciò che sembra: lo dice un consiglio sotto il risultato.
+        try await automa.scrivi("SELECT nome citta FROM clienti;", in: "E01.2")
+        try await automa.premi("Esegui", dopo: corso.lezioni[0].esercizi[1].consegna)
+        try await automa.attendi("consiglio sulla virgola") { self.automa.mostra("Senza una virgola davanti, citta dà soltanto un titolo") }
+        controlla(automa.mostra("8 righe, 1 colonna"), "Il consiglio accompagna il risultato")
+        try fotografa("esercizio-consiglio")
 
         // E01.3 passa alla biblioteca, anche nella scheda dei dati.
         try await automa.scrivi("SELECT titolo, anno FROM libri;", in: "E01.3")
@@ -451,9 +467,13 @@ final class Collaudo {
         }
         // Le stesse risposte per tutte: alcune giuste, altre no. Le prove SQL sono una giusta e una con un errore.
         for quiz in modulo.quiz { try await automa.premi("Risposta A: \(quiz.opzioni["A"]!)") }
+        try await automa.scrivi("SELECT titolo anno FROM libri;", in: "T1.1")
+        try await automa.premi("Esegui", dopo: modulo.prova[0].consegna)
+        try await automa.attendi("primo risultato di T1.1") { self.griglie.first?.numberOfColumns == 1 }
+        controlla(!automa.mostra("Senza una virgola davanti"), "Durante la prova «Esegui» non dà consigli")
         try await automa.scrivi("SELECT titolo, anno FROM libri;", in: "T1.1")
         try await automa.premi("Esegui", dopo: modulo.prova[0].consegna)
-        try await automa.attendi("risultato di T1.1") { !self.griglie.isEmpty }
+        try await automa.attendi("risultato di T1.1") { self.griglie.first?.numberOfColumns == 2 }
         controlla(!automa.mostra("Risposta corretta"), "Durante la prova «Esegui» non dà giudizi")
         try await automa.scrivi("SELECT DISTINCT cita FROM clienti;", in: "T1.2")
         try fotografa("verifica-in-corso")
@@ -551,8 +571,11 @@ final class Collaudo {
     private func contorno() async throws {
         let menu = NSApp.mainMenu?.items.map(\.title) ?? []
         // Fuori dal pacchetto dell'app, macOS traduce i propri menu nella lingua del Mac.
-        controlla(!Bundle.main.localizations.contains("it") || menu == ["SQLForge", "File", "Modifica", "Vista", "Vai", "SQL", "Finestra", "Aiuto"],
+        let inItaliano = Bundle.main.localizations.contains("it")
+        controlla(!inItaliano || menu == ["SQLForge", "File", "Modifica", "Vista", "Vai", "SQL", "Finestra", "Aiuto"],
                   "I menu dell’app sono in italiano: \(menu)")
+        let trova = automa.voce("f")
+        controlla(trova.map { !inItaliano || $0.title.hasPrefix("Trova") } == true, "⌘F cerca nel testo: \(trova?.title ?? "manca")")
         try automa.menu("Controlla l’installazione…")
         try await automa.attendi("foglio del controllo") { self.automa.finestra.attachedSheet != nil }
         automa.nascondi(automa.finestra.attachedSheet)
@@ -609,6 +632,7 @@ final class Collaudo {
         try await automa.pausa(0.3)
         interi(["Esegui", "Verifica"], dopo: corso.lezione("L05")!.esercizi[0].consegna, "Esercizio")
         try fotografa("piccola-esercizio")
+        try await frasiLunghe()
         for (sezione, pulsanti) in [("Simulatore SQL", ["Esegui", "Impagina", "Cronologia"]), ("Appunti", ["Nuovo"]), ("Stampa", ["Salva come PDF", "Stampa"]),
                                     ("Schede dei dati", ["Negozio"]), ("Verifiche", []), ("Esame finale", [])] {
             try await automa.apriSezione(sezione)
@@ -616,6 +640,51 @@ final class Collaudo {
             interi(pulsanti, sezione)
             try fotografa("piccola-\(sezione.lowercased().replacingOccurrences(of: " ", with: "-"))")
         }
+    }
+
+    /// Le frasi più lunghe vanno a capo e l'editor resta alto quanto la risposta, anche quando sotto compaiono altri testi.
+    private func frasiLunghe() async throws {
+        for (id, controllo) in [("L28", false), ("L31", true)] {
+            try await apri(id)
+            try await automa.premi("Esegui", dopo: "Esempio guidato")
+            try await automa.attendi("esempio di \(id)") { self.automa.mostra("Istruzione 1") || self.automa.mostra("Il tuo risultato") }
+            if controllo {
+                try await automa.premi("Esegui il controllo")
+                try await automa.attendi("controllo di \(id)") { self.automa.mostra("Il tuo controllo") }
+            }
+            try await automa.premi("Vai a Esempio")
+            try await automa.pausa(0.4)
+            try fotografa("piccola-\(id)")
+        }
+
+        try await apri("L24")
+        let esercizio = corso.lezione("L24")!.esercizi[1], giusta = FormattatoreSQL.formatta(soluzione(esercizio.id))
+        func alto(_ quando: String) throws {
+            guard let editor = automa.editor(esercizio.id), let area = editor.enclosingScrollView else { throw Problema("Manca l’editor") }
+            controlla(editor.string.components(separatedBy: "\n").count > 4 && editor.frame.height <= area.contentSize.height + 1,
+                      "\(quando): l’editor mostra tutta la risposta, \(area.contentSize.height) punti su \(editor.frame.height)")
+            try fotografa("piccola-\(esercizio.id)-\(quando)")
+        }
+        for (testo, pulsante, atteso) in [(giusta, "Esegui", "Il tuo risultato"), (giusta, "Verifica", "Risposta corretta"),
+                                          (giusta.replacingOccurrences(of: "FROM", with: "FORM"), "Esegui", "SQLite, riga")] {
+            try await automa.scrivi(testo, in: esercizio.id)
+            try await automa.premi(pulsante, dopo: esercizio.consegna, esatta: true)
+            try await automa.attendi("\(pulsante): \(atteso)") { self.automa.mostra(atteso) }
+            try await automa.premi("Vai a Esercizio 2")
+            try await automa.pausa(0.4)
+            try alto(atteso)
+        }
+        try await automa.premi("Suggerimento", dopo: esercizio.consegna)
+        try await automa.premi("Soluzione commentata", dopo: esercizio.consegna)
+        try await automa.attendi("compare la soluzione") { self.automa.mostra("Va bene anche una query scritta in modo diverso") }
+        try await automa.pausa(0.3)
+        try alto("Soluzione")
+
+        try await automa.apriSezione("Esame finale")
+        try await automa.premi("Inizia l’esame")
+        try await automa.attendi("compiti dell’esame") { self.automa.editor("F8") != nil }
+        try await automa.pausa(0.3)
+        try fotografa("piccola-esame-in-corso")
     }
 
     // MARK: Simulatore
@@ -630,6 +699,11 @@ final class Collaudo {
         try await automa.attendi("risultato") { self.griglie.first?.numberOfRows == 8 }
         controlla(celle(griglie[0]).contains { $0[1] == "NULL" }, "I valori NULL sono riconoscibili")
         try fotografa("simulatore")
+        try await automa.scrivi("SELECT nome FROM clienti WHERE citta = 'roma';", in: "simulatore")
+        try await automa.premi("Esegui")
+        try await automa.attendi("consiglio sulle maiuscole") { self.automa.mostra("In citta c’è 'Roma', non 'roma'") }
+        controlla(griglie.first?.numberOfRows == 0 && automa.mostra("Nessuna riga soddisfa la richiesta"), "Il simulatore spiega perché non trova nulla")
+        try fotografa("simulatore-consiglio")
         try await automa.scrivi("CREATE TABLE prova(id INTEGER PRIMARY KEY, nota TEXT);\nINSERT INTO prova(nota) VALUES (''), (NULL), ('0');\nSELECT * FROM prova;", in: "simulatore")
         try await automa.premi("Esegui")
         try await automa.attendi("nuova tabella") { self.automa.mostra("Istruzione 3") }
@@ -652,6 +726,7 @@ final class Collaudo {
         controlla(true, "Il menu SQL agisce sull’editor in uso")
         try await cronologia()
         try await scriptLungo()
+        try await rientro()
         try await automa.apriSezione("Appunti")
         try await automa.attendi("appunto del simulatore") { self.automa.mostra("Prove nel simulatore") }
         controlla(automa.viste(NSTextView.self).contains { $0.string.contains("CREATE TABLE prova") && $0.string.contains("1   \'\'\n2   NULL\n3   0") }, "Comando e risultato sono negli appunti")
@@ -694,6 +769,20 @@ final class Collaudo {
         try await automa.premi("Ripristina i dati")
     }
 
+    /// Si può uscire dal simulatore e tornarci mentre una query lavora.
+    private func rientro() async throws {
+        try await automa.scrivi("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n;", in: "simulatore")
+        try await automa.premi("Esegui")
+        try await automa.apriSezione("Schede dei dati")
+        try await automa.attendi("schede dei dati") { self.automa.mostra("Che cosa contengono i tre archivi") }
+        try await automa.apriSezione("Simulatore SQL")
+        try await automa.attendi("simulatore con la query in corso") { self.automa.pulsante("Interrompi") != nil }
+        controlla(["clienti", "prodotti", "ordini", "righe"].allSatisfy { automa.mostra($0) }, "Con una query in corso le tabelle restano in elenco")
+        try fotografa("simulatore-in-corso")
+        try await automa.premi("Interrompi")
+        try await automa.attendi("la query si ferma", entro: 3) { self.automa.pulsante("Interrompi") == nil }
+    }
+
     private var finestraCronologia: NSWindow? {
         NSApp.windows.first { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
     }
@@ -725,11 +814,18 @@ final class Collaudo {
         try await automa.attendi("anteprima di stampa") { self.automa.finestra.attachedSheet != nil }
         automa.nascondi(automa.finestra.attachedSheet)
         try await automa.attendi("appunto impaginato") { self.pdf?.contains("• FROM indica la tabella.") == true && self.pdf?.inVista == true }
-        if let foglio = automa.finestra.attachedSheet { try automa.fotografa("anteprima-appunto", di: foglio) }
+        if let foglio = automa.finestra.attachedSheet { try await fotografaAnteprima("anteprima-appunto", di: foglio) }
         try pagine("pagine-appunto")
         controlla(true, "Un appunto si stampa dal menu")
         try await chiudiFoglio()
+        automa.finestra.makeFirstResponder(testo)
+        if let trova = automa.voce("f"), let azione = trova.action { testo.tryToPerform(azione, with: trova) }
+        try await automa.attendi("«Trova» apre la barra di ricerca") { testo.enclosingScrollView?.isFindBarVisible == true }
+        try fotografa("appunti-trova")
+        testo.enclosingScrollView?.isFindBarVisible = false
         try await appuntiAlSicuro(testo)
+        // Solo sui Mac di prova: altrove si cancellerebbe ciò che l'utente ha appena copiato.
+        if Automa.aSchermo { try await incollaPagina(in: testo) }
 
         // Da un esercizio all'appunto della lezione, aperto lì accanto.
         let lezione = corso.lezioni[0], esercizio = lezione.esercizi[0]
@@ -787,6 +883,16 @@ final class Collaudo {
         controlla(true, "Quando il disco torna disponibile si salva tutto")
     }
 
+    private func incollaPagina(in testo: NSTextView) async throws {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("<p>Perché:</p><ol><li>prima <b>WHERE</b></li><li>poi GROUP BY</li></ol>", forType: .html)
+        automa.finestra.makeFirstResponder(testo)
+        testo.selectAll(nil)
+        try automa.menu("Incolla", "Paste")
+        try await automa.attendi("pagina incollata") { testo.string.contains("GROUP BY") }
+        controlla(testo.string.hasPrefix("Perché:\n1. prima WHERE\n2. poi GROUP BY"), "«Incolla» riscrive accenti ed elenchi di una pagina web")
+    }
+
     private var testoAppunto: NSTextView? { automa.viste(NSTextView.self).first { $0.accessibilityLabel() == "Testo dell’appunto" } }
 
     private func stampa() async throws {
@@ -794,13 +900,13 @@ final class Collaudo {
         try await automa.attendi("anteprima", entro: 10) { self.pdf != nil }
         controlla(pdf?.contains(corso.lezioni[0].esercizi[0].consegna) == true, "Le esercitazioni contengono le consegne")
         try await automa.attendi("la pagina riempie l’anteprima") { self.pdf?.inVista == true }
-        try fotografa("stampa-esercitazioni")
+        try await fotografaAnteprima("stampa-esercitazioni")
         try pagine("pagine-esercitazioni")
         try await automa.premi("Lezioni complete")
         try await automa.attendi("lezione completa", entro: 10) { self.pdf?.contains("Esempio guidato") == true }
         controlla(corso.lezioni[0].teoria.allSatisfy { pdf?.contains($0) == true }, "La lezione stampata contiene tutta la teoria")
         try await automa.attendi("la lezione riempie l’anteprima") { self.pdf?.inVista == true }
-        try fotografa("stampa-lezione")
+        try await fotografaAnteprima("stampa-lezione")
         try pagine("pagine-lezione")
         let inizio = Date()
         try await automa.premi("Tutte")
@@ -817,7 +923,7 @@ final class Collaudo {
             try await automa.attendi("anteprima: \(scelta)", entro: 10) { self.pdf?.contains(atteso) == true }
             controlla(true, "Stampa: \(scelta)")
             let nome = scelta.lowercased().replacingOccurrences(of: " ", with: "-")
-            try fotografa("stampa-\(nome)")
+            try await fotografaAnteprima("stampa-\(nome)")
             try pagine("pagine-\(nome)")
         }
     }

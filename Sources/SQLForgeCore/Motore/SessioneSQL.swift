@@ -84,14 +84,20 @@ public final class SessioneSQL: @unchecked Sendable {
 
                 var istruzione: OpaquePointer?
                 var coda: UnsafePointer<CChar>?
-                let rc = sqlite3_prepare_v3(
-                    connessione.db, base + inizio, Int32(numero - inizio), 0, &istruzione, &coda)
+                // Con la lunghezza, SQLite applicherebbe il suo limite a tutto il testo che resta. Così lo applica
+                // alla singola istruzione, e il testo finisce al carattere nullo aggiunto sopra.
+                let rc = sqlite3_prepare_v3(connessione.db, base + inizio, -1, 0, &istruzione, &coda)
                 let fine = coda.map { $0 - base } ?? numero
                 let testo = Self.testo(base, inizio, max(inizio, fine))
                 let analisi = AnalisiSQL(testo).istruzioni.first
 
                 guard rc == SQLITE_OK else {
-                    esito.errore = errore(rc, istruzione: esito.istruzioni.count, inizio: inizio)
+                    var errore = errore(rc, istruzione: esito.istruzioni.count, inizio: inizio)
+                    if errore.genere == .sqlite, errore.posizione == nil, let analisi {
+                        guardiano.fidato = true
+                        errore.vista = vistaConErrore(lettaDa: analisi.elementi, connessione.viste())
+                    }
+                    esito.errore = errore
                     return
                 }
                 // Spazi e commenti dopo l'ultima istruzione.
@@ -128,7 +134,7 @@ public final class SessioneSQL: @unchecked Sendable {
                     esito.errore = errore(codice, istruzione: esito.istruzioni.count, inizio: nil)
                     return
                 }
-                esito.istruzioni.append(EsitoIstruzione(
+                var eseguita = EsitoIstruzione(
                     testo: testo,
                     verbo: verbo,
                     tabella: tabella,
@@ -136,13 +142,32 @@ public final class SessioneSQL: @unchecked Sendable {
                     transazionePrima: prima,
                     transazioneDopo: connessione.inTransazione,
                     traccia: guardiano.traccia,
-                    durata: Double(DispatchTime.now().uptimeNanoseconds - avvio) / 1e9))
+                    durata: Double(DispatchTime.now().uptimeNanoseconds - avvio) / 1e9)
+                if let analisi {
+                    guardiano.fidato = true
+                    eseguita.consigli = ConsigliSQL(eseguita, analisi, archivio: connessione).tutti
+                    guardiano.fidato = false
+                }
+                esito.istruzioni.append(eseguita)
                 inizio = max(fine, inizio + 1)
             }
         }
         esito.transazioneAperta = connessione.inTransazione
         esito.durata = Double(DispatchTime.now().uptimeNanoseconds - partenza) / 1e9
         return esito
+    }
+
+    /// La vista che impedisce di eseguire un comando giusto. Se una vista ne legge un'altra conta la più interna.
+    private func vistaConErrore(lettaDa elementi: [TokenSQL], _ viste: [(nome: String, query: String)]) -> VistaConErrore? {
+        let nomi = Set(elementi.filter(\.eNome).map { $0.nomePulito.lowercased() })
+        for (i, vista) in viste.enumerated() where nomi.contains(vista.nome.lowercased()) {
+            guard let difetto = connessione.difetto(di: vista.query) else { continue }
+            var altre = viste
+            altre.remove(at: i)
+            return vistaConErrore(lettaDa: LettoreSQL.leggi(vista.query), altre)
+                ?? VistaConErrore(nome: vista.nome, query: vista.query, messaggio: difetto.messaggio, posizione: difetto.posizione)
+        }
+        return nil
     }
 
     /// Ogni volta che una query nomina una CTE, SQLite ne copia il testo mentre prepara l'esecuzione,

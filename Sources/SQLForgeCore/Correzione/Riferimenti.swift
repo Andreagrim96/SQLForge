@@ -74,7 +74,7 @@ struct StrutturaTabella: Equatable {
                 elenco.append(richiesta.chiave > 0 ? "\(reale.nome) deve essere la chiave primaria"
                               : "\(reale.nome) non deve far parte della chiave primaria")
             } else if reale.obbligatoria != richiesta.obbligatoria {
-                elenco.append(richiesta.obbligatoria ? "\(reale.nome) deve essere obbligatoria (NOT NULL)"
+                elenco.append(richiesta.obbligatoria ? "\(reale.nome) deve essere obbligatorio (NOT NULL)"
                               : "\(reale.nome) può restare senza valore: NOT NULL non è richiesto")
             }
             if reale.predefinito != richiesta.predefinito {
@@ -85,8 +85,9 @@ struct StrutturaTabella: Equatable {
         for campi in attesa.univoche.subtracting(univoche).filter({ $0.allSatisfy(nomi.contains) }).map(\.inParole).sorted() {
             elenco.append("\(campi) deve essere univoco (UNIQUE)")
         }
-        for campi in univoche.subtracting(attesa.univoche).filter({ $0.allSatisfy(attesi.contains) }).map(\.inParole).sorted() {
-            elenco.append("\(campi) è UNIQUE, ma la consegna non lo chiede")
+        for campi in univoche.subtracting(attesa.univoche).filter({ $0.allSatisfy(attesi.contains) })
+            .sorted(by: { $0.inParole < $1.inParole }) {
+            elenco.append("\(campi.inParole) \(campi.count == 1 ? "è" : "insieme sono") UNIQUE, ma la consegna non lo chiede")
         }
         for richiesta in attesa.esterne where nomi.contains(richiesta.colonna) {
             guard let reale = esterna(come: richiesta) else {

@@ -108,6 +108,32 @@ struct AreaLavoroTests {
         #expect(area.struttura().map(\.nome).contains("libri"))
     }
 
+    @Test("Mentre una query lavora le tabelle restano in elenco, quelle di un altro archivio no")
+    func strutturaDuranteLaQuery() async throws {
+        let area = area("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n;", limiti: .simulatore)
+        let prima = area.struttura().map(\.nome)
+        area.esegui()
+        #expect(area.inCorso && prima.contains("prodotti") && area.struttura().map(\.nome) == prima)
+        area.cambia(database: "biblioteca", serie: .iniziale, testo: "")
+        #expect(area.struttura().isEmpty)
+        try await attendi("la query si ferma", entro: 3) { !area.inCorso }
+    }
+
+    @Test("Anche l’errore del controllo di un esempio si spiega in italiano")
+    func controlloSbagliato() async throws {
+        let area = area("SELECT 1;")
+        try await area.eseguiEAspetta()
+        for (sql, titolo) in [("SELECT nome FROM prodotto;", "Tabella non trovata"), ("SELECT nome FROM prodotti;", nil)] {
+            area.eseguiControllo(sql)
+            try await attendi("fine del controllo") { !area.inCorso }
+            #expect(area.esitoControllo != nil && area.erroreControllo?.titolo == titolo)
+        }
+        area.eseguiControllo("SELECT nome FROM prodotto;")
+        try await attendi("fine del controllo") { !area.inCorso }
+        try await area.eseguiEAspetta()
+        #expect(area.esitoControllo == nil && area.erroreControllo == nil, "vale per l’esecuzione di prima")
+    }
+
     @Test("Ogni comando sulla struttura dice che cosa ha creato o eliminato")
     func effetti() async throws {
         let area = area("""
@@ -198,6 +224,25 @@ struct AreaLavoroTests {
         for scenario in corso.materiale.scenari {
             let area = AreaLavoro(id: "s", database: scenario.database, politica: .laboratorio, corso: corso)
             #expect(area.struttura().map(\.nome).sorted() == scenario.tabelle.map(\.nome).sorted())
+            for tabella in area.struttura() {
+                #expect(([tabella.nome] + tabella.colonne.map(\.nome)).allSatisfy { nomeDaScrivere($0) == $0 })
+            }
         }
+    }
+
+    /// Un clic sul nome deve scrivere qualcosa che SQLite capisce, anche se la tabella l'ha creata chi studia.
+    @Test("Un nome insolito si scrive fra virgolette", arguments: [
+        "spese di casa", "2026", "order", "Totale", "città", "l'altro", "due\"virgolette", "a-b", "gruppo.b", "group", "x'",
+    ])
+    func nomiInsoliti(_ nome: String) async throws {
+        let area = area("CREATE TABLE \(nomeSQL(nome)) (\(nomeSQL(nome)) TEXT); INSERT INTO \(nomeSQL(nome)) VALUES ('sì');")
+        try await area.eseguiEAspetta()
+        let tabella = try #require(area.struttura().first { $0.nome == nome })
+        #expect(tabella.colonne.map(\.nome) == [nome])
+        let scritto = nomeDaScrivere(nome)
+        area.testo = "SELECT \(scritto) FROM \(scritto)"
+        try await area.eseguiEAspetta()
+        #expect(area.valori == [["sì"]], "\(scritto)")
+        #expect((scritto == nome) == ["Totale", "città"].contains(nome))
     }
 }

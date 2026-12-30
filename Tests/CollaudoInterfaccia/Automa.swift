@@ -208,6 +208,19 @@ final class Automa {
     /// lo stesso comando all'editor in uso.
     func annulla() { finestra.firstResponder?.tryToPerform(Selector(("undo:")), with: nil) }
 
+    /// La voce della barra dei menu con quella scorciatoia, anche dentro un sottomenu.
+    func voce(_ tasto: String, _ modificatori: NSEvent.ModifierFlags = .command) -> NSMenuItem? {
+        func cerca(_ menu: NSMenu) -> NSMenuItem? {
+            menu.delegate?.menuNeedsUpdate?(menu)
+            for voce in menu.items {
+                if voce.keyEquivalent == tasto, voce.keyEquivalentModifierMask == modificatori { return voce }
+                if let trovata = voce.submenu.flatMap(cerca) { return trovata }
+            }
+            return nil
+        }
+        return NSApp.mainMenu.flatMap(cerca)
+    }
+
     /// Una voce della barra dei menu, scelta come farebbe l'utente. Più nomi valgono come alternative.
     func menu(_ voci: String...) throws {
         for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
@@ -253,11 +266,12 @@ final class Automa {
     /// comandi SQL riassunti su una riga, che si leggono per intero nell'editor, e le parole che solo
     /// VoiceOver aggiunge a ciò che si vede.
     var testiTagliati: [String] {
-        let editor = viste(NSTextView.self).map(\.string)
+        func suUnaRiga(_ testo: String) -> String { testo.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        let editor = viste(NSTextView.self).map { suUnaRiga($0.string) }
         return testi.compactMap { elemento in
             let spazio = elemento.riquadro.size
             let testo = elemento.testo.replacingOccurrences(of: ": (non )?raggiunto$| righe$", with: "", options: .regularExpression)
-            guard spazio.width > 1, spazio.height > 1, !testo.isEmpty, !editor.contains(where: { $0.contains(testo) }),
+            guard spazio.width > 1, spazio.height > 1, !testo.isEmpty, !editor.contains(where: { $0.contains(suUnaRiga(testo)) }),
                   !String(describing: type(of: elemento.oggetto)).contains("PDF") else { return nil }
             var plausibile = false
             for corpo in Self.corpi {
@@ -314,6 +328,29 @@ final class Automa {
             throw Problema("Impossibile salvare «\(nome)».")
         }
         try dati.write(to: cartella.appendingPathComponent(nome + ".png"))
+    }
+}
+
+extension Automa {
+    /// Vero se sullo schermo una pagina bianca contiene già del testo. Senza schermo non c'è niente da aspettare.
+    func disegnato(_ riquadro: NSRect, in finestra: NSWindow) -> Bool {
+        guard Self.aSchermo else { return true }
+        let nome = "attesa"
+        guard ripresa(finestra, nome) else { return true }
+        let file = cartella.appendingPathComponent(nome + ".png")
+        defer { try? FileManager.default.removeItem(at: file) }
+        guard let immagine = NSImage(contentsOf: file)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return true }
+        let scala = CGFloat(immagine.width) / finestra.frame.width
+        // Nell'immagine le righe si contano dall'alto, nella finestra dal basso.
+        let area = CGRect(x: riquadro.minX * scala, y: (finestra.frame.height - riquadro.maxY) * scala,
+                          width: riquadro.width * scala, height: riquadro.height * scala).integral
+        guard let pagina = immagine.cropping(to: area),
+              let grigi = CGContext(data: nil, width: pagina.width, height: pagina.height, bitsPerComponent: 8, bytesPerRow: pagina.width,
+                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return true }
+        grigi.draw(pagina, in: CGRect(x: 0, y: 0, width: pagina.width, height: pagina.height))
+        guard let byte = grigi.data?.assumingMemoryBound(to: UInt8.self) else { return true }
+        let punti = UnsafeBufferPointer(start: byte, count: pagina.width * pagina.height)
+        return punti.lazy.filter { $0 > 240 }.count > punti.count / 2 && punti.lazy.filter { $0 < 110 }.count > 200
     }
 }
 

@@ -21,8 +21,8 @@ struct RegolaAttivita {
     var transazione: FineTransazione?
     /// Colonne che dimostrano di aver scelto le righe giuste. Servono ai punti dell'esame.
     var colonneChiave: [String] = []
-    /// Inserimenti oltre a quelli del corso, nell'ordine: ogni valore ammesso dalla consegna e la
-    /// possibilità di ripetere ciò che la consegna non vuole univoco.
+    /// Inserimenti oltre a quelli del corso, nell'ordine: ogni valore ammesso dalla consegna, la
+    /// possibilità di ripetere ciò che la consegna non vuole univoco e valori lontani dagli esempi.
     var proveVincoli: [ProvaVincolo] = []
 
     static func per(_ id: String) -> RegolaAttivita { tabella[id] ?? RegolaAttivita() }
@@ -90,6 +90,7 @@ struct RegolaAttivita {
         "E29.1": .init(proveVincoli: [
             .init(sql: "INSERT INTO sedi VALUES (1,'Est');", accettato: true),
             .init(sql: "INSERT INTO sedi VALUES (2,'Ovest');", accettato: true),
+            .init(sql: "INSERT INTO sedi VALUES (3,'Sede centrale di Reggio Calabria');", accettato: true),
         ]),
         "E29.2": .init(proveVincoli: [
             .init(sql: "INSERT INTO note VALUES (1,1,'prima');", accettato: true),
@@ -101,6 +102,8 @@ struct RegolaAttivita {
             .init(sql: "INSERT INTO soglie VALUES (2,5);", accettato: true),
             .init(sql: "INSERT INTO soglie VALUES (3,5);", accettato: true),
             .init(sql: "INSERT INTO soglie VALUES (4,-1);", accettato: false),
+            .init(sql: "INSERT INTO soglie VALUES (5,1000000);", accettato: true),
+            .init(sql: "INSERT INTO soglie VALUES (6,-20);", accettato: false),
         ]),
         "E32.1": .init(alias: ["pos"]),
         "E32.2": .init(alias: ["cumulata"]),
@@ -116,6 +119,8 @@ struct RegolaAttivita {
             .init(sql: "INSERT INTO controlli VALUES (2,1,'ko');", accettato: true),
             .init(sql: "INSERT INTO controlli VALUES (3,2,'ok');", accettato: true),
             .init(sql: "INSERT INTO controlli VALUES (4,2,'no');", accettato: false),
+            .init(sql: "INSERT INTO controlli VALUES (5,2,'k');", accettato: false),
+            .init(sql: "INSERT INTO controlli VALUES (6,2,'boh');", accettato: false),
         ]),
         "F8": .init(nomiConsigliati: ["minuti"], colonneChiave: ["tecnico_id", "id"]),
     ]

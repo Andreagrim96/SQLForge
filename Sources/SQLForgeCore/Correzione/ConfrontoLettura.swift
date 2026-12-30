@@ -7,6 +7,8 @@ struct ConfrontoLettura {
         case numeroColonne(attese: Int, trovate: Int)
         case ordineColonne
         case arrotondamento
+        /// I valori sono arrotondati, ma la consegna non lo chiede.
+        case arrotondamentoInPiu
         case numeriComeTesto
         case ripetizioni(mancanti: Int, inPiu: Int)
         /// Le righe sono tante quante ne servono, ma alcune contengono valori diversi. La colonna c’è
@@ -19,7 +21,8 @@ struct ConfrontoLettura {
     /// Le righe sono nella sequenza attesa. Ha senso solo quando `differenza` è `.nessuna`.
     let stessaSequenza: Bool
 
-    /// - Parameter arrotondata: la risposta usa ROUND, quindi le cifre possono essere meno del dovuto.
+    /// - Parameter arrotondata: la risposta usa ROUND, quindi le cifre possono essere meno del dovuto. Se
+    ///   ROUND ha già quelle richieste, a essere sbagliato è il calcolo.
     init(_ trovata: Tabella, _ attesa: Tabella, decimali: Int?, arrotondata: Bool = false) {
         stessaSequenza = Confronto.stessaSequenza(trovata.righe, attesa.righe) && !trovata.troncata
         differenza = Self.differenza(trovata, attesa, decimali, arrotondata)
@@ -43,6 +46,9 @@ struct ConfrontoLettura {
             || arrotondata && menoCifre(trovata.righe, attesa.righe, decimali) {
             return .arrotondamento
         }
+        if decimali == nil, arrotondata, (0...6).contains(where: {
+            Confronto.stesseRighe(arrotonda(attesa.righe, $0), trovata.righe)
+        }) { return .arrotondamentoInPiu }
         if attesa.colonne.count > 1,
            Confronto.stesseRighe(Confronto.senzaOrdineColonne(trovata.righe),
                                  Confronto.senzaOrdineColonne(attesa.righe)) {
@@ -127,6 +133,8 @@ struct ConfrontoLettura {
             return "I valori ci sono tutti, ma le colonne non sono nell’ordine della consegna."
         case .arrotondamento:
             return "I valori sono giusti, ma l’arrotondamento non è quello richiesto."
+        case .arrotondamentoInPiu:
+            return "I valori sono arrotondati, ma la consegna non lo chiede: togli ROUND."
         case .numeriComeTesto:
             return "I valori sembrano giusti, ma alcuni sono testo mentre dovrebbero essere numeri, o viceversa."
         case .ripetizioni(let mancanti, let inPiu):
@@ -181,6 +189,18 @@ struct ConfrontoLettura {
         let posizioni = nomi.compactMap { attesa.colonne.firstIndex(of: $0) }
         guard trovata.colonne.count == attesa.colonne.count else { return false }
         return uguali(trovata.righe.map { riga in posizioni.map { riga[$0] } })
+    }
+
+    /// Le righe in comune, riconosciute dalle colonne chiave, hanno gli stessi valori. Chi dimentica una
+    /// condizione mostra righe in più o in meno, ma può aver calcolato bene tutte le altre.
+    static func stessiValori(chiave nomi: [String], _ trovata: Tabella, _ attesa: Tabella, decimali: Int?) -> Bool {
+        guard !trovata.troncata, !nomi.isEmpty, let trovate = proietta(trovata, sulle: attesa.colonne) else { return false }
+        let posizioni = nomi.compactMap { attesa.colonne.firstIndex(of: $0) }
+        let righe = decimali.map { arrotonda(trovate, $0) } ?? trovate
+        let coppie = righe.compactMap { riga in
+            attesa.righe.first { giusta in posizioni.allSatisfy { giusta[$0].equivale(a: riga[$0]) } }.map { (riga, $0) }
+        }
+        return !coppie.isEmpty && coppie.allSatisfy { Confronto.equivalenti($0.0, $0.1) }
     }
 
     private static func proietta(_ tabella: Tabella, sulle nomi: [String]) -> [[ValoreSQL]]? {

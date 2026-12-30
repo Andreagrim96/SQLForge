@@ -114,6 +114,10 @@ public struct AnalisiIstruzione: Sendable {
         return classifica?.criteri ?? 1
     }
 
+    /// L'ultimo nome del primo criterio: distingue chi ha dimenticato lo spareggio da chi ha
+    /// dimenticato l'ordine principale.
+    var primoCriterio: String? { terminiFinali.first?.last(where: \.eNome)?.nomePulito.lowercased() }
+
     /// Un testo fra apici usato come criterio: è uguale per tutte le righe, quindi non ordina nulla.
     public var testoFissoInOrdine: String? {
         terminiFinali.first { termine in
@@ -305,18 +309,37 @@ public struct AnalisiIstruzione: Sendable {
         elementi.contains { $0.e("ORDER") } && elementi.contains { $0.e("LIMIT") || $0.e("OVER") }
     }
 
-    /// Vero se la parola NULL è scritta fra apici, come se fosse un testo.
-    var citaNullComeTesto: Bool { elementi.contains { $0.valoreTesto.map { uguali($0, "NULL") } ?? false } }
+    /// Vero se la query toglie le righe uguali, con DISTINCT, GROUP BY o un'unione.
+    var toglieDoppioni: Bool {
+        elementi.contains { ["DISTINCT", "GROUP", "EXCEPT", "INTERSECT"].contains($0.maiuscolo) } || usa(.union)
+    }
 
-    /// Una data scritta senza apici, come 2026-03-10: per SQL sono due sottrazioni.
-    var dataSenzaApici: String? {
-        for i in elementi.indices.dropLast(4) {
-            let parti = elementi[i...(i + 4)]
-            let attaccati = zip(parti, parti.dropFirst()).allSatisfy { $0.intervallo.upperBound == $1.intervallo.lowerBound }
-            let testo = parti.map(\.testo).joined()
-            if attaccati, testo.wholeMatch(of: #/\d{4}-\d{2}-\d{2}/#) != nil { return testo }
+    /// Vero se una condizione confronta con un numero o un testo scritto da chi risponde.
+    var confrontaConValori: Bool {
+        // In «pos = 1» il numero è il primo posto di una classifica, non un valore letto nei dati.
+        let classifica = elementi.contains { $0.e("OVER") }
+        return elementi.indices.dropFirst().contains { i in
+            guard elementi[i].tipo == .numero || elementi[i].tipo == .testo, !(classifica && elementi[i].testo == "1") else { return false }
+            return ["=", "==", "<>", "!=", "<", ">", "<=", ">=", "LIKE", "BETWEEN"].contains(elementi[i - 1].maiuscolo)
+                || i > 1 && elementi[i - 1].tipo == .apre && elementi[i - 2].e("IN")
         }
-        return nil
+    }
+
+    /// Vero se conta anche il valore di confine: «prezzo > 300» o «prezzo >= 300».
+    var confrontaAlConfine: Bool { elementi.contains { ["<", ">", "<=", ">=", "BETWEEN"].contains($0.maiuscolo) } }
+
+    var raggruppa: Bool { elementi.contains { $0.e("GROUP") } }
+
+    /// Vero se la query collega più tabelle.
+    var usaJoin: Bool { elementi.contains { $0.e("JOIN") } }
+
+    /// Vero se una chiamata a ROUND chiede proprio queste cifre decimali.
+    func arrotonda(a decimali: Int) -> Bool {
+        elementi.indices.contains { i in
+            guard uguali(elementi[i].nomePulito, "ROUND"), i + 1 < elementi.count, elementi[i + 1].tipo == .apre else { return false }
+            let chiusa = dopoParentesi(i + 1) - 1
+            return elementi[chiusa - 1].testo == "\(decimali)" && elementi[chiusa - 2].tipo == .virgola
+        }
     }
 
     // MARK: Identificativi scritti a mano
@@ -331,7 +354,12 @@ public struct AnalisiIstruzione: Sendable {
             let nome = elementi[i].nomePulito.lowercased()
             return nome == "id" || nome.hasSuffix("_id") ? nome : nil
         }
-        for i in elementi.indices {
+        // «SET tecnico_id = 5» scrive un valore: a scegliere le righe è WHERE.
+        func assegnata(_ i: Int) -> Bool {
+            guard i > 0, elementi[i].profondita == 0, elementi[i - 1].e("SET") || elementi[i - 1].tipo == .virgola else { return false }
+            return elementi[..<i].last { $0.profondita == 0 && ["SET", "WHERE", "FROM"].contains($0.maiuscolo) }?.e("SET") == true
+        }
+        for i in elementi.indices where !assegnata(i) {
             if let colonna = eColonnaId(i) {
                 // Il nome potrebbe essere un alias: «AS id» non è un confronto.
                 if i > 0, elementi[i - 1].e("AS") { continue }
@@ -373,8 +401,9 @@ public struct AnalisiIstruzione: Sendable {
                 }
             }
         }
-        // Nessuna riga ha id zero: «tecnico_id <> 0» esclude solo i valori assenti.
-        return trovati.filter { $0.valore != "0" && !$0.valore.isEmpty }
+        // Nessuna riga ha id zero: «tecnico_id <> 0» esclude solo i valori assenti. Un id è un numero:
+        // «id = 'pagato'» è un altro errore.
+        return trovati.filter { Int($0.valore).map { $0 != 0 } ?? false }
     }
 
     // MARK: Legami
