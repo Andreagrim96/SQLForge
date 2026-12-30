@@ -121,6 +121,12 @@ final class Automa {
 
     func mostra(_ testo: String) -> Bool { elementi().contains { $0.testo.contains(testo) } }
 
+    /// Vero se ognuno di questi testi è a video per intero.
+    func mostraTutti(_ attesi: [String]) -> Bool {
+        let presenti = Set(elementi().map(\.testo))
+        return attesi.allSatisfy(presenti.contains)
+    }
+
     private static let premibili = ["AXButton", "AXMenuButton", "AXPopUpButton", "AXCheckBox", "AXRadioButton"]
 
     /// Il primo pulsante con quell'etichetta. Con `dopo` lo cerca più avanti nella pagina.
@@ -174,7 +180,8 @@ final class Automa {
 
     /// Apre una sezione dalla barra laterale con un clic del mouse.
     func apriSezione(_ nome: String) async throws {
-        guard let voce = pulsante(nome, esatta: true) else { throw Problema("Nella barra laterale manca «\(nome)».") }
+        try await attendi("nella barra laterale c’è «\(nome)»") { self.pulsante(nome, esatta: true) != nil }
+        guard let voce = pulsante(nome, esatta: true) else { return }
         try await clic(NSPoint(x: voce.riquadro.midX, y: voce.riquadro.midY))
     }
 
@@ -216,6 +223,12 @@ final class Automa {
     /// lo stesso comando all'editor in uso.
     func annulla() { finestra.firstResponder?.tryToPerform(Selector(("undo:")), with: nil) }
 
+    /// Lo stesso per un comando che si trova dalla sua scorciatoia, come «Incolla» e «Trova».
+    func modifica(_ tasto: String) throws {
+        guard let voce = voce(tasto), let azione = voce.action else { throw Problema("Nel menu Modifica manca ⌘\(tasto.uppercased()).") }
+        finestra.firstResponder?.tryToPerform(azione, with: voce)
+    }
+
     /// La voce della barra dei menu con quella scorciatoia, anche dentro un sottomenu.
     func voce(_ tasto: String, _ modificatori: NSEvent.ModifierFlags = .command) -> NSMenuItem? {
         func cerca(_ menu: NSMenu) -> NSMenuItem? {
@@ -230,22 +243,24 @@ final class Automa {
     }
 
     /// Una voce della barra dei menu, scelta come farebbe l'utente. Più nomi valgono come alternative.
-    func menu(_ voci: String...) throws {
-        for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
-            menu.delegate?.menuNeedsUpdate?(menu)
-            menu.update()
-            guard let indice = menu.items.firstIndex(where: { voci.contains($0.title) }) else { continue }
-            guard menu.items[indice].isEnabled else { throw Problema("«\(voci[0])» non è attiva.") }
-            return menu.performActionForItem(at: indice)
+    func menu(_ voci: String...) async throws {
+        var trovata: (menu: NSMenu, indice: Int)?
+        try await attendi("nella barra dei menu «\(voci[0])» è attiva") {
+            for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
+                menu.delegate?.menuNeedsUpdate?(menu)
+                menu.update()
+                if let indice = menu.items.firstIndex(where: { voci.contains($0.title) && $0.isEnabled }) { trovata = (menu, indice) }
+            }
+            return trovata != nil
         }
-        throw Problema("Nella barra dei menu manca «\(voci[0])».")
+        if let trovata { trovata.menu.performActionForItem(at: trovata.indice) }
     }
 
     /// Scrive in un campo di una riga, trovato dal testo segnaposto.
     func compila(_ segnaposto: String, _ testo: String) async throws {
-        guard let campo = viste(NSTextField.self).first(where: { $0.placeholderString == segnaposto }) else {
-            throw Problema("Manca il campo «\(segnaposto)».")
-        }
+        func cerca() -> NSTextField? { viste(NSTextField.self).first { $0.placeholderString == segnaposto } }
+        try await attendi("compare il campo «\(segnaposto)»") { cerca() != nil }
+        guard let campo = cerca() else { return }
         finestra.makeFirstResponder(campo)
         campo.currentEditor()?.selectAll(nil)
         (campo.currentEditor() as? NSTextView)?.insertText(testo, replacementRange: NSRange(location: NSNotFound, length: 0))
