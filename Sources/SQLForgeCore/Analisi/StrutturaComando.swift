@@ -23,6 +23,14 @@ extension StrutturaComando {
         elemento(i - 1)?.tipo == .punto && elemento(i - 2)?.eNome == true ? riferimento(i - 2) : comando[i].testo
     }
 
+    /// Gli elementi come sono scritti nel comando, con uno spazio dove ne avevano almeno uno.
+    func scritto(_ parte: Range<Int>) -> String {
+        parte.reduce(into: "") { testo, i in
+            if i > parte.lowerBound, comando[i - 1].intervallo.upperBound != comando[i].intervallo.lowerBound { testo += " " }
+            testo += comando[i].testo
+        }
+    }
+
     /// La query più interna che contiene la posizione `i`: comincia dopo la parentesi che la racchiude,
     /// o dopo UNION, e finisce prima della parentesi chiusa o dell'UNION seguente.
     func query(attornoA i: Int) -> Range<Int> {
@@ -102,14 +110,17 @@ extension StrutturaComando {
     /// La parte di un CASE ancora aperto in cui si trova la posizione `i`: CASE, WHEN, THEN o ELSE.
     func parteDiCase(_ i: Int) -> String? { caseAperto(i)?.parte }
 
-    /// Il CASE che contiene la posizione `i`. Con «CASE citta WHEN 'Roma'» dopo WHEN va un valore, non una condizione.
-    private func caseAperto(_ i: Int) -> (parte: String, conValore: Bool)? {
+    /// Il CASE che contiene la posizione `i`: dove comincia, la parte in cui si trova `i` e il primo WHEN.
+    private func caseAperto(_ i: Int) -> (inizio: Int, parte: String, when: Int?)? {
         let livello = livello(i), inizio = (aperte(prima: i).last ?? -1) + 1
-        var aperti: [(parte: String, conValore: Bool)] = []
+        var aperti: [(inizio: Int, parte: String, when: Int?)] = []
         for j in inizio..<max(inizio, min(i, comando.count)) where comando[j].tipo == .parolaChiave && comando[j].profondita == livello {
             switch comando[j].maiuscolo {
-            case "CASE": aperti.append(("CASE", elemento(j + 1)?.e("WHEN") != true))
-            case "WHEN", "THEN", "ELSE": if !aperti.isEmpty { aperti[aperti.count - 1].parte = comando[j].maiuscolo }
+            case "CASE": aperti.append((j, "CASE", nil))
+            case "WHEN", "THEN", "ELSE":
+                guard !aperti.isEmpty else { continue }
+                aperti[aperti.count - 1].parte = comando[j].maiuscolo
+                if comando[j].e("WHEN"), aperti[aperti.count - 1].when == nil { aperti[aperti.count - 1].when = j }
             case "END": _ = aperti.popLast()
             default: break
             }
@@ -117,12 +128,44 @@ extension StrutturaComando {
         return aperti.last
     }
 
-    /// Vero se nella posizione `i` va un valore da confrontare con quello scritto dopo CASE.
-    func inValoreDiCase(_ i: Int) -> Bool { caseAperto(i).map { $0.parte == "WHEN" && $0.conValore } ?? false }
+    /// Ciò che è scritto dopo CASE, se nella posizione `i` va un valore da confrontare con quello: citta in «CASE citta WHEN 'Roma'».
+    func valoreDiCase(_ i: Int) -> Range<Int>? {
+        guard let aperto = caseAperto(i), aperto.parte == "WHEN", let when = aperto.when, when > aperto.inizio + 1 else { return nil }
+        return aperto.inizio + 1..<when
+    }
+
+    /// END che chiude il CASE aperto nella posizione `i`. Quello di un CASE scritto dopo non conta.
+    func fineDelCase(_ i: Int) -> Int? {
+        let livello = livello(i)
+        var interni = 0
+        for j in min(i, comando.count)..<comando.count where comando[j].profondita <= livello {
+            if comando[j].profondita < livello { return nil }
+            if comando[j].e("CASE") { interni += 1 }
+            guard comando[j].e("END") else { continue }
+            if interni == 0 { return j }
+            interni -= 1
+        }
+        return nil
+    }
+
+    /// Per due valori scritti nello stesso WHEN: «WHEN 'Roma' THEN 'grande' WHEN 'Milano' THEN 'grande'».
+    func unWhenPerValore(_ primo: Int, _ secondo: Int) -> String {
+        guard let then = comando.indices[secondo...].first(where: { comando[$0].e("THEN") }), let risultato = elemento(then + 1),
+              risultato.tipo == .testo || risultato.tipo == .numero, elemento(then + 2)?.tipo == .parolaChiave
+        else { return "Scrivi un WHEN per ogni valore, ciascuno con il suo THEN." }
+        return "Scrivi " + [primo, secondo].map { "WHEN \(comando[$0].testo) THEN \(risultato.testo)" }.joined(separator: " ") + "."
+    }
+
+    /// Le singole condizioni di una parte della query, unite fra loro da AND e OR.
+    func condizioni(_ parte: Range<Int>?, _ livello: Int) -> [Range<Int>] {
+        guard let parte, !parte.isEmpty else { return [] }
+        let unioni = parte.filter { (comando[$0].e("AND") && !limiteDiBetween($0) || comando[$0].e("OR")) && comando[$0].profondita == livello }
+        return zip([parte.lowerBound] + unioni.map { $0 + 1 }, unioni + [parte.upperBound]).filter { $0 < $1 }.map { $0..<$1 }
+    }
 
     /// Vero se nella posizione `i` si sta scrivendo una condizione.
     func inCondizione(_ i: Int) -> Bool {
-        if let aperto = caseAperto(i) { return aperto.parte == "WHEN" && !aperto.conValore }
+        if let parte = parteDiCase(i) { return parte == "WHEN" && valoreDiCase(i) == nil }
         if let aperta = aperte(prima: i).last, elemento(aperta - 1)?.e("CHECK") == true { return true }
         return !inOver(i) && ["WHERE", "HAVING", "ON"].contains(clausola(i))
     }

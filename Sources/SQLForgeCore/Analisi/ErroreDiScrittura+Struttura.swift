@@ -57,47 +57,114 @@ extension ErroreDiScrittura {
         if caso.verbo == "CREATE", qui.tipo == .apre, prima.e("AS"), caso.clausola(punto) == nil {
             return "Dopo AS la query si scrive senza parentesi."
         }
-        guard creaTabella else { return nil }
+        guard creaTabella, let voce = voce(punto) else { return nil }
         if AltriDatabase.numerazione.contains(qui.maiuscolo) {
-            let inizio = comando[..<punto].lastIndex { $0.tipo == .virgola && $0.profondita == 1 || $0.tipo == .apre && $0.profondita == 0 }
-            let colonna = inizio.flatMap { caso.elemento($0 + 1) }.flatMap { $0.eNome ? $0.testo : nil } ?? "id"
+            let colonna = comando[voce.lowerBound].eNome ? comando[voce.lowerBound].testo : "id"
             return "In SQLite si numera da sola una colonna INTEGER PRIMARY KEY: scrivi \(colonna) INTEGER PRIMARY KEY, senza \(qui.testo)."
         }
-        if let testo = regolaDellaTabella(qui, prima) { return testo }
+        // «FORIGN KEY (cliente_id) REFERENCES …»: per SQLite è il nome di una colonna.
+        if comando[voce.lowerBound].tipo == .nome, !eTipo(voce.lowerBound + 1), let parola = parolaSimile(voce.lowerBound),
+           Self.regole.contains(parola) || parola == "CONSTRAINT" {
+            return "Forse volevi scrivere \(parola), non \(comando[voce.lowerBound].testo)."
+        }
+        if let testo = regolaPrimaDellaColonna(voce) ?? regolaDellaTabella(qui, prima) ?? parentesiAccantoAllaColonna(qui, prima, voce) { return testo }
         if qui.e("NOTNULL") { return "NOT NULL si scrive in due parole." }
         if qui.e("AUTOINCREMENT") { return "AUTOINCREMENT va soltanto dopo INTEGER PRIMARY KEY." }
         if qui.e("FOREIGN"), prima.tipo != .virgola, prima.tipo != .apre {
             return caso.elemento(punto + 2)?.tipo == .apre ? "Forse manca una virgola prima di FOREIGN KEY."
                 : "Accanto alla colonna basta REFERENCES, senza FOREIGN KEY."
         }
-        // «FOREIGN KEY (cliente_id) clienti(id)»
-        if qui.eNome, prima.tipo == .chiude, let chiave = comando[..<punto].lastIndex(where: { $0.e("KEY") }), chiave > 0,
-           comando[chiave - 1].e("FOREIGN"), caso.chiusura(di: chiave + 1) == punto - 1 {
-            return "Prima di \(qui.testo) manca REFERENCES."
+        // «FOREIGN KEY (cliente_id) clienti(id)», «FOREIGN KEY (cliente_id), …»
+        if prima.tipo == .chiude, let aperta = caso.apertura(di: punto - 1), aperta > 1, comando[aperta - 1].e("KEY"), comando[aperta - 2].e("FOREIGN"),
+           parolaScrittaMale(qui, prima) == nil {
+            return qui.eNome ? "Prima di \(qui.testo) manca REFERENCES."
+                : "Dopo FOREIGN KEY \(caso.scritto(aperta..<punto)) va REFERENCES, con la tabella collegata."
+        }
+        // «REFERENCES clienti.id»
+        if qui.tipo == .punto, caso.elemento(punto - 2)?.e("REFERENCES") == true, let colonna = caso.elemento(punto + 1), colonna.eNome {
+            return "La colonna della tabella collegata va fra parentesi: \(prima.testo)(\(colonna.testo))."
         }
         return nil
     }
 
-    /// «PRIMARY KEY corso_id, persona_id», «UNIQUE nome», «PRIMARY KEY (id), nome TEXT»
-    private func regolaDellaTabella(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
-        guard qui.eNome, let aperta = caso.aperte(prima: punto).first, caso.aperte(prima: punto).count == 1 else { return nil }
-        // La voce dell'elenco che precede, o quella in corso se manca la virgola.
-        let fine = prima.tipo == .virgola ? punto - 1 : punto
-        let inizio = (comando[..<fine].lastIndex { $0.tipo == .virgola && $0.profondita == comando[aperta].profondita + 1 } ?? aperta) + 1
-        guard inizio < fine, ["PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "CONSTRAINT"].contains(comando[inizio].maiuscolo) else { return nil }
-        let nome = comando[inizio].maiuscolo + (["PRIMARY", "FOREIGN"].contains(comando[inizio].maiuscolo) ? " KEY" : "")
-        if comando[(inizio + 1)..<fine].contains(where: { $0.tipo == .apre }) {
-            return prima.tipo == .chiude && comando[inizio].e("FOREIGN") ? nil
-                : "Le regole che riguardano la tabella vanno in fondo, dopo tutte le colonne: scrivi \(qui.testo) prima di \(nome)."
+    private static let regole: Set<String> = ["PRIMARY", "UNIQUE", "FOREIGN", "CHECK"]
+    private static let inFondo = "Le regole che riguardano la tabella vanno in fondo, dopo tutte le colonne"
+    private static let primaIlNome = "Prima vanno il nome e il tipo della colonna, poi la regola: "
+
+    /// I tipi più comuni di una colonna. Per SQLite sono nomi come gli altri.
+    static let tipi: Set<String> = [
+        "INTEGER", "INT", "BIGINT", "SMALLINT", "TEXT", "VARCHAR", "CHAR", "STRING", "REAL", "FLOAT", "DOUBLE", "NUMERIC", "DECIMAL",
+        "DATE", "DATETIME", "TIMESTAMP", "TIME", "BOOLEAN", "BOOL", "BLOB",
+    ]
+
+    func eTipo(_ i: Int) -> Bool { caso.elemento(i).map { $0.eNome && Self.tipi.contains($0.maiuscolo) } ?? false }
+
+    /// La colonna o la regola di CREATE TABLE in cui si trova la posizione `i`, senza le virgole attorno.
+    private func voce(_ i: Int) -> Range<Int>? {
+        guard let aperta = caso.aperte(prima: i).first else { return nil }
+        func separa(_ j: Int) -> Bool { comando[j].profondita <= comando[aperta].profondita || comando[j].tipo == .virgola && comando[j].profondita == comando[aperta].profondita + 1 }
+        return comando.indices[..<i].last(where: separa)! + 1..<(comando.indices[i...].first(where: separa) ?? comando.count)
+    }
+
+    /// «UNIQUE nome TEXT NOT NULL», «PRIMARY KEY (id) INTEGER», «NOT NULL nome TEXT»: la regola prima della colonna.
+    private func regolaPrimaDellaColonna(_ voce: Range<Int>) -> String? {
+        var i = voce.lowerBound, regole: [String] = []
+        while let parola = caso.elemento(i), let dopo = caso.elemento(i + 1) {
+            if parola.e("UNIQUE") { regole.append("UNIQUE") } else if parola.e("PRIMARY"), dopo.e("KEY") { regole.append("PRIMARY KEY") }
+            else if parola.e("NOT"), dopo.e("NULL") { regole.append("NOT NULL") } else if !parola.e("FOREIGN") || !dopo.e("KEY") { break }
+            i += parola.e("UNIQUE") ? 1 : 2
         }
-        guard comando[inizio].e("PRIMARY") || comando[inizio].e("UNIQUE") else { return nil }
-        // Fino alla parentesi che chiude la tabella, soltanto nomi separati da virgole.
-        var colonne = [qui.testo], i = punto + 1
-        while caso.elemento(i)?.tipo == .virgola, let altra = caso.elemento(i + 1), altra.eNome, [.virgola, .chiude].contains(caso.elemento(i + 2)?.tipo) {
-            colonne.append(altra.testo)
+        let sola = caso.elemento(i)?.tipo == .apre && caso.elemento(i + 2)?.tipo == .chiude, nome = sola ? i + 1 : i, tipo = sola ? i + 3 : i + 1
+        guard i > voce.lowerBound, tipo < voce.upperBound, comando[nome].eNome, eTipo(tipo) else { return nil }
+        return Self.primaIlNome + ([comando[nome].testo, caso.scritto(tipo..<voce.upperBound)] + regole).joined(separator: " ") + "."
+    }
+
+    /// «PRIMARY KEY corso_id, persona_id», «UNIQUE nome», «PRIMARY KEY (id), nome TEXT», «PRIMARY KEY (corso_id), persona_id»
+    private func regolaDellaTabella(_ qui: TokenSQL, _ prima: TokenSQL) -> String? {
+        // Una tabella non può cominciare con una regola.
+        if prima.tipo == .apre, Self.regole.contains(qui.maiuscolo) || qui.e("CONSTRAINT") { return Self.inFondo + "." }
+        // La regola in corso, oppure quella prima della virgola.
+        guard caso.aperte(prima: punto).count == 1, let voce = voce(prima.tipo == .virgola ? punto - 1 : punto) else { return nil }
+        let introduce = comando[voce.lowerBound], inizio = introduce.e("CONSTRAINT") ? voce.lowerBound + 2 : voce.lowerBound
+        guard inizio < punto, comando[inizio].tipo == .parolaChiave, Self.regole.contains(comando[inizio].maiuscolo) else { return nil }
+        let nome = comando[inizio].maiuscolo + (comando[inizio + 1].e("KEY") ? " KEY" : ""), chiave = comando[inizio].e("PRIMARY") || comando[inizio].e("UNIQUE")
+        // Da qui in poi soltanto nomi separati da virgole.
+        var colonne: [String] = [], i = qui.tipo == .apre ? punto + 1 : punto
+        while let colonna = caso.elemento(i), colonna.eNome, [.virgola, .chiude].contains(caso.elemento(i + 1)?.tipo) {
+            colonne.append(colonna.testo)
             i += 2
         }
-        return "Dopo \(nome) le colonne vanno fra parentesi: \(nome) (\(colonne.joined(separator: ", ")))."
+        guard let aperta = comando[inizio..<punto].firstIndex(where: { $0.tipo == .apre }) else {
+            guard chiave, qui.eNome, prima.e("KEY") || prima.e("UNIQUE") else { return nil }
+            return "Dopo \(nome) le colonne vanno fra parentesi: \(nome) (\((colonne.isEmpty ? [qui.testo] : colonne).joined(separator: ", ")))."
+        }
+        guard prima.tipo == .virgola || caso.chiusura(di: aperta) == punto - 1 && !comando[inizio].e("FOREIGN") else { return nil }
+        let definita = comando[..<voce.lowerBound].contains { $0.profondita == introduce.profondita && uguali($0.nomePulito, colonne.first ?? "") }
+        if chiave, definita, let chiusa = caso.chiusura(di: aperta) {
+            let tutte = comando[aperta..<chiusa].filter(\.eNome).map(\.testo) + colonne
+            return "Le colonne di \(nome) vanno tutte fra le stesse parentesi: \(nome) (\(tutte.joined(separator: ", ")))."
+        }
+        guard qui.eNome, eTipo(punto + 1) || !eTipo(punto) && parolaScrittaMale(qui, prima) == nil else { return nil }
+        return Self.inFondo + ": scrivi \(qui.testo) prima di \(introduce.e("CONSTRAINT") ? "CONSTRAINT" : nome)."
+    }
+
+    /// «nome TEXT UNIQUE (nome)», «quota REAL PRIMARY KEY (corso_id, persona_id)», «INTEGER PRIMARY KEY (id)», «(corso_id, persona_id) PRIMARY KEY»
+    private func parentesiAccantoAllaColonna(_ qui: TokenSQL, _ prima: TokenSQL, _ voce: Range<Int>) -> String? {
+        guard qui.tipo == .apre, caso.aperte(prima: punto).count == 1 else { return nil }
+        if prima.tipo == .apre { return "Prima delle colonne va una parentesi sola: togli questa." }
+        guard let chiusa = caso.chiusura(di: punto) else { return nil }
+        let parentesi = caso.scritto(punto..<chiusa + 1), sola = chiusa == punto + 2 && comando[punto + 1].eNome
+        if punto == voce.lowerBound {
+            let nomi = comando[punto + 1..<chiusa].allSatisfy { $0.eNome || $0.tipo == .virgola }
+            return "Davanti a questa parentesi va la regola, per esempio "
+                + "\(!nomi ? "CHECK" : caso.elemento(chiusa + 1)?.e("UNIQUE") == true ? "UNIQUE" : "PRIMARY KEY") \(parentesi)."
+        }
+        let chiave = prima.e("KEY") && caso.elemento(punto - 2)?.e("PRIMARY") == true
+        guard chiave || prima.e("UNIQUE") else { return nil }
+        let regola = chiave ? "PRIMARY KEY" : "UNIQUE", stessa = sola && uguali(comando[punto + 1].nomePulito, comando[voce.lowerBound].nomePulito)
+        // «INTEGER PRIMARY KEY (id)»
+        if sola, eTipo(voce.lowerBound), !eTipo(voce.lowerBound + 1) { return Self.primaIlNome + "\(comando[punto + 1].testo) \(comando[voce.lowerBound].testo) \(regola)." }
+        return stessa ? "Accanto alla colonna basta \(regola): togli \(parentesi)." : "Forse manca una virgola prima di \(regola)."
     }
 
     /// «CREATE TABLE sedi ()», «VALUES ()»

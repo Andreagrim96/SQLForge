@@ -13,7 +13,7 @@ shift 2
 parti=("$@")
 if [ ${#parti[@]} -eq 0 ]; then
   # Prima le più lunghe, così finiscono tutte quasi insieme.
-  parti=(1-8 9-16 17-24 25-32 esame appunti pratica verifica stretta inizio aiuti stampa simulatore riavvio contorno)
+  parti=(1-8 9-16 17-24 25-32 esame verifica percorso appunti pratica stretta inizio aiuti stampa simulatore riavvio contorno)
 fi
 mkdir -p "$foto"
 foto=$(cd "$foto" && pwd)

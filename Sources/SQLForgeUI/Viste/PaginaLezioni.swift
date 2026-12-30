@@ -100,10 +100,7 @@ struct RigaLezione: View {
                     .foregroundStyle(Colori.accento).frame(width: 28)
                 Text(lezione.titolo).font(.system(size: 15, weight: .medium)).foregroundStyle(Colori.testo)
                 Spacer()
-                if stato != .daIniziare {
-                    Text("\(autonomi) su \(lezione.esercizi.count) in autonomia").font(.didascalia)
-                        .foregroundStyle(Colori.secondario)
-                }
+                Text(svolti).font(.didascalia).foregroundStyle(Colori.secondario)
                 EtichettaStato.lezione(stato)
             }
             .padding(.horizontal, 16).padding(.vertical, 11)
@@ -113,7 +110,10 @@ struct RigaLezione: View {
         .buttonStyle(.plain)
         .onHover { sopra = $0 }
         .accessibilityLabel("Lezione \(lezione.id.dropFirst()), \(lezione.titolo), \(EtichettaStato.lezione(stato).testo)")
+        .accessibilityValue(svolti)
     }
+
+    private var svolti: String { stato == .daIniziare ? "" : "\(autonomi) su \(lezione.esercizi.count) in autonomia" }
 }
 
 extension EtichettaStato {

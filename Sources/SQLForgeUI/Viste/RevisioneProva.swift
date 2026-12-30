@@ -267,21 +267,28 @@ private struct RevisioneCompito: View {
     }
 
     private func autovalutazione(_ voce: VocePunteggio) -> some View {
-        Picker("Confronta la tua risposta con la soluzione. Il requisito è soddisfatto?", selection: Binding(
-            get: { voce.autovalutazione },
-            set: { valore in
-                let nuova = prova.corso.revisore.autovaluta(consegna, prova: compito.id, criterio: voce.criterio, soddisfatto: valore)
-                modello.aggiornaVerifica(prova.id) { progresso in
-                    guard let i = progresso.consegne.firstIndex(where: { $0.id == consegna.id }) else { return }
-                    progresso.consegne[i] = nuova
+        let domanda = "Confronta la tua risposta con la soluzione. Il requisito è soddisfatto?"
+        return VStack(alignment: .leading, spacing: 5) {
+            // Come etichetta della scelta la domanda non andrebbe a capo, e nelle finestre strette allargherebbe la pagina.
+            Text(domanda).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+            Picker(domanda, selection: Binding(
+                get: { voce.autovalutazione },
+                set: { valore in
+                    let nuova = prova.corso.revisore.autovaluta(consegna, prova: compito.id, criterio: voce.criterio, soddisfatto: valore)
+                    modello.aggiornaVerifica(prova.id) { progresso in
+                        guard let i = progresso.consegne.firstIndex(where: { $0.id == consegna.id }) else { return }
+                        progresso.consegne[i] = nuova
+                    }
                 }
+            )) {
+                Text("Da decidere").tag(Bool?.none)
+                Text("Sì").tag(Bool?.some(true))
+                Text("No").tag(Bool?.some(false))
             }
-        )) {
-            Text("Da decidere").tag(Bool?.none)
-            Text("Sì").tag(Bool?.some(true))
-            Text("No").tag(Bool?.some(false))
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 300)
         }
         .font(.system(size: 13))
-        .fixedSize()
     }
 }

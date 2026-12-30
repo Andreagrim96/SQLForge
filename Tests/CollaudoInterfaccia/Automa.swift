@@ -12,6 +12,8 @@ struct Elemento {
     let attivo: Bool
 
     var testo: String { etichetta.isEmpty ? valore : etichetta }
+    /// Le parole di una pagina nell'anteprima di stampa: PDFKit dà loro posizioni sue, anche fuori dalla finestra.
+    var diUnPDF: Bool { String(describing: type(of: oggetto)).contains("PDF") }
 }
 
 struct Problema: LocalizedError {
@@ -57,11 +59,11 @@ final class Automa {
         try await pausa(0.6)
     }
 
-    /// Cambia l'altezza della finestra, anche oltre quella dello schermo.
-    func ridimensiona(altezza: CGFloat) async throws {
+    /// Cambia le dimensioni della finestra, anche oltre l'altezza dello schermo.
+    func ridimensiona(larghezza: CGFloat = 1280, altezza: CGFloat = 820) async throws {
         // macOS tiene dentro lo schermo solo le finestre che si possono allargare con il mouse.
         finestra.styleMask.remove(.resizable)
-        finestra.setContentSize(NSSize(width: 1280, height: altezza))
+        finestra.setContentSize(NSSize(width: larghezza, height: altezza))
         try await pausa(0.5)
         let ottenuta = finestra.contentRect(forFrameRect: finestra.frame).height
         finestra.styleMask.insert(.resizable)
@@ -295,7 +297,7 @@ final class Automa {
             let spazio = elemento.riquadro.size
             let testo = elemento.testo.replacingOccurrences(of: ": (non )?raggiunto$| righe$", with: "", options: .regularExpression)
             guard spazio.width > 1, spazio.height > 1, !testo.isEmpty, !editor.contains(where: { $0.contains(suUnaRiga(testo)) }),
-                  !String(describing: type(of: elemento.oggetto)).contains("PDF") else { return nil }
+                  !elemento.diUnPDF else { return nil }
             var plausibile = false
             for corpo in Self.corpi {
                 for interlinea in [0, 2, 3, 5] as [CGFloat] {
@@ -308,6 +310,36 @@ final class Automa {
             }
             return plausibile ? testo : nil
         }
+    }
+
+    /// I testi di una tabella che finiscono con i puntini mentre a destra resta spazio libero.
+    var celleTagliate: [String] {
+        viste(NSTableView.self).filter { !($0 is NSOutlineView) }.flatMap { tabella -> [String] in
+            guard let area = tabella.enclosingScrollView,
+                  area.contentSize.width - tabella.tableColumns.reduce(0, { $0 + $1.width }) > 1 else { return [] }
+            return (0..<min(tabella.numberOfRows, 40)).flatMap { riga in
+                tabella.tableColumns.indices.compactMap { colonna in
+                    guard let campo = (tabella.view(atColumn: colonna, row: riga, makeIfNecessary: false) as? NSTableCellView)?.textField,
+                          campo.intrinsicContentSize.width > campo.frame.width + 1 else { return nil }
+                    return campo.stringValue
+                }
+            }
+        }
+    }
+
+    /// I testi e i pulsanti che escono dai lati della finestra. In un'area che scorre in orizzontale è normale.
+    var fuoriDaiLati: [String] {
+        let bordo = finestra.frame.insetBy(dx: -1, dy: 0)
+        let scorrevoli = viste(NSScrollView.self).filter { area in
+            guard let contenuto = area.documentView?.frame.size else { return false }
+            return contenuto.width > area.contentSize.width + 1 && contenuto.height <= area.contentSize.height + 1
+        }.map { finestra.convertToScreen($0.convert($0.bounds, to: nil)) }
+        return elementi().filter { elemento in
+            let riquadro = elemento.riquadro
+            guard elemento.ruolo != "AXScrollBar", !elemento.diUnPDF, !elemento.testo.isEmpty, riquadro.width > 1, riquadro.height > 1 else { return false }
+            return (riquadro.minX < bordo.minX || riquadro.maxX > bordo.maxX)
+                && !scorrevoli.contains { ($0.minY...$0.maxY).contains(riquadro.midY) }
+        }.map(\.testo)
     }
 
     /// Il nome dell'archivio sta sempre su una riga: spezzato, una parola finirebbe divisa in due.

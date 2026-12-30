@@ -171,6 +171,21 @@ struct Tendina<Contenuto: View>: View {
     }
 }
 
+/// Che cosa confrontare quando il controllo è un piano, il cui testo cambia con la versione di SQLite: le colonne dell'indice.
+struct ColonneIndice: View {
+    let comando: String
+    let tabella: Tabella
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("Colonne dell’indice").font(.system(size: 13, weight: .semibold)).foregroundStyle(Colori.testo)
+            NotaBreve("Nel piano cerca il nome dell’indice: il resto del testo può cambiare con la versione di SQLite. "
+                      + "Qui sotto ci sono le colonne dell’indice, lette con \(comando).")
+            TabellaStatica(tabella: tabella)
+        }
+    }
+}
+
 /// La soluzione di un'attività con la spiegazione e gli esiti attesi sulle due serie di dati.
 struct SoluzioneView: View {
     let soluzione: SoluzioneCommentata
@@ -184,13 +199,17 @@ struct SoluzioneView: View {
                 Text("Controllo finale").font(.system(size: 13, weight: .semibold)).foregroundStyle(Colori.testo)
                 BloccoSQL(sql: FormattatoreSQL.formatta(controllo))
             }
-            ForEach(soluzione.esiti) { esito in
-                let tabelle = esito.letture + [esito.riscontro].compactMap { $0 }
-                if !tabelle.isEmpty {
-                    Tendina(esito.serie == .iniziale ? "Esito sui dati iniziali" : "Esito sulla seconda serie di dati",
-                            aperta: esito.serie == .iniziale) {
-                        ForEach(Array(tabelle.enumerated()), id: \.offset) { _, tabella in
-                            TabellaStatica(tabella: tabella)
+            if let comando = soluzione.controlloStabile, let tabella = soluzione.esiti.first?.riscontro {
+                ColonneIndice(comando: comando, tabella: tabella)
+            } else {
+                ForEach(soluzione.esiti) { esito in
+                    let tabelle = esito.letture + [esito.riscontro].compactMap { $0 }
+                    if !tabelle.isEmpty {
+                        Tendina(esito.serie == .iniziale ? "Esito sui dati iniziali" : "Esito sulla seconda serie di dati",
+                                aperta: esito.serie == .iniziale) {
+                            ForEach(Array(tabelle.enumerated()), id: \.offset) { _, tabella in
+                                TabellaStatica(tabella: tabella)
+                            }
                         }
                     }
                 }

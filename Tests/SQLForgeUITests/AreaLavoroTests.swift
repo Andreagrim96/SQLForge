@@ -35,13 +35,17 @@ struct AreaLavoroTests {
         #expect(area.valori == [["12"]])
     }
 
-    @Test("L’esempio riparte ogni volta da dati puliti")
-    func esempioRipetibile() async throws {
-        let area = area("UPDATE prodotti SET scorte = scorte + 1 WHERE id = 1; SELECT scorte FROM prodotti WHERE id = 1;")
-        for _ in 0..<3 {
-            try await area.eseguiEAspetta(ricomincia: true)
-            #expect(area.valori == [["41"]])
+    /// La lezione 26 lo fa provare: una modifica ripetuta si somma a quella di prima.
+    @Test("Lo stesso comando ripetuto continua sulla copia di prima")
+    func comandoRipetuto() async throws {
+        let area = area("UPDATE prodotti SET scorte = scorte + 5 WHERE id = 1; SELECT scorte FROM prodotti WHERE id = 1;")
+        for attese in ["45", "50"] {
+            try await area.eseguiEAspetta()
+            #expect(area.valori == [[attese]])
         }
+        area.ripristina()
+        try await area.eseguiEAspetta()
+        #expect(area.valori == [["45"]])
     }
 
     @Test("Con una selezione si esegue solo quella parte")

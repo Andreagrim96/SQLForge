@@ -76,11 +76,10 @@ extension ErroreDiScrittura {
         if caso.elemento(punto - 2)?.e("IN") == true { return "Dopo IN l’elenco va fra parentesi." }
         if parte == "THEN" || parte == "ELSE" {
             // «THEN 'alta', 'bassa' END» dimentica ELSE, «ELSE 'bassa', nome FROM» dimentica END.
-            let livello = caso.livello(punto)
-            let chiude = comando[punto...].first { $0.profondita <= livello && ($0.e("END") || $0.e("FROM") || $0.tipo == .chiude) }
-            guard chiude?.e("END") == true else { return nil }
+            guard caso.fineDelCase(punto) != nil else { return nil }
             return parte == "THEN" ? "Dopo il risultato di THEN va un altro WHEN, ELSE oppure END, senza virgole." : "Dopo ELSE va un valore solo."
         }
+        if parte == "WHEN", dopo?.tipo == .testo || dopo?.tipo == .numero, let testo = piuValoriNelWhen(punto) { return testo }
         let interna = caso.aperte(prima: punto).last.map { caso.elemento($0 + 1)?.e("SELECT") == true } ?? true
         guard parte == "WHEN" || interna && caso.inCondizione(punto), caso.confronta(prima: punto) else { return nil }
         // «citta = 'Bari', 'Torino'» elenca valori, «prezzo > 10, scorte > 5» condizioni.

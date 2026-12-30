@@ -96,6 +96,15 @@ struct ConsigliTests {
         .init("SELECT nome FROM clienti WHERE citta = 'Roma' || citta = 'Bari'", ["Il segno || non unisce due condizioni: scrivi OR"], "SELECT nome FROM clienti WHERE nome || citta = 'AdaRoma'"),
         .init("SELECT nome FROM clienti WHERE nome LIKE 'A%' | citta = 'Bari'", ["Il segno | non unisce due condizioni: scrivi OR"], nil),
         .init("SELECT nome FROM prodotti WHERE scorte > 0 & prezzo < 500", ["Il segno & non unisce due condizioni: scrivi AND"], nil),
+        // Con un valore dopo CASE ogni WHEN cerca un valore, non una condizione.
+        .init("SELECT CASE citta WHEN 'Roma' OR 'Milano' THEN 'grande' ELSE 'altra' END FROM clienti", ["'Roma' OR 'Milano' vale soltanto 0 oppure 1", "Scrivi WHEN 'Roma' THEN 'grande' WHEN 'Milano' THEN 'grande'."],
+              "SELECT CASE citta WHEN 'Roma' THEN 'grande' WHEN 'Milano' THEN 'grande' ELSE 'altra' END FROM clienti"),
+        .init("SELECT CASE p.prezzo WHEN p.prezzo < 300 THEN 'A' ELSE 'B' END FROM prodotti p", ["una condizione vale soltanto 0 oppure 1", "Togli p.prezzo dopo CASE: CASE WHEN p.prezzo < 300."],
+              "SELECT CASE WHEN p.prezzo < 300 THEN 'A' ELSE 'B' END FROM prodotti p"),
+        .init("SELECT CASE email WHEN NULL THEN 'manca' ELSE 'c''è' END FROM clienti", ["WHEN NULL non è mai vero, nemmeno quando il dato manca", "CASE WHEN email IS NULL."],
+              "SELECT CASE WHEN email IS NULL THEN 'manca' ELSE 'c''è' END FROM clienti"),
+        .init("SELECT CASE email WHEN NOT NULL THEN 'c''è' ELSE 'manca' END FROM clienti", ["nemmeno quando il dato c’è", "CASE WHEN email IS NOT NULL."],
+              "SELECT CASE WHEN email IS NOT NULL THEN 'c''è' ELSE 'manca' END FROM clienti"),
         .init("SELECT nome FROM prodotti WHERE prezzo BETWEEN 500 AND 200", ["BETWEEN 200 AND 500"], "SELECT nome FROM prodotti WHERE prezzo BETWEEN 200 AND 500"),
         .init("SELECT id FROM ordini WHERE data BETWEEN '2026-03-31' AND '2026-01-01'", ["BETWEEN '2026-01-01' AND '2026-03-31'"], "SELECT id FROM ordini WHERE data BETWEEN '2026-01-01' AND '2026-03-31'"),
         // Con una colonna di numeri contano i numeri, anche fra apici.
@@ -112,6 +121,10 @@ struct ConsigliTests {
         .init("SELECT id FROM ordini WHERE data = '10/03/2026'", ["'2026-03-10', non '10/03/2026'"], nil),
         .init("SELECT id FROM ordini WHERE data = '2026-3-1'", ["'2026-03-01', non '2026-3-1'"], nil),
         .init("SELECT id FROM ordini WHERE data = '1 marzo 2026'", ["'2026-03-01', non '1 marzo 2026'"], nil),
+        // Anche ciò che danno date e MAX comincia con l'anno; i limiti in quella forma non si possono dire invertiti.
+        .init("SELECT id FROM ordini WHERE date(data) = '10/03/2026'", ["'2026-03-10', non '10/03/2026'"], "SELECT id FROM ordini WHERE date(data) = '2026-03-10'"),
+        .init("SELECT cliente_id FROM ordini GROUP BY cliente_id HAVING MAX(data) >= '01/03/2026'", ["'2026-03-01', non '01/03/2026'"], "SELECT cliente_id FROM ordini GROUP BY cliente_id HAVING MAX(data) >= '2026-03-01'"),
+        .init("SELECT id FROM ordini WHERE data BETWEEN '10/02/2026' AND '01/03/2026'", ["'2026-02-10', non '10/02/2026'"], "SELECT id FROM ordini WHERE data BETWEEN '2026-02-10' AND '2026-03-01'"),
         .init("SELECT data + 7 FROM ordini", ["non sposta una data", "date(data, '+7 days')"], "SELECT date(data, '+7 days') FROM ordini"),
         .init("SELECT date('2026-03-10') FROM ordini WHERE data > '2026-03-10' - 7", ["date('2026-03-10', '-7 days')"], nil),
         .init("SELECT t.chiusura - t.apertura FROM ticket t", ["non conta i giorni", "julianday(t.chiusura) - julianday(t.apertura)"],
@@ -127,6 +140,14 @@ struct ConsigliTests {
         .init("SELECT 100 * (COUNT(email) / COUNT(*)) FROM clienti", ["COUNT(email) * 1.0 / COUNT(*)."], "SELECT 100 * (COUNT(email) * 1.0 / COUNT(*)) FROM clienti"),
         .init("SELECT SUM(prezzo * 2.0) + SUM(scorte) / COUNT(*) FROM prodotti", ["SUM(scorte) * 1.0 / COUNT(*)."], "SELECT SUM(prezzo * 2.0) + SUM(scorte) * 1.0 / COUNT(*) FROM prodotti"),
         .init("SELECT 100 * p.scorte / SUM(p.scorte) OVER () AS quota FROM prodotti p", ["scrivi 100.0 al posto di 100"], "SELECT 100.0 * p.scorte / SUM(p.scorte) OVER () AS quota FROM prodotti p"),
+        // OVER e FILTER fanno parte della funzione.
+        .init("SELECT nome, scorte / SUM(scorte) OVER () AS quota FROM prodotti", ["moltiplica prima per 1.0: scorte * 1.0 / SUM(scorte) OVER ()."], "SELECT nome, scorte * 1.0 / SUM(scorte) OVER () AS quota FROM prodotti"),
+        .init("SELECT 100 * SUM(scorte) OVER (PARTITION BY categoria) / SUM(scorte) OVER tutte AS quota FROM prodotti WINDOW tutte AS ()", ["scrivi 100.0 al posto di 100"],
+              "SELECT 100.0 * SUM(scorte) OVER (PARTITION BY categoria) / SUM(scorte) OVER tutte AS quota FROM prodotti WINDOW tutte AS ()"),
+        .init("SELECT COUNT(*) FILTER (WHERE stato = 'pagato') / COUNT(*) AS quota FROM ordini", ["1.0: COUNT(*) FILTER (WHERE stato = 'pagato') * 1.0 / COUNT(*)."],
+              "SELECT COUNT(*) FILTER (WHERE stato = 'pagato') * 1.0 / COUNT(*) AS quota FROM ordini"),
+        .init("SELECT SUM(scorte) OVER tutte / COUNT(*) OVER tutte AS media FROM prodotti WINDOW tutte AS ()", ["1.0: SUM(scorte) OVER tutte * 1.0 / COUNT(*) OVER tutte."],
+              "SELECT SUM(scorte) OVER tutte * 1.0 / COUNT(*) OVER tutte AS media FROM prodotti WINDOW tutte AS ()"),
         // Una divisione fra due colonne, in mezzo ad altre voci: conta ogni divisione, non soltanto la prima.
         .init("SELECT id, prezzo / 2.0, prezzo / scorte FROM prodotti WHERE scorte > 0", ["moltiplica prima per 1.0: prezzo * 1.0 / scorte."], "SELECT id, prezzo / 2.0, prezzo * 1.0 / scorte FROM prodotti WHERE scorte > 0"),
         // Senza righe non c'è nulla da confrontare, ma le colonne sono di interi.
@@ -161,6 +182,10 @@ struct ConsigliTests {
         .init("CREATE TABLE sedi (id INTEGER, TEXT nome)", ["Qui TEXT è diventato", "senza virgola: id INTEGER"], "CREATE TABLE note (id INTEGER, text TEXT, date TEXT)"),
         .init("CREATE TABLE sedi (id INT AUTO_INCREMENT PRIMARY KEY, nome TEXT)", ["non conosce AUTO_INCREMENT", "id INTEGER PRIMARY KEY"], "CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT)"),
         .init("CREATE TABLE sedi (id INTEGER PRIMARY KEY, AUTO_INCREMENT, nome TEXT)", ["AUTO_INCREMENT è diventato il nome di una colonna"], nil),
+        // SQLite accetta come tipo qualunque parola.
+        .init("CREATE TABLE sedi (id INTEGR PRIMARY KEY, nome TEXT)", ["INTEGR non è un tipo che conosce: scrivi INTEGER"], "CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT)"),
+        .init("CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TESTO NOT NULL)", ["TESTO non è un tipo che conosce: scrivi TEXT"], "CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT NOT NULL)"),
+        .init("CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT NON NULL)", ["ha letto NON come parte del tipo, e nome accetta anche i dati mancanti", "Scrivi NOT NULL"], "CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT NOT NULL)"),
         .init("SELECT nome FROM prodotti ORDER BY prezzo AND nome", ["Più colonne si separano con la virgola"], "SELECT nome FROM prodotti ORDER BY prezzo, nome"),
         .init("SELECT nome AND prezzo FROM prodotti", ["Più colonne si separano con la virgola"], "SELECT nome, prezzo > 2 * scorte AND prezzo < 500 FROM prodotti"),
         .init("SELECT categoria, nome, COUNT(*) FROM prodotti GROUP BY categoria AND nome", ["Più colonne si separano con la virgola"], nil),
@@ -173,6 +198,12 @@ struct ConsigliTests {
         // Collegate fra loro le prime due, la terza resta fuori.
         .init("SELECT c.nome FROM clienti c, ordini o, prodotti p WHERE c.id = o.cliente_id AND p.prezzo BETWEEN 100 AND 200", ["Fra clienti e prodotti manca il collegamento"],
               "SELECT c.nome FROM clienti c, ordini o, righe r WHERE c.id = o.cliente_id AND (r.ordine_id = o.id OR r.ordine_id = 0)"),
+        // Collegata alla query esterna soltanto una delle due.
+        .init("SELECT o.id FROM ordini o WHERE EXISTS (SELECT 1 FROM clienti c, righe r WHERE c.id = o.cliente_id AND c.citta = 'Roma' AND r.qta > 1)", ["Fra clienti e righe manca il collegamento"],
+              "SELECT o.id FROM ordini o WHERE EXISTS (SELECT 1 FROM clienti c, righe r WHERE c.id = o.cliente_id AND r.ordine_id = o.id AND c.citta = 'Roma' AND r.qta > 1)"),
+        // Una vista con più righe si comporta come una tabella.
+        .init("CREATE VIEW v AS SELECT * FROM prodotti; SELECT nome, COUNT(*) FROM v", ["Senza GROUP BY COUNT riassume tutte le righe"], "CREATE VIEW v AS SELECT COUNT(*) AS n FROM prodotti; SELECT n, COUNT(*) FROM v"),
+        .init("CREATE VIEW v AS SELECT * FROM clienti; SELECT v.nome, o.id FROM v, ordini o", ["Fra v e ordini manca il collegamento"], "CREATE VIEW v AS SELECT id AS chi, nome FROM clienti; SELECT nome, o.id FROM v, ordini o WHERE chi = cliente_id"),
         .init("SELECT a.nome, b.nome FROM clienti a, clienti b", ["Fra a e b manca il collegamento", "tutte le righe di clienti"],
               "SELECT a.nome FROM clienti a CROSS JOIN ordini o, righe r WHERE r.ordine_id = o.id"),
         .init("SELECT * FROM clienti c, ordini o WHERE c.citta = 'Roma'", ["Fra clienti e ordini manca il collegamento"], "SELECT * FROM clienti c, ordini o WHERE c.id = o.cliente_id"),
@@ -258,7 +289,11 @@ struct ConsigliTests {
         "CREATE VIEW media AS SELECT AVG(prezzo) AS m FROM prodotti; SELECT nome, prezzo - m AS scarto FROM prodotti, media",
         "CREATE TABLE soglia (minimo INTEGER); INSERT INTO soglia VALUES (100); SELECT nome FROM prodotti, soglia WHERE prezzo > 50",
         "SELECT strftime('%d/%m/%Y', data) FROM ordini WHERE strftime('%d/%m/%Y', data) = '10/03/2026' OR strftime('%d/%m/%Y', data) IN ('15/03/2026', '16/03/2026')",
+        "SELECT id FROM ordini WHERE SUBSTR(data, 9, 2) || '/' || SUBSTR(data, 6, 2) || '/' || SUBSTR(data, 1, 4) = '10/03/2026' OR REPLACE(data, '-', '/') = '2026/03/10'",
         "SELECT CASE citta WHEN 'Roma' THEN 'capitale' ELSE 'altrove' END FROM clienti",
+        "SELECT CASE TRUE WHEN prezzo < 300 THEN 'A' WHEN prezzo < 1000 THEN 'B' ELSE 'C' END, CASE prezzo > 300 WHEN 1 THEN 'sì' ELSE 'no' END FROM prodotti",
+        // Le tabelle interne sono collegate con la riga della query esterna.
+        "SELECT o.id, (SELECT c.nome || r.qta FROM clienti c, righe r WHERE c.id = cliente_id AND r.ordine_id = o.id LIMIT 1) FROM ordini o",
         // Un numero da solo vuol dire «diverso da zero».
         "SELECT nome FROM prodotti WHERE scorte",
         "SELECT nome FROM prodotti WHERE NOT scorte AND prezzo > 100",
@@ -296,6 +331,7 @@ struct ConsigliTests {
         "WITH t AS (SELECT UPPER(citta) AS citta FROM clienti) SELECT * FROM t WHERE citta = 'roma'",
         "WITH clienti AS (SELECT UPPER(nome) AS nome FROM main.clienti) SELECT c.nome FROM clienti c WHERE c.nome = 'ada'",
         "CREATE INDEX idx_prova ON clienti(citta)",
+        "CREATE TABLE prova (id INT PRIMARY KEY, nome VARCHAR(20), costo DECIMAL(10,2), quando DATE, attivo BOOLEAN, note LONGTEXT, valore MONEY, senza_tipo)",
         "CREATE TABLE prova (id INTEGER PRIMARY KEY, prezzo REAL DEFAULT 1.500, stato TEXT CHECK (stato = 'a' OR stato = 'b'))",
     ])
     func comandiVoluti(_ sql: String) throws {

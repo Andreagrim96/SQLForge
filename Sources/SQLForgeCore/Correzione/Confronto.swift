@@ -48,6 +48,10 @@ enum Confronto {
         var colonna: Int?
         /// Mancano soltanto delle righe, senza che ce ne siano di sbagliate.
         var soloMancanti = false
+        /// La riga che manca contiene uno zero.
+        var mancaUnoZero = false
+        /// L'unico valore sbagliato è NULL, e quello giusto zero.
+        var nullAlPostoDiZero = false
         enum Ripetizioni { case mancanti, inPiu }
     }
 
@@ -73,7 +77,7 @@ enum Confronto {
             guard let manca = scelta(mancanti) else { return Esempio(testo: "\(verbo) le stesse righe in un ordine diverso") }
             return presente(manca, in: trovate)
                 ? Esempio(testo: "\(verbo) \(testo(manca)) meno volte del dovuto", ripetizioni: .mancanti)
-                : Esempio(testo: "non \(verbo) \(testo(manca))", soloMancanti: true)
+                : Esempio(testo: "non \(verbo) \(testo(manca))", soloMancanti: true, mancaUnoZero: manca.contains(.intero(0)))
         }
         guard !mancanti.isEmpty else {
             return presente(una, in: attese)
@@ -84,8 +88,9 @@ enum Confronto {
         func somiglianza(_ a: [ValoreSQL], _ b: [ValoreSQL]) -> Int { zip(a, b).filter { $0.equivale(a: $1) }.count }
         let accanto = mancanti.max { somiglianza(una, $0) < somiglianza(una, $1) }!
         let diverse = zip(una, accanto).enumerated().filter { !$1.0.equivale(a: $1.1) }.map(\.offset)
-        return Esempio(testo: "\(verbo) \(testo(una)) invece di \(testo(accanto))",
-                       colonna: diverse.count == 1 && diverse[0] > 0 ? diverse[0] : nil)
+        let sola = diverse.count == 1 && diverse[0] > 0 ? diverse[0] : nil
+        return Esempio(testo: "\(verbo) \(testo(una)) invece di \(testo(accanto))", colonna: sola,
+                       nullAlPostoDiZero: sola.map { una[$0].eNullo && accanto[$0] == .intero(0) } ?? false)
     }
 
     /// Vero se fra i valori di `riga` ci sono tutti quelli di `parte`, in qualunque ordine.

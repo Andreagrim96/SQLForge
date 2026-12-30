@@ -79,8 +79,8 @@ func trova<V: NSView>(_ tipo: V.Type, in vista: NSView?, _ condizione: (V) -> Bo
 
 extension AreaLavoro {
     /// Esegue e aspetta la fine.
-    func eseguiEAspetta(ricomincia: Bool = false) async throws {
-        esegui(ricomincia: ricomincia)
+    func eseguiEAspetta() async throws {
+        esegui()
         try await attendi("fine dell’esecuzione") { !self.inCorso }
     }
 

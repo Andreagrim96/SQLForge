@@ -535,6 +535,7 @@ struct RifiutiTests {
         .init("E27.1", "DELETE FROM clienti WHERE id = 8;", "ordini non controllati", .esecuzione),
         .init("E27.1", "DELETE FROM clienti WHERE NOT EXISTS (SELECT 1 FROM ordini WHERE cliente_id = clienti.id);", "eliminati tutti i clienti senza ordini", .effettiEstranei, estranea: true),
         .init("E27.2", "DELETE FROM interventi WHERE ticket_id = 3;", "ticket_id al posto di id", .effettiEstranei, estranea: true),
+        .init("E27.2", "DELETE FROM interventi WHERE ticket_id = 2;", "identificativo di un’altra colonna, che sceglie la riga giusta", .generalita),
         .init("E27.2", "DELETE FROM interventi;", "WHERE dimenticato", .effettiEstranei, estranea: true),
         .init("E27.3", "DELETE FROM libri WHERE id IN (6, 8);", "id copiati dai dati iniziali", .generalita),
         .init("E27.3", "DELETE FROM libri WHERE NOT EXISTS (SELECT 1 FROM prestiti);", "sottoquery non collegata", .modificheIniziali),
@@ -549,6 +550,7 @@ struct RifiutiTests {
         .init("E28.2", "BEGIN; UPDATE prestiti SET reso = '2026-03-10' WHERE id = 3;", "COMMIT mancante", .transazione),
         .init("E28.2", "BEGIN; UPDATE prestiti SET reso = date('now') WHERE id = 3; COMMIT;", "data del sistema", .dataConsegna),
         .init("E28.2", "BEGIN; UPDATE prestiti SET reso = '2026-03-10' WHERE lettore_id = 1; COMMIT;", "tutti i prestiti del lettore", .effettiEstranei, estranea: true),
+        .init("E28.2", "BEGIN; UPDATE prestiti SET reso = '2026-03-10' WHERE libro_id = 5; COMMIT;", "libro al posto del prestito, che sceglie la riga giusta", .generalita),
         .init("E28.3", """
             BEGIN; INSERT INTO ordini VALUES (90, 1, '2026-03-10', 'aperto'); COMMIT;
             BEGIN; INSERT INTO righe VALUES (90, 3, 2, 350); COMMIT;
@@ -855,6 +857,10 @@ struct RifiutiTests {
             SELECT area, COUNT(*) AS n, COUNT(*) - COUNT(chiusura) AS aperte, ROUND(100.0 * (COUNT(*) - COUNT(chiusura)) / COUNT(*), 1) AS pct
             FROM ticket WHERE strftime('%m', apertura) = '02' GROUP BY area;
             """, "febbraio di qualsiasi anno"),
+        .init("F3", """
+            SELECT area, COUNT(*) AS n, COUNT(*) - COUNT(chiusura) AS aperte, ROUND(100.0 * (COUNT(*) - COUNT(chiusura)) / COUNT(*), 1) AS pct
+            FROM ticket WHERE apertura LIKE '2026-02%' AND area IN ('Accessi', 'Hardware', 'Rete', 'Software') GROUP BY area;
+            """, "aree copiate dai dati"),
 
         // Valori ricavati dal risultato.
         .init("E05.2", "SELECT titolo FROM libri WHERE genere IN ('Giallo', 'Saggio', 'Poesia');", "generi copiati dai dati"),
@@ -868,6 +874,9 @@ struct RifiutiTests {
         .init("E21.1", "SELECT titolo FROM libri WHERE anno = 2025;", "anno massimo copiato"),
         .init("E21.2", "SELECT id, minuti FROM interventi WHERE minuti > 29.58;", "media copiata"),
         .init("E22.2", "SELECT id, nome FROM tecnici WHERE nome = 'Sara';", "nome copiato dal risultato"),
+        .init("E22.2", "SELECT id, nome FROM tecnici WHERE nome NOT IN (SELECT s.nome FROM tecnici s JOIN ticket t ON t.tecnico_id = s.id);", "tecnici confrontati per nome"),
+        .init("E22.1", "SELECT id, titolo FROM libri WHERE titolo NOT IN (SELECT b.titolo FROM libri b JOIN prestiti p ON p.libro_id = b.id);", "libri confrontati per titolo"),
+        .init("E27.3", "DELETE FROM libri WHERE titolo NOT IN (SELECT b.titolo FROM libri b JOIN prestiti p ON p.libro_id = b.id);", "libri eliminati per titolo"),
         .init("E26.1", "UPDATE clienti SET email = 'bruno@example.org' WHERE nome = 'Bruno';", "cliente cercato per nome e non per id"),
         .init("E28.1", "BEGIN; UPDATE prodotti SET scorte = 22 WHERE id = 3; SELECT scorte FROM prodotti WHERE id = 3; ROLLBACK;", "totale scritto a mano al posto di aggiungere 10"),
 

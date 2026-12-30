@@ -91,10 +91,12 @@ struct SchedaEsempio: View {
                 PannelloEsecuzione(esecuzione: esito, errore: area.erroreControllo, titolo: "Il tuo controllo")
             }
             if let riscontro = esempio.atteso.riscontro {
-                Text(esempio.atteso.controlloStabile == nil ? "Controllo di riferimento" : "Controllo di riferimento. Il testo del piano può cambiare con la versione di SQLite.")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Colori.testo)
-                    .fixedSize(horizontal: false, vertical: true)
-                TabellaStatica(tabella: riscontro)
+                if let comando = esempio.atteso.controlloStabile {
+                    ColonneIndice(comando: comando, tabella: riscontro)
+                } else {
+                    Text("Controllo di riferimento").font(.system(size: 13, weight: .semibold)).foregroundStyle(Colori.testo)
+                    TabellaStatica(tabella: riscontro)
+                }
             }
         }
     }
@@ -104,11 +106,11 @@ struct SchedaEsempio: View {
         modello.archivioInVista = esempio.database
     }
 
-    /// L'esempio intero riparte ogni volta da dati puliti, così il risultato si può ripetere. Una
-    /// parte selezionata o una transazione aperta continuano invece sulla stessa copia.
+    /// Come negli esercizi, ogni comando continua sulla stessa copia: le lezioni chiedono di ripetere una modifica o di
+    /// leggere la vista appena creata. I dati ripartono riaprendo la lezione, o con «Ripristina i dati».
     private func esegui() {
         attiva()
         modello.segnaPunto(lezione.id, "esempio")
-        area.esegui(ricomincia: area.selezione == nil && !area.transazioneAperta)
+        area.esegui()
     }
 }

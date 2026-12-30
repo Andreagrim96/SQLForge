@@ -23,7 +23,7 @@ struct EditorSQL: View {
 
     var body: some View {
         TestoSQL(
-            area: area, testo: $area.testo, selezione: $area.selezione, altezza: $altezza, dimensione: dimensione,
+            area: area, testo: $area.testo, selezione: $area.selezione, altezza: $altezza, scorre: elastico || altezza > massima, dimensione: dimensione,
             errore: intervalloErrore, nomi: nomi, etichetta: "Editor SQL per \(area.id)",
             esegui: esegui, verifica: verifica, quandoAttivo: quandoAttivo)
         // Senza un minimo uguale all'altezza scelta, SwiftUI lo schiaccia quando nella scheda compaiono altri testi.
@@ -80,6 +80,8 @@ private struct TestoSQL: NSViewRepresentable {
     @Binding var testo: String
     @Binding var selezione: Brano?
     @Binding var altezza: CGFloat
+    /// Il testo non ci sta tutto: solo allora serve la barra, che dove è sempre visibile toglie spazio alle righe.
+    let scorre: Bool
     let dimensione: CGFloat
     let errore: NSRange?
     let nomi: [String]
@@ -92,7 +94,6 @@ private struct TestoSQL: NSViewRepresentable {
 
     func makeNSView(context: Context) -> ScorrimentoEditor {
         let scorrimento = ScorrimentoEditor()
-        scorrimento.hasVerticalScroller = true
         scorrimento.autohidesScrollers = true
         scorrimento.drawsBackground = true
         scorrimento.backgroundColor = Colori.Editor.sfondo
@@ -126,6 +127,7 @@ private struct TestoSQL: NSViewRepresentable {
     func updateNSView(_ scorrimento: ScorrimentoEditor, context: Context) {
         context.coordinator.genitore = self
         guard let vista = scorrimento.documentView as? VistaTestoSQL else { return }
+        if scorrimento.hasVerticalScroller != scorre { scorrimento.hasVerticalScroller = scorre }
         area.vistaTesto = vista
         vista.esegui = esegui
         vista.verifica = verifica
@@ -158,6 +160,7 @@ private struct TestoSQL: NSViewRepresentable {
         func segui(_ vista: VistaTestoSQL) {
             self.vista = vista
             vista.delegate = self
+            vista.quandoCambiaLarghezza = { [weak self] in self?.misura() }
             for avviso in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
                 NotificationCenter.default.addObserver(self, selector: #selector(registra), name: avviso, object: annullamenti)
             }
@@ -250,7 +253,15 @@ final class VistaTestoSQL: NSTextView {
     var esegui: () -> Void = {}
     var verifica: (() -> Void)?
     var quandoAttivo: () -> Void = {}
+    /// In una finestra più stretta le righe lunghe vanno a capo, e il testo diventa più alto.
+    var quandoCambiaLarghezza: () -> Void = {}
     var nomi: [String] = []
+
+    override func setFrameSize(_ nuova: NSSize) {
+        let prima = frame.width
+        super.setFrameSize(nuova)
+        if frame.width != prima { quandoCambiaLarghezza() }
+    }
 
     override func becomeFirstResponder() -> Bool {
         let accettato = super.becomeFirstResponder()

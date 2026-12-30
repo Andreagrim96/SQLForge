@@ -170,15 +170,14 @@ struct ErroreDiScrittura {
     }
 
     private func mancaNelCase(prima i: Int) -> String? {
-        let livello = caso.livello(i), qui = caso.elemento(i), parte = caso.parteDiCase(i)
-        let chiuso = comando[min(i, comando.count)...].prefix { $0.profondita >= livello }.contains { $0.e("END") && $0.profondita == livello }
+        let qui = caso.elemento(i), parte = caso.parteDiCase(i)
         switch parte {
         case "CASE": return "Dopo CASE manca WHEN con una condizione."
-        case "WHEN": return "Dopo \(caso.inValoreDiCase(i) ? "il valore" : "la condizione") di WHEN manca THEN con il risultato."
+        case "WHEN": return "Dopo \(caso.valoreDiCase(i) == nil ? "la condizione" : "il valore") di WHEN manca THEN con il risultato."
         case "ELSE" where qui?.e("WHEN") == true: return "ELSE va dopo l’ultimo WHEN."
         case "ELSE" where qui?.e("THEN") == true: return Self.whenAlPostoDiElse
         case "THEN", "ELSE":
-            guard chiuso else { return "Manca END alla fine di CASE." }
+            guard caso.fineDelCase(i) != nil else { return "Manca END alla fine di CASE." }
             // «ELSE 'economico' AS fascia END»
             if qui?.e("AS") == true { return "AS va dopo END, che chiude CASE." }
             return parte == "ELSE" ? "Dopo ELSE va un valore solo." : nil
@@ -242,7 +241,7 @@ struct ErroreDiScrittura {
     func conclude(_ i: Int) -> Bool {
         guard let elemento = caso.elemento(i) else { return false }
         return elemento.eNome || [.numero, .testo, .chiude].contains(elemento.tipo)
-            || ["NULL", "END", "KEY", "UNIQUE", "DESC", "ASC"].contains(elemento.maiuscolo) || asteriscoDelleColonne(i)
+            || ["NULL", "END", "KEY", "UNIQUE", "AUTOINCREMENT", "CASCADE", "RESTRICT", "DESC", "ASC"].contains(elemento.maiuscolo) || asteriscoDelleColonne(i)
     }
 
     /// Fra due elementi che non possono stare uno accanto all'altro manca qualcosa.
@@ -287,17 +286,19 @@ struct ErroreDiScrittura {
         if let parte = caso.parteDiCase(i) {
             if parte == "THEN" { return "Dopo il risultato di THEN va un altro WHEN, ELSE oppure END." }
             guard parte == "WHEN" else { return mancaNelCase(prima: i) }
-            guard caso.inValoreDiCase(i) || caso.confronta(prima: i) else { return confronto }
-            // Se THEN c'è, più avanti, le condizioni sono due.
+            let valore = caso.valoreDiCase(i) != nil
+            guard valore || caso.confronta(prima: i) else { return confronto }
+            // Se THEN c'è, più avanti, le condizioni o i valori sono due.
             let seguente = comando[i...].first { $0.e("THEN") || $0.e("WHEN") || $0.e("END") }
-            return seguente?.e("THEN") == true ? condizioni : mancaNelCase(prima: i)
+            return seguente?.e("THEN") != true ? mancaNelCase(prima: i) : valore ? piuValoriNelWhen(i) : condizioni
         }
         if let aperta = caso.aperte(prima: i).last, let dopo = caso.elemento(aperta + 1), !dopo.e("SELECT"), !dopo.e("WITH") {
             // Un elenco segue un nome, IN, VALUES, KEY o OVER; le altre parentesi raggruppano condizioni o calcoli.
             let introduce = caso.elemento(aperta - 1)
-            if introduce?.eNome == true || introduce?.tipo == .virgola || ["IN", "VALUES", "KEY", "OVER"].contains(introduce?.maiuscolo) {
-                // «REFERENCES ticket(id, esito TEXT»: in CREATE TABLE una parentesi interna rimasta aperta.
-                return creaTabella && caso.aperte(prima: i).count > 1 ? "Forse manca una parentesi chiusa prima di questa colonna." : virgola
+            if introduce?.eNome == true || introduce?.tipo == .virgola || ["IN", "VALUES", "KEY", "UNIQUE", "OVER"].contains(introduce?.maiuscolo) {
+                // «REFERENCES ticket(id, esito TEXT»: con un tipo comincia un'altra colonna, e la parentesi interna è rimasta aperta.
+                let colonna = creaTabella && caso.aperte(prima: i).count > 1 && [i, i + 1].contains(where: eTipo)
+                return colonna ? "Forse manca una parentesi chiusa prima di questa colonna." : virgola
             }
             return caso.inCondizione(i) ? (caso.confronta(prima: i) ? condizioni : confronto) : nil
         }
@@ -326,6 +327,15 @@ struct ErroreDiScrittura {
         case "WHERE", "HAVING", "ON": return caso.confronta(prima: i) ? condizioni : confronto
         default: return nil
         }
+    }
+
+    /// «CASE citta WHEN 'Roma' 'Milano'», «CASE citta WHEN 'Roma' oppure 'Milano'», «CASE citta WHEN 'Roma', 'Milano'»
+    func piuValoriNelWhen(_ i: Int) -> String? {
+        guard let valore = caso.valoreDiCase(i) else { return nil }
+        func letterale(_ i: Int) -> Bool { [.testo, .numero].contains(caso.elemento(i)?.tipo) }
+        let inizio = "Con CASE \(caso.scritto(valore)) ogni WHEN vuole un valore solo. "
+        guard letterale(i - 1), let secondo = [i, i + 1].first(where: letterale) else { return inizio + "Scrivi un WHEN per ogni valore." }
+        return inizio + caso.unWhenPerValore(i - 1, secondo)
     }
 
     /// Vero per una parola che non è una colonna dell'archivio né un nome dato in questa query.

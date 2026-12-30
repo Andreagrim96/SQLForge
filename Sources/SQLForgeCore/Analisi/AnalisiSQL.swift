@@ -351,10 +351,10 @@ public struct AnalisiIstruzione: Sendable {
 
     /// Vero se una condizione confronta con un numero o un testo scritto da chi risponde.
     var confrontaConValori: Bool {
-        // In «pos = 1» il numero è il primo posto di una classifica, non un valore letto nei dati.
+        // Zero vuol dire «nessuno». In «pos = 1» il numero è il primo posto di una classifica, non un valore letto nei dati.
         let classifica = elementi.contains { $0.e("OVER") }
         return elementi.indices.dropFirst().contains { i in
-            guard elementi[i].tipo == .numero || elementi[i].tipo == .testo, !(classifica && elementi[i].testo == "1") else { return false }
+            guard elementi[i].tipo == .numero || elementi[i].tipo == .testo, elementi[i].testo != "0", !(classifica && elementi[i].testo == "1") else { return false }
             return ["=", "==", "<>", "!=", "<", ">", "<=", ">=", "LIKE", "BETWEEN"].contains(elementi[i - 1].maiuscolo)
                 || i > 1 && elementi[i - 1].tipo == .apre && elementi[i - 2].e("IN")
         }
@@ -368,31 +368,88 @@ public struct AnalisiIstruzione: Sendable {
     /// Vero se la query collega più tabelle.
     var usaJoin: Bool { elementi.contains { $0.e("JOIN") } }
 
-    /// Vero se JOIN scarta le righe senza corrispondenza e nessun LEFT JOIN le conserva.
-    var scartaSenzaCorrispondenza: Bool {
-        elementi.indices.dropFirst().contains { elementi[$0].e("JOIN") && !["CROSS", "NATURAL"].contains(elementi[$0 - 1].maiuscolo) } && !conservaSenzaCorrispondenza
-    }
-
     var conservaSenzaCorrispondenza: Bool { elementi.contains { $0.e("LEFT") } }
 
-    /// «LEFT JOIN ticket t ON … WHERE t.chiusura IS NULL»: WHERE giudica anche la tabella di destra, e toglie righe che
-    /// LEFT JOIN aveva conservato.
-    func filtraDopoLeftJoin(in scenario: Scenario) -> Bool {
+    /// Vero se una condizione tiene soltanto alcune righe, invece di collegarne due.
+    var filtra: Bool { confrontaConValori || confrontaAlConfine || elementi.contains { $0.e("IS") || $0.e("LIKE") } }
+
+    /// Vero se la query toglie le righe trovate da un'altra, con EXCEPT, NOT EXISTS o «NOT IN (SELECT …)».
+    var esclude: Bool {
+        elementi.contains { $0.e("EXCEPT") } || usa(.notExists) || elementi.indices.dropLast(3).contains { i in
+            elementi[i].e("NOT") && elementi[i + 1].e("IN") && elementi[i + 3].e("SELECT")
+        }
+    }
+
+    /// Vero se la query mette un valore al posto di NULL.
+    var sostituisceNull: Bool { elementi.contains { ["COALESCE", "IFNULL", "TOTAL", "CASE", "IIF"].contains($0.maiuscolo) } }
+
+    /// Le colonne con il nome delle cose confrontate fra loro: «nome NOT IN (SELECT nome …)», «s.nome = c.nome».
+    func confrontiPerNome(in scenario: Scenario) -> Set<String> {
+        let nomi = scenario.nomiDelleCose
+        func colonna(_ i: Int) -> String? { elementi.indices.contains(i) && elementi[i].eNome ? elementi[i].nomePulito.lowercased() : nil }
+        // «c.nome»: la posizione della colonna, quando la precede il nome della tabella.
+        func dopoIlPunto(_ i: Int) -> Int? { elementi.indices.contains(i + 1) && elementi[i + 1].tipo == .punto ? i + 2 : nil }
+        return elementi.indices.reduce(into: []) { trovati, i in
+            let prima: String?, dopo: String?
+            if ["=", "=="].contains(elementi[i].testo) {
+                guard i > 1, elementi[i - 2].tipo == .punto, let destra = dopoIlPunto(i + 1) else { return }
+                (prima, dopo) = (colonna(i - 1), colonna(destra))
+            } else if elementi[i].e("IN"), i > 0, elementi.indices.contains(i + 3), elementi[i + 2].e("SELECT") {
+                let destra = elementi[i + 3].e("DISTINCT") ? i + 4 : i + 3
+                (prima, dopo) = (colonna(elementi[i - 1].e("NOT") ? i - 2 : i - 1), colonna(dopoIlPunto(destra) ?? destra))
+            } else { return }
+            if let prima, prima == dopo, nomi.contains(prima) { trovati.insert(prima) }
+        }
+    }
+
+    /// Le colonne con il nome delle cose scritte in un GROUP BY senza identificativi: «GROUP BY titolo».
+    func gruppiPerNome(in scenario: Scenario) -> Set<String> {
+        let nomi = scenario.nomiDelleCose, fine: Set<String> = ["HAVING", "ORDER", "LIMIT", "WINDOW", "UNION", "EXCEPT", "INTERSECT"]
+        return elementi.indices.dropLast().reduce(into: []) { trovati, i in
+            guard elementi[i].e("GROUP") else { return }
+            let gruppo = elementi[(i + 2)...].prefix { $0.profondita >= elementi[i].profondita && !($0.tipo == .parolaChiave && fine.contains($0.maiuscolo)) }
+            let colonne = Set(gruppo.filter(\.eNome).map { $0.nomePulito.lowercased() })
+            if !colonne.contains(where: { $0 == "id" || $0.hasSuffix("_id") }) { trovati.formUnion(colonne.intersection(nomi)) }
+        }
+    }
+
+    /// WHERE che giudica anche la tabella di un LEFT JOIN, e toglie righe che quello aveva conservato:
+    /// «LEFT JOIN ticket t ON … WHERE t.chiusura IS NULL».
+    struct FiltroDopoLeftJoin {
+        /// L'ultimo elemento di ON. Assente con USING.
+        let fineDiOn: Int?
+        /// Da WHERE alla fine delle sue condizioni.
+        let dove: Range<Int>
+        /// Le condizioni sulla tabella di LEFT JOIN, e le altre.
+        let condizioni: [Range<Int>], altre: [Range<Int>]
+    }
+
+    func filtriDopoLeftJoin(in scenario: Scenario) -> [FiltroDopoLeftJoin] {
         let struttura = Struttura(comando: elementi)
-        return elementi.indices.contains { i in
-            guard elementi[i].e("LEFT"), let join = elementi[i...].firstIndex(where: { $0.e("JOIN") }), join + 1 < elementi.count, elementi[join + 1].eNome else { return false }
+        return elementi.indices.compactMap { i in
+            guard elementi[i].e("LEFT"), let join = elementi[i...].firstIndex(where: { $0.e("JOIN") }), join + 1 < elementi.count, elementi[join + 1].eNome else { return nil }
             let nome = elementi[join + 1].nomePulito, dopo = elementi.indices.contains(join + 2) && elementi[join + 2].e("AS") ? join + 3 : join + 2
             let chiamata = elementi.indices.contains(dopo) && elementi[dopo].eNome ? elementi[dopo].nomePulito : nome
             let query = struttura.query(attornoA: i), parole = struttura.parole(query)
-            guard let da = parole.first(where: { $0.testo == "WHERE" })?.posizione else { return false }
+            guard let da = parole.first(where: { $0.testo == "WHERE" && $0.posizione > join })?.posizione else { return nil }
             let fine = parole.first { $0.posizione > da && ["GROUP", "HAVING", "ORDER", "LIMIT", "WINDOW"].contains($0.testo) }?.posizione ?? query.upperBound
             // Una colonna senza il nome della tabella conta se nessun'altra tabella letta ne ha una uguale.
             let altre = scenario.tabelle.filter { tabella in !uguali(tabella.nome, nome) && elementi[query].contains { $0.eNome && uguali($0.nomePulito, tabella.nome) } }
-            return (da..<fine).contains { j in
-                guard elementi[j].eNome, elementi[j - 1].tipo != .punto else { return false }
-                if j + 1 < elementi.count, elementi[j + 1].tipo == .punto { return uguali(elementi[j].nomePulito, chiamata) }
-                return scenario.tabella(nome)?.haCampo(elementi[j].nomePulito) == true && !altre.contains { $0.haCampo(elementi[j].nomePulito) }
+            func riguarda(_ condizione: Range<Int>) -> Bool {
+                condizione.contains { j in
+                    guard elementi[j].eNome, elementi[j - 1].tipo != .punto else { return false }
+                    if j + 1 < elementi.count, elementi[j + 1].tipo == .punto { return uguali(elementi[j].nomePulito, chiamata) }
+                    return scenario.tabella(nome)?.haCampo(elementi[j].nomePulito) == true && !altre.contains { $0.haCampo(elementi[j].nomePulito) }
+                }
             }
+            // Con OR le condizioni valgono tutte insieme: si spostano insieme.
+            let tutte = da + 1..<fine, livello = elementi[da].profondita
+            let condizioni = tutte.contains { elementi[$0].e("OR") && elementi[$0].profondita == livello } ? [tutte] : struttura.condizioni(tutte, livello)
+            let sue = condizioni.filter(riguarda)
+            guard !sue.isEmpty else { return nil }
+            let on = parole.first { $0.posizione > join && $0.testo == "ON" }?.posizione
+            let seguente = parole.first { $0.posizione > join && ["JOIN", "LEFT", "INNER", "CROSS", "NATURAL", "WHERE"].contains($0.testo) }?.posizione ?? da
+            return FiltroDopoLeftJoin(fineDiOn: on.flatMap { $0 < seguente ? seguente - 1 : nil }, dove: da..<fine, condizioni: sue, altre: condizioni.filter { !sue.contains($0) })
         }
     }
 

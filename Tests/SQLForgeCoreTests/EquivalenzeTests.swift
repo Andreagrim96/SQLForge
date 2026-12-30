@@ -958,6 +958,12 @@ struct EquivalenzeTests {
               AND (area, apertura) IN (SELECT area, MIN(apertura) FROM ticket WHERE chiusura IS NULL GROUP BY area)
             GROUP BY area ORDER BY area;
             """, "coppia area e apertura con IN"),
+        // «Per ogni area» si può leggere anche così: con i dati visibili le due letture coincidono.
+        .init("T8.2", """
+            SELECT a.area, t.id, t.oggetto FROM (SELECT DISTINCT area FROM ticket) a
+            LEFT JOIN ticket t ON t.id = (SELECT x.id FROM ticket x WHERE x.area = a.area AND x.chiusura IS NULL ORDER BY x.apertura, x.id LIMIT 1)
+            ORDER BY a.area;
+            """, "tutte le aree, anche senza ticket aperti"),
     ]
 
     // MARK: Esame
@@ -1041,6 +1047,11 @@ struct EquivalenzeTests {
                 WHERE date(apertura) >= '2026-02-01' AND date(apertura) < date('2026-02-01', '+1 month') GROUP BY area)
             SELECT area, n, aperte, ROUND(CAST(aperte AS REAL) / n * 100, 1) AS pct FROM conteggi;
             """, "conteggi in una CTE, mese calcolato e CAST"),
+        .init("F3", """
+            SELECT a.area, COUNT(t.id) AS n, COUNT(t.id) - COUNT(t.chiusura) AS aperte,
+                   ROUND(CASE WHEN COUNT(t.id) = 0 THEN 0 ELSE 100.0 * (COUNT(t.id) - COUNT(t.chiusura)) / COUNT(t.id) END, 1) AS pct
+            FROM (SELECT DISTINCT area FROM ticket) a LEFT JOIN ticket t ON t.area = a.area AND t.apertura LIKE '2026-02%' GROUP BY a.area;
+            """, "tutte le aree, anche senza richieste a febbraio"),
 
         .init("F4", """
             WITH tempi AS (SELECT ticket_id, SUM(minuti) AS m FROM interventi GROUP BY ticket_id)

@@ -50,10 +50,11 @@ struct ModelloTests {
     @Test("Progressi di un’app più recente e appunti rovinati: un solo avviso spiega entrambi")
     func avvisi() throws {
         let cartella = try CartellaProvvisoria()
-        try Data(#"{"formato":99,"versioneCorso":"1.0"}"#.utf8).write(to: cartella.url.appendingPathComponent("progressi-1.0.json"))
+        let versione = try #require(cartella.modello().corso).contenuti.versione
+        try Data(#"{"formato":99,"versioneCorso":"\#(versione)"}"#.utf8).write(to: cartella.url.appendingPathComponent("progressi-\(versione).json"))
         try Data("rovinato".utf8).write(to: ArchivioAppunti(cartella: cartella.url).file)
         let avviso = try #require(cartella.modello().avviso)
-        #expect(avviso.contains("versione più recente di SQLForge") && avviso.contains("progressi-1.0.piu-recente"))
+        #expect(avviso.contains("versione più recente di SQLForge") && avviso.contains("progressi-\(versione).piu-recente"))
         #expect(avviso.contains("Il file degli appunti era danneggiato"))
         #expect(cartella.file.count == 2, "i due file originali restano nella cartella: \(cartella.file)")
     }

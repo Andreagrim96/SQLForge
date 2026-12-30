@@ -183,8 +183,9 @@ struct PaginaLezione: View {
     }
 
     private func riepilogo(_ autonomi: Int, _ regole: Valutazione.PerLezione) -> String {
-        let numero = autonomi == 1 ? "1 esercizio" : "\(autonomi) esercizi"
-        let base = "Hai svolto \(numero) su \(regole.esercizi) senza consultare la soluzione."
+        func esercizi(_ quanti: Int) -> String { (quanti == 1 ? "1 esercizio" : "\(quanti) esercizi") + " su \(regole.esercizi) senza consultare la soluzione." }
+        guard autonomi > 0 else { return "Svolgi almeno \(esercizi(regole.autonomiMinimi)) \(regole.recupero)" }
+        let base = "Hai svolto " + esercizi(autonomi)
         if autonomi == regole.esercizi { return base }
         if autonomi >= regole.autonomiMinimi { return base + " " + regole.recupero }
         return base + " Ne servono almeno \(regole.autonomiMinimi). " + regole.recupero

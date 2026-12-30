@@ -46,46 +46,9 @@ enum FormatoAppunti {
         let doppi = dati.starts(with: [0xFF, 0xFE]) || dati.starts(with: [0xFE, 0xFF])
         guard let testo = String(data: dati, encoding: doppi ? .utf16 : .utf8) ?? String(data: dati, encoding: .windowsCP1252)
         else { return nil }
-        return NSAttributedString(html: Data(senzaIndirizzi(testo).utf8), options: [.characterEncoding: String.Encoding.utf8.rawValue],
+        return NSAttributedString(html: Data(PaginaIncollata.senzaIndirizzi(testo).utf8), options: [.characterEncoding: String.Encoding.utf8.rawValue],
                                   documentAttributes: nil)
     }
-
-    /// Toglie da una pagina ciò che macOS scaricherebbe per convertirla: immagini, stili e script. Negli appunti
-    /// non servono, e un sito che non risponde terrebbe ferma l'app per minuti.
-    ///
-    /// Restano solo gli attributi che descrivono il testo: un indirizzo può stare in molti degli altri.
-    static func senzaIndirizzi(_ pagina: String) -> String {
-        let testo = pagina.replacingOccurrences(of: blocchi, with: "", options: .regularExpression)
-        let intero = testo as NSString
-        var pulita = "", fine = 0
-        for trovata in etichetta.matches(in: testo, range: NSRange(location: 0, length: intero.length)) {
-            let nome = intero.substring(with: trovata.range(at: 1)), attributi = intero.substring(with: trovata.range(at: 2))
-            let tenuti = attributo.matches(in: attributi, range: NSRange(location: 0, length: (attributi as NSString).length))
-                .map { (attributi as NSString).substring(with: $0.range) }
-                .filter { diTesto($0.lowercased(), in: nome.lowercased()) }
-            pulita += intero.substring(with: NSRange(location: fine, length: trovata.range.location - fine))
-            // Un'etichetta che arriva in fondo senza chiudersi non conta, come nei browser.
-            if trovata.range(at: 3).length > 0 { pulita += "<" + ([nome] + tenuti).joined(separator: " ") + ">" }
-            fine = NSMaxRange(trovata.range)
-        }
-        return pulita + intero.substring(from: fine)
-    }
-
-    private static func diTesto(_ attributo: String, in etichetta: String) -> Bool {
-        switch attributo.prefix(while: { $0 != "=" && !$0.isWhitespace }) {
-        case "start", "value", "type", "reversed", "align", "colspan", "rowspan", "size", "face", "dir": return true
-        case "href": return etichetta == "a"
-        // «url» si può scrivere anche con i codici dei caratteri.
-        case "style": return !["url", "image", "src", "\\", "&#"].contains(where: attributo.contains)
-        default: return false
-        }
-    }
-
-    /// Ciò che si toglie per intero. Un commento o uno stile lasciati aperti arrivano fino in fondo.
-    private static let blocchi = #"(?is)<!--.*?(?:-->|\z)|<(script|style|svg|iframe|object|noscript|template)\b.*?(?:</\1\s*>|\z)"#
-    private static let valore = #"\s*+=\s*+(?:"[^"]*+"|'[^']*+'|[^\s>]*+)"#
-    private static let etichetta = try! NSRegularExpression(pattern: #"<(/?+[a-zA-Z][^\s/>]*+)((?:[\s/=]++|[^\s/>=]++(?:"# + valore + ")?+)*+)(>|\\z)")
-    private static let attributo = try! NSRegularExpression(pattern: #"[^\s/>=]++(?:"# + valore + ")?+")
 
     /// Riscrive gli elenchi come quelli dell'app, con numeri e punti nel testo.
     ///

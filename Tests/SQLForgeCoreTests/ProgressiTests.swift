@@ -369,7 +369,7 @@ struct SalvataggioTests {
     static func percorso() throws -> Progressi {
         let corso = Materiali.corso
         let revisore = Revisore(corso, correttore: Materiali.correttore)
-        var p = Progressi(versioneCorso: corso.corso.versione)
+        var p = Progressi(versioneCorso: "1.0")
         p.introduzioneLetta = istante(0)
         p.lezioniAperte = ["L01": istante(10), "L02": istante(20)]
         p.puntoLezione = ["L01": "E01.3", "L02": "teoria"]

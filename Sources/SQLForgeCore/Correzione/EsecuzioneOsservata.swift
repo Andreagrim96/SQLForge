@@ -61,6 +61,12 @@ struct DifferenzaDiControllo {
     var arrotondata = false
     /// Mancano soltanto delle righe.
     var soloMancanti = false
+    /// La riga che manca contiene uno zero.
+    var mancaUnoZero = false
+    /// L'unico valore sbagliato è NULL, e quello giusto zero.
+    var nullAlPostoDiZero = false
+    /// La causa, se è stata provata.
+    var causa: String?
 
     init(_ testo: String) { self.testo = testo }
 
@@ -69,6 +75,8 @@ struct DifferenzaDiControllo {
         testo = inizio + esempio.testo + "."
         ripetizioni = esempio.ripetizioni
         soloMancanti = esempio.soloMancanti
+        mancaUnoZero = esempio.mancaUnoZero
+        nullAlPostoDiZero = esempio.nullAlPostoDiZero
         colonna = esempio.colonna.flatMap { $0 < colonne.count ? colonne[$0] : nil }
     }
 }

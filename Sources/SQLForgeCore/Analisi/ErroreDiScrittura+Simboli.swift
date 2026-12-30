@@ -93,7 +93,7 @@ extension ErroreDiScrittura {
             return "Al posto di \(qui.testo)= scrivi per intero \(prima.testo) = \(prima.testo) \(qui.testo) \(valore)."
         }
         // «ORDER BY prezzo DESCENDING», «ORDER BY prezzo decrescente»
-        if caso.clausola(punto) == "ORDER", qui.tipo == .nome,
+        if caso.clausola(punto) == "ORDER" || caso.inOver(punto), qui.tipo == .nome,
            let verso = [("ASCEN", "ASC"), ("CRESC", "ASC"), ("DESCEN", "DESC"), ("DISCEN", "DESC"), ("DECRES", "DESC")].first(where: { qui.maiuscolo.hasPrefix($0.0) })?.1 {
             return "Al posto di \(qui.testo) scrivi \(verso)."
         }
@@ -192,6 +192,12 @@ extension ErroreDiScrittura {
             guard let introduce = caso.elemento(i - 1), !caso.limiteDiBetween(i - 1), !introduce.e("NOT") || !conclude(i - 2),
                   ["WHERE", "AND", "OR", "ON", "HAVING", "WHEN", "NOT"].contains(introduce.maiuscolo)
                     || introduce.tipo == .apre && caso.inCondizione(i) else { continue }
+            // «CASE prezzo WHEN < 300»
+            if let valore = caso.valoreDiCase(i) {
+                let colonna = caso.scritto(valore), then = comando.indices[i...].first { comando[$0].e("THEN") }
+                return "Per un confronto togli \(colonna) dopo CASE e scrivilo dopo ogni WHEN: CASE WHEN \(colonna) "
+                    + (then.map { caso.scritto(i..<$0) + "." } ?? "\(comando[i].testo) …")
+            }
             return "Prima di \(comando[i].maiuscolo) manca la colonna da confrontare."
         }
         return nil

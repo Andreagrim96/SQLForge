@@ -119,7 +119,7 @@ extension ErroreDiScrittura {
             if prima.e("KEY"), caso.elemento(punto - 2)?.e("FOREIGN") == true {
                 return "Dopo FOREIGN KEY la colonna va fra parentesi."
             }
-            if caso.elemento(punto - 2)?.e("REFERENCES") == true {
+            if caso.elemento(punto - 2)?.e("REFERENCES") == true, !eTipo(punto + 1) {
                 return "La colonna della tabella collegata va fra parentesi: \(prima.testo)(\(nome))."
             }
             guard caso.aperte(prima: punto).isEmpty else { return nil }
@@ -145,7 +145,7 @@ extension ErroreDiScrittura {
     private static let parole = [
         "SELECT", "DISTINCT", "FROM", "WHERE", "GROUP", "ORDER", "HAVING", "LIMIT", "JOIN", "INNER", "LEFT", "AND", "LIKE",
         "BETWEEN", "NULL", "EXISTS", "CASE", "WHEN", "THEN", "ELSE", "END", "DESC", "ASC", "UNION", "EXCEPT", "INTERSECT",
-        "INTO", "VALUES", "SET", "TABLE", "VIEW", "INDEX", "PRIMARY", "FOREIGN", "REFERENCES", "UNIQUE", "CHECK", "DEFAULT",
+        "INTO", "VALUES", "SET", "TABLE", "VIEW", "INDEX", "PRIMARY", "FOREIGN", "REFERENCES", "UNIQUE", "CHECK", "CONSTRAINT", "DEFAULT",
         "TRANSACTION", "PARTITION", "OVER", "ROWS", "NOT",
     ]
 

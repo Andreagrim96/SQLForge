@@ -247,6 +247,12 @@ struct EditorTests {
         ("  • uno", NSRange(location: 7, length: 0), "  • uno\n  • ", 12),
         ("• uno\n• due", NSRange(location: 0, length: 11), "\n", 1),
         ("• uno\n• due", NSRange(location: 3, length: 6), "• u\n• ue", 6),
+        // La selezione finisce prima del testo della voce seguente, o dentro il suo punto.
+        ("• uno\n• due", NSRange(location: 3, length: 3), "• u\n• due", 6),
+        ("• uno\n• due", NSRange(location: 3, length: 4), "• u\n• due", 6),
+        ("• uno\n• due", NSRange(location: 5, length: 1), "• uno\n• due", 8),
+        ("• uno\n  • due", NSRange(location: 3, length: 5), "• u\n• due", 6),
+        ("• uno\ndue", NSRange(location: 3, length: 3), "• u\n• due", 6),
     ])
     func aCapoNelMezzo(_ prima: String, _ scelta: NSRange, _ dopo: String, _ cursore: Int) {
         let (vista, _) = vista(prima)
@@ -410,28 +416,54 @@ struct EditorTests {
         "<link rel=stylesheet href=@/a.css>", "<link rel=preload as=image href=@/a.png>", "<style>p { background: url(@/a.png) }</style>",
         "<div style='background:&#117;rl(@/a.png)'>x</div>", "<script src=@/a.js></script>", "<script>new Image().src = '@/a.png'</script>",
         "<meta http-equiv=refresh content=\"0;url=@/\">", "<!-- \" --><img src=@/a.png>", "<style>@import url(@/a.css);",
+        "<div style=\"background:&bsol;75rl(@/a.png)\">x</div>", "<sty<!--x-->le>p{background:url(@/a.png)}</style>", "<<!--x-->img src=@/a.png>",
+        "<img src=\"data:image/png;base64,\(String(repeating: "A", count: 200_000))\"><img src=@/a.png>", "<svg/><img src=@/a.png>",
     ]
 
     @Test("Nessun indirizzo di una pagina incollata arriva a macOS", arguments: richieste)
     func senzaIndirizzi(_ pezzo: String) throws {
         let sito = try SitoMuto()
-        let pulita = FormatoAppunti.senzaIndirizzi("<p>Prima</p>" + pezzo.replacingOccurrences(of: "@/", with: sito.indirizzo + "/"))
-        #expect(pulita.hasPrefix("<p>Prima</p>") && !pulita.contains(sito.indirizzo), "\(pulita)")
+        let pulita = PaginaIncollata.senzaIndirizzi("<p>Prima</p>" + pezzo.replacingOccurrences(of: "@/", with: sito.indirizzo + "/"))
+        // Nel testo un indirizzo può restare, come lo mostrerebbe un browser; dentro un'etichetta o uno stile no.
+        let richiamo = pulita.range(of: "<[^<>]*" + NSRegularExpression.escapedPattern(for: sito.indirizzo), options: .regularExpression)
+        #expect(pulita.hasPrefix("<p>Prima</p>") && richiamo == nil && !pulita.contains("<style"), "\(pulita.prefix(500))")
         let testo = NSAttributedString(html: Data(pulita.utf8), documentAttributes: nil)
         #expect(testo?.string.hasPrefix("Prima") == true && !sito.contattato)
     }
 
     @Test("Di una pagina incollata resta tutto ciò che descrive il testo", arguments: [
-        ("<ol start=\"3\" class=\"x\"><li value=4>uno</li></ol>", "<ol start=\"3\"><li value=4>uno</li></ol>"),
+        ("<ol start=\"3\" class=\"x\"><li value=4>uno</li></ol>", "<ol start=\"3\"><li value=\"4\">uno</li></ol>"),
         ("<span style=\"font-weight: 700; font-family: &quot;Segoe UI&quot;\" data-a='1'>b</span>", "<span style=\"font-weight: 700; font-family: &quot;Segoe UI&quot;\">b</span>"),
         ("<a href=\"https://sqlite.org/lang.html\" target=_blank>guida</a>", "<a href=\"https://sqlite.org/lang.html\">guida</a>"),
-        ("<td colspan = \"2\" align='right' width=10>", "<td colspan = \"2\" align='right'>"),
+        ("<TD colspan = \"2\" align='right' width=10>", "<td colspan=\"2\" align=\"right\">"),
         ("<br/><hr noshade><p>", "<br><hr><p>"),
-        ("se a < b, https://sqlite.org e &lt;img src=\"x\"&gt;", "se a < b, https://sqlite.org e &lt;img src=\"x\"&gt;"),
-        ("<!--StartFragment--><b>x</b><!--EndFragment-->", "<b>x</b>"),
+        ("se a < b, https://sqlite.org e &lt;img src=\"x\"&gt;", "se a &lt; b, https://sqlite.org e &lt;img src=\"x\"&gt;"),
+        ("<!DOCTYPE html><!--StartFragment--><b>x</b><!--EndFragment-->", "<b>x</b>"),
         ("uno <b>due</b> tre <i class=x", "uno <b>due</b> tre "),
+        // Ciò che somiglia all'inizio di un blocco da togliere non deve portarsi via il resto della pagina.
+        ("uno<svg-icon name=\"x\"></svg-icon> due", "uno<svg-icon></svg-icon> due"),
+        ("<a title=\"The <style> element\" href=\"https://sqlite.org\">uno</a> due", "<a href=\"https://sqlite.org\">uno</a> due"),
+        ("<button data-icona='<svg viewBox=\"0 0 1 1\"/>'>uno</button> due", "<button>uno</button> due"),
+        ("uno<svg width=\"1\"/> due<svg><path d=\"M0\"/></SVG > tre<svg> quattro", "uno due tre quattro"),
+        ("uno<!--x--!> due<!--> tre<!---> quattro<p title=\"<!-- nota\">cinque", "uno due tre quattro<p>cinque"),
+        ("uno<video src=x>Il browser non lo mostra</video> due", "uno due"),
+        ("<textarea>se a <b </textarea> uno", "<textarea>se a &lt;b </textarea> uno"),
+        ("<p title=\"mai chiuso>uno</p> due", "<p>uno</p> due"),
+        ("<a href='x\"y'>uno</a>", "<a href=\"x&quot;y\">uno</a>"),
     ])
-    func soloIlTesto(_ pagina: String, _ attesa: String) { #expect(FormatoAppunti.senzaIndirizzi(pagina) == attesa) }
+    func soloIlTesto(_ pagina: String, _ attesa: String) {
+        #expect(PaginaIncollata.senzaIndirizzi(pagina) == attesa)
+        #expect(PaginaIncollata.senzaIndirizzi(attesa) == attesa, "ripulita, una pagina pulita resta com’è")
+    }
+
+    /// Una pagina scritta male non deve costare un tempo che cresce con il quadrato della sua lunghezza.
+    @Test("Anche una pagina enorme e scritta male si pulisce subito", .timeLimit(.minutes(2)), arguments: [
+        ("<svg>a", "aaa"), ("<a title=\"x>'", "<a>'<a>'"), ("<", "&lt;&lt;"), ("<!--a--", ""), ("<b x=", ""), ("<style>", ""),
+    ])
+    func pagineEnormi(_ pezzo: String, _ inizio: String) {
+        let pulita = PaginaIncollata.senzaIndirizzi(String(repeating: pezzo, count: 1_000_000 / pezzo.utf8.count))
+        #expect(inizio.isEmpty ? pulita.isEmpty : pulita.hasPrefix(inizio))
+    }
 
     @Test("Un appunto conserva grassetto e carattere del codice dopo il salvataggio")
     func formatoRTF() throws {

@@ -7,7 +7,7 @@
 ///
 /// Gli identificativi decrescono perché l'ordine di inserimento non coincida mai con quello degli id.
 /// Le quantità sono scelte in modo che qualche riga valga esattamente quanto la media: cambiandone una
-/// si perde il confronto fra «maggiore» e «maggiore o uguale» in E21.2, E24.2 e T6.2. In T6.2 la media è
+/// si perde il confronto fra «maggiore» e «maggiore o uguale» in E21.2, E24.2, T6.2 e F5. In T6.2 la media è
 /// 37 pezzi: un numero scritto a mano che va bene sulle due serie del corso, da 14 a 36, qui sbaglia.
 enum RigheDiControllo {
     /// Quanto aumentano gli identificativi delle righe ripetute. Quelli delle righe aggiunte partono da 2000.
@@ -87,8 +87,10 @@ enum RigheDiControllo {
                 (2002, 'Lampi', 'Fumetto', 2019),
                 (2001, 'Nodi', 'Saggio', 2021);
             -- Una scadenza il 9 e una il 10 marzo; un reso il giorno stesso della scadenza e uno il giorno
-            -- dopo.
+            -- dopo. Dei due libri intitolati Voci uno solo è stato prestato: il titolo non basta a distinguerli.
             INSERT INTO prestiti VALUES
+                (2006, 1006, 1006, '2025-06-02', '2025-06-16', '2025-06-12'),
+                (2005, 1006, 5, '2025-06-01', '2025-06-15', '2025-06-10'),
                 (2004, 2001, 2002, '2026-02-01', '2026-02-15', '2026-02-16'),
                 (2003, 1, 2, '2026-02-20', '2026-03-09', NULL),
                 (2002, 2001, 2003, '2026-02-24', '2026-03-10', NULL),
@@ -106,8 +108,12 @@ enum RigheDiControllo {
             UPDATE ticket SET tecnico_id = 1 WHERE id = 1002;
             INSERT INTO tecnici VALUES (2003, 'Dino', 'Pisa'), (2002, 'Rita', 'Bari'), (2001, 'Ugo', 'Roma');
             -- Ogni riga soddisfa solo alcune delle condizioni chieste insieme: urgente ma chiuso, senza
-            -- tecnico ma chiuso, «Errore» non all'inizio, un altro febbraio, un'area che i dati del corso non hanno.
+            -- tecnico ma chiuso, «Errore» non all'inizio, un altro febbraio. Un'area che i dati del corso non
+            -- hanno: un suo ticket è aperto, di febbraio, perché mostrare anche le aree a zero non è un errore.
+            -- Delle due Sara una sola ha un ticket: il nome non basta a distinguerle.
             INSERT INTO ticket VALUES
+                (2008, 'Cavo lento', 'Rete', 3, '2025-03-03', '2025-03-04', 1005),
+                (2007, 'Linea muta', 'Telefonia', 3, '2026-02-17', NULL, NULL),
                 (2006, 'Cuffie mute', 'Telefonia', 1, '2025-04-07', '2025-04-08', NULL),
                 (2005, 'Errore vecchio', 'Rete', 3, '2025-01-15', '2025-01-20', NULL),
                 (2004, 'Un Errore raro', 'Software', 1, '2026-01-31', NULL, 2003),
@@ -116,7 +122,7 @@ enum RigheDiControllo {
                 (2001, 'Errore rete', 'Rete', 3, '2026-02-10', NULL, 2);
             -- Tre durate uguali sullo stesso ticket e un ticket senza tecnico con del lavoro registrato.
             INSERT INTO interventi VALUES
-                (2006, 2002, 40), (2005, 2001, 105), (2004, 2001, 105), (2003, 2001, 105),
+                (2008, 2008, 35), (2007, 2007, 45), (2006, 2002, 40), (2005, 2001, 105), (2004, 2001, 105), (2003, 2001, 105),
                 (2002, 2003, 95), (2001, 2003, 40);
             """,
     ]

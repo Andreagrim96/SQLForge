@@ -24,9 +24,9 @@ struct ConsigliSQL: StrutturaComando {
         // Un testo enorme non è scritto a mano.
         guard esito.testo.utf8.count < 10_000 else { return [] }
         let regole = [
-            virgoletteDoppie, nullFraApici, confrontoConNull, nullInElenco, valoreDaSolo, colonnaDaSola, confrontiDiSeguito,
+            virgoletteDoppie, nullFraApici, confrontoConNull, nullInElenco, caseConValore, valoreDaSolo, colonnaDaSola, confrontiDiSeguito,
             maiVeroOSempre, segniFraCondizioni, calcoliConTesti, colonnaFraApici, modelloDiLike, percentualeSenzaLike, elencoInUnTesto,
-            limitiInvertiti, andFraColonne, tipoComeNome, numerazioneAutomatica, assegnazioneConSegno, dataSenzaApici, dataInAltraForma, migliaia, decimaliConVirgola, divisioneIntera, virgolaMancante,
+            limitiInvertiti, andFraColonne, tipoComeNome, tipoSconosciuto, numerazioneAutomatica, assegnazioneConSegno, dataSenzaApici, dataInAltraForma, migliaia, decimaliConVirgola, divisioneIntera, virgolaMancante,
             distinctFraParentesi, soloLaPrimaRiga, senzaGruppi, fuoriDaiGruppi, senzaCollegamento, leftJoinFiltrato, conteggioConLeftJoin,
             notInConNull,
         ]
@@ -257,6 +257,30 @@ struct ConsigliSQL: StrutturaComando {
         return nil
     }
 
+    /// «CASE email WHEN NULL», «CASE prezzo WHEN prezzo < 300», «CASE citta WHEN 'Roma' OR 'Milano'»: qui WHEN vuole un valore solo.
+    private func caseConValore() -> String? {
+        for i in comando.indices.dropFirst() where comando[i - 1].e("WHEN") {
+            // «CASE TRUE WHEN prezzo < 300» confronta apposta con una condizione.
+            guard let valore = valoreDiCase(i), let colonna = colonna(da: valore.lowerBound), colonna.fine == valore.upperBound - 1,
+                  !["TRUE", "FALSE"].contains(colonna.testo.uppercased()), let then = comando.indices[i...].first(where: { comando[$0].e("THEN") }),
+                  !comando[i..<then].contains(where: { $0.e("SELECT") }) else { continue }
+            let nome = colonna.testo, negato = comando[i].e("NOT")
+            func senzaValore(_ condizione: String) -> String { "Togli \(nome) dopo CASE" + (condizione.count > 60 ? "." : ": CASE WHEN \(condizione).") }
+            if then == (negato ? i + 2 : i + 1), comando[then - 1].e("NULL") {
+                return "WHEN \(negato ? "NOT " : "")NULL non è mai vero, nemmeno quando il dato \(negato ? "c’è" : "manca"). "
+                    + senzaValore("\(nome) IS \(negato ? "NOT " : "")NULL")
+            }
+            let inizio = "Con CASE \(nome) ogni WHEN cerca un valore solo, "
+            if (i..<then).contains(where: eConfronto) {
+                return inizio + "e una condizione vale soltanto 0 oppure 1. " + senzaValore(scritto(i..<then))
+            }
+            if then > i + 2, letterale(i), letterale(i + 2), comando[i + 1].e("OR") || comando[i + 1].e("AND") {
+                return inizio + "e \(scritto(i..<i + 3)) vale soltanto 0 oppure 1. " + unWhenPerValore(i, i + 2)
+            }
+        }
+        return nil
+    }
+
     /// «WHERE email», «ON c.id», «WHERE 'Roma'»
     private func colonnaDaSola() -> String? {
         for i in comando.indices where cominciaCondizione(i) {
@@ -322,6 +346,8 @@ struct ConsigliSQL: StrutturaComando {
             // In «BETWEEN 60 AND 2 * 60» il secondo limite non è 2.
             guard finisceCondizione(i + 4) || elemento(i + 4)?.tipo == .virgola, let fine = confrontato(con: i + 1) else { continue }
             let testi = [da, a].compactMap(\.valoreTesto), numeri = [da, a].compactMap { Double($0.valoreTesto ?? $0.testo) }
+            // «BETWEEN '10/02/2026' AND '01/03/2026'» ha già il consiglio sulla forma delle date.
+            guard !testi.contains(where: { Self.data($0) ?? $0 != $0 }) else { continue }
             func dopo(_ a: String, _ b: String) -> Bool { a != b && !Array(a.utf8).lexicographicallyPrecedes(Array(b.utf8)) }
             let invertiti: Bool
             if numeri.count == 2, !testi.isEmpty {
@@ -533,12 +559,21 @@ struct ConsigliSQL: StrutturaComando {
     /// «data = '10/03/2026'», «data = '10 marzo 2026'»
     private func dataInAltraForma() -> String? {
         for i in comando.indices {
-            // «strftime('%d/%m/%Y', data) = '10/03/2026'» è giusto così.
-            guard let testo = comando[i].valoreTesto, let data = Self.data(testo), data != testo, confrontato(con: i).map({ elemento($0)?.tipo }) != .chiude
-            else { continue }
+            guard let testo = comando[i].valoreTesto, let data = Self.data(testo), data != testo, !dateRiscritte(finoA: confrontato(con: i)) else { continue }
             return "Nell’archivio le date cominciano con l’anno, e mese e giorno hanno due cifre: '\(data)', non '\(testo)'."
         }
         return nil
+    }
+
+    /// «strftime('%d/%m/%Y', data) = '10/03/2026'», «giorno || '/' || SUBSTR(…) = '10/03/2026'»: qui la data in altra forma è giusta.
+    private func dateRiscritte(finoA i: Int?) -> Bool {
+        guard let i, elemento(i)?.tipo == .chiude, let aperta = apertura(di: i) else { return false }
+        if elemento(aperta - 2)?.testo == "||" || comando[aperta..<i].contains(where: { $0.testo == "||" }) { return true }
+        switch elemento(aperta - 1)?.maiuscolo {
+        case "STRFTIME": return elemento(aperta + 1)?.valoreTesto?.hasPrefix("%Y") != true
+        case "REPLACE", "SUBSTR", "SUBSTRING", "PRINTF", "FORMAT", "CONCAT", "CONCAT_WS": return true
+        default: return false
+        }
     }
 
     /// La data scritta come nell'archivio: 10/03/2026 e 2026-3-10 diventano 2026-03-10.
@@ -621,28 +656,33 @@ struct ConsigliSQL: StrutturaComando {
         }
         let generica = "moltiplica prima per 1.0"
         guard let dividendo = self.fattore(finoA: i - 1), let divisore = self.fattore(da: i + 1) else { return generica + "." }
-        func scritto(_ parte: Range<Int>) -> Substring {
-            esito.testo[comando[parte.lowerBound].intervallo.lowerBound..<comando[parte.upperBound - 1].intervallo.upperBound]
-        }
         let esempio = "\(scritto(dividendo)) * 1.0 / \(scritto(divisore))"
-        return generica + (esempio.count > 70 || esempio.contains("\n") ? "." : ": \(esempio).")
+        return generica + (esempio.count > 70 ? "." : ": \(esempio).")
     }
 
-    /// Il numero, la colonna, la funzione o la parentesi che comincia nella posizione `i`.
+    /// Il numero, la colonna, la funzione o la parentesi che comincia nella posizione `i`, con FILTER e OVER.
     private func fattore(da i: Int) -> Range<Int>? {
         if letterale(i) { return i..<(i + 1) }
         if let colonna = colonna(da: i) { return i..<(colonna.fine + 1) }
         let aperta = elemento(i)?.tipo == .apre ? i : i + 1
-        guard elemento(aperta)?.tipo == .apre else { return nil }
-        return chiusura(di: aperta).map { i..<($0 + 1) }
+        guard elemento(aperta)?.tipo == .apre, var fine = chiusura(di: aperta) else { return nil }
+        while let seguito = fineSeguito(fine + 1) { fine = seguito }
+        return i..<(fine + 1)
+    }
+
+    /// Dove finisce «FILTER (WHERE …)», «OVER (…)» oppure «OVER finestra», se comincia nella posizione `i`.
+    private func fineSeguito(_ i: Int) -> Int? {
+        guard let parola = elemento(i), parola.e("FILTER") || parola.e("OVER") else { return nil }
+        return elemento(i + 1)?.tipo == .apre ? chiusura(di: i + 1) : elemento(i + 1) == nil ? nil : i + 1
     }
 
     /// Lo stesso, per ciò che finisce nella posizione `i`.
     private func fattore(finoA i: Int) -> Range<Int>? {
         if letterale(i) { return i..<(i + 1) }
+        let aperta = elemento(i)?.tipo == .chiude ? apertura(di: i) : nil, introduce = (aperta ?? i) - 1
+        if fineSeguito(introduce) == i { return fattore(finoA: introduce - 1).map { $0.lowerBound..<(i + 1) } }
         if let colonna = colonna(finoA: i) { return colonna.inizio..<(i + 1) }
-        guard elemento(i)?.tipo == .chiude, let aperta = apertura(di: i) else { return nil }
-        return (elemento(aperta - 1)?.eNome == true ? aperta - 1 : aperta)..<(i + 1)
+        return aperta.map { (elemento(introduce)?.eNome == true ? introduce : $0)..<(i + 1) }
     }
 
     /// Vero se la divisione nella posizione `i` è senza dubbio fra numeri interi, compresi quelli che moltiplicano il dividendo.
@@ -666,7 +706,7 @@ struct ConsigliSQL: StrutturaComando {
             }
             let funzione = elemento(i + 1)?.tipo == .apre
             // COUNT dà un numero intero qualunque cosa conti.
-            if funzione, comando[i].maiuscolo == "COUNT" { i = (chiusura(di: i + 1) ?? i) + 1; continue }
+            if let fine = fineSeguito(i) ?? (funzione && comando[i].maiuscolo == "COUNT" ? chiusura(di: i + 1) : nil) { i = fine + 1; continue }
             switch comando[i].tipo {
             case .numero where Int(comando[i].testo) != nil, .operatore, .apre, .chiude: break
             case .nome where funzione && ["SUM", "MIN", "MAX", "ABS"].contains(comando[i].maiuscolo): break
@@ -702,16 +742,36 @@ struct ConsigliSQL: StrutturaComando {
         return nil
     }
 
+    /// Le colonne e le regole scritte fra le parentesi di CREATE TABLE.
+    private var definizioni: [Range<Int>] {
+        guard analisi.verbo == .create, let tabella = comando.firstIndex(where: { $0.e("TABLE") }),
+              let aperta = comando[tabella...].firstIndex(where: { $0.tipo == .apre }) else { return [] }
+        return voci(aperta + 1..<(chiusura(di: aperta) ?? comando.count), comando[aperta].profondita + 1)
+    }
+
     /// «CREATE TABLE sedi (id, INTEGER)», «CREATE TABLE sedi (INTEGER id)»
     private func tipoComeNome() -> String? {
-        guard let tabella = comando.firstIndex(where: { $0.e("TABLE") }), let aperta = comando[tabella...].firstIndex(where: { $0.tipo == .apre })
-        else { return nil }
         let tipi: Set<String> = ["INTEGER", "INT", "TEXT", "REAL", "NUMERIC", "VARCHAR"]
-        let tipo = voci(aperta + 1..<(chiusura(di: aperta) ?? comando.count), comando[aperta].profondita + 1).first {
+        let tipo = definizioni.first {
             // In «text TEXT» il primo è davvero un nome.
             tipi.contains(comando[$0.lowerBound].maiuscolo) && !($0.count > 1 && tipi.contains(comando[$0.lowerBound + 1].maiuscolo))
         }
         return tipo.map { "Qui \(comando[$0.lowerBound].testo) è diventato il nome di una colonna. Prima va il nome e poi il tipo, senza virgola: id INTEGER." }
+    }
+
+    /// «id INTEGR PRIMARY KEY», «nome TESTO», «nome TEXT NON NULL»: SQLite accetta come tipo qualunque parola.
+    private func tipoSconosciuto() -> String? {
+        for voce in definizioni where comando[voce.lowerBound].eNome {
+            let parole = voce.dropFirst().prefix { comando[$0].tipo == .nome }
+            if let ultima = parole.last, comando[ultima].maiuscolo == "NON", elemento(ultima + 1)?.e("NULL") == true {
+                return "SQLite ha letto \(comando[ultima].testo) come parte del tipo, e \(comando[voce.lowerBound].testo) accetta anche i dati mancanti. Scrivi NOT NULL."
+            }
+            guard let primo = parole.first, !ErroreDiScrittura.tipi.contains(comando[primo].maiuscolo) else { continue }
+            let italiani = ["INTERO": "INTEGER", "TESTO": "TEXT", "REALE": "REAL"], tipo = comando[primo].testo
+            guard let voluto = italiani[tipo.uppercased()] ?? ErroreDiScrittura.piuSimile(tipo, ["INTEGER", "TEXT", "REAL", "NUMERIC"]) else { continue }
+            return "SQLite accetta come tipo qualunque parola, ma \(tipo) non è un tipo che conosce: scrivi \(voluto)."
+        }
+        return nil
     }
 
     /// «CREATE TABLE sedi (id INT AUTO_INCREMENT PRIMARY KEY)»: per SQLite è il nome di un tipo, e id resta senza valore.
@@ -795,10 +855,10 @@ struct ConsigliSQL: StrutturaComando {
 
     /// «SELECT nome, COUNT(*) FROM clienti»
     private func senzaGruppi() -> String? {
-        for lettura in letture where lettura.parti["GROUP"] == nil && lettura.parti["FROM"] != nil && !fonti(lettura).contains(where: \.temporanea) {
+        for lettura in letture where lettura.parti["GROUP"] == nil && lettura.parti["FROM"] != nil {
             let voci = voci(lettura.selezione, lettura.livello)
             guard let funzione = voci.first(where: { riassume($0, con: ["COUNT", "SUM", "AVG"]) }), !voci.contains(where: { riassume($0, con: ["MIN", "MAX"]) }),
-                  let colonna = voci.lazy.compactMap(soloColonna).first?.testo else { continue }
+                  let colonna = voci.lazy.compactMap(soloColonna).first?.testo, !fonti(lettura).contains(where: puoAvereUnaRiga) else { continue }
             let nome = funzione.first { ["COUNT", "SUM", "AVG"].contains(comando[$0].maiuscolo) }.map { comando[$0].maiuscolo } ?? "COUNT"
             return "Senza GROUP BY \(nome) riassume tutte le righe in una sola, e \(colonna) viene da una riga qualsiasi. "
                 + "Per avere un risultato per ogni \(colonna) aggiungi GROUP BY \(colonna)."
@@ -835,6 +895,8 @@ struct ConsigliSQL: StrutturaComando {
         let conAs: Bool
         /// Una CTE, una query fra parentesi o una vista: le sue colonne sono il risultato di un'altra query.
         let temporanea: Bool
+        /// Vero per una vista: esiste nell'archivio, quindi si può leggere per contarne le righe.
+        let vista: Bool
         /// La parola che la introduce: FROM, JOIN, LEFT, CROSS, NATURAL oppure una virgola.
         let introdotta: String
         /// Gli elementi della sua condizione, dopo ON o USING.
@@ -860,8 +922,8 @@ struct ConsigliSQL: StrutturaComando {
             let condizione = (i..<fine).first { qui($0) && (comando[$0].e("ON") || comando[$0].e("USING")) }
             // «LEFT» prima del JOIN seguente non fa parte della condizione.
             let coda = condizione.map { c in (c + 1..<fine).last { !["LEFT", "INNER", "CROSS", "OUTER", "NATURAL"].contains(comando[$0].maiuscolo) }.map { $0 + 1 } ?? fine }
-            let nome = interna ? nil : comando[inizio].nomePulito
-            return Fonte(nome: nome, alias: alias, conAs: conAs, temporanea: interna || cte.contains(nome?.lowercased() ?? "") || !archivio.haTabella(nome ?? ""),
+            let nome = interna ? nil : comando[inizio].nomePulito, daCTE = cte.contains(nome?.lowercased() ?? ""), tabella = archivio.haTabella(nome ?? "")
+            return Fonte(nome: nome, alias: alias, conAs: conAs, temporanea: interna || daCTE || !tabella, vista: !interna && !daCTE && !tabella,
                          introdotta: comando[prima].tipo == .virgola ? "," : comando[prima].e("JOIN") ? tipo ?? "JOIN" : "FROM",
                          legame: condizione.flatMap { c in coda.map { c + 1..<max(c + 1, $0) } })
         }
@@ -871,11 +933,12 @@ struct ConsigliSQL: StrutturaComando {
     private func senzaCollegamento() -> String? {
         for lettura in letture {
             let fonti = fonti(lettura)
-            guard fonti.count > 1, !fonti.contains(where: \.temporanea) else { continue }
-            // Una condizione che nomina colonne di due tabelle le collega, anche in WHERE o dentro una funzione.
+            guard fonti.count > 1, !fonti.contains(where: puoAvereUnaRiga) else { continue }
+            // Una condizione che nomina colonne di due tabelle le collega, anche in WHERE o dentro una funzione. Quella della query
+            // esterna, che qui vale -1, ha una riga per volta: due tabelle collegate con lei non si moltiplicano.
             var gruppi = fonti.indices.map { Set([$0]) }
             for condizione in fonti.compactMap(\.legame).flatMap({ condizioni($0, lettura.livello) }) + condizioni(lettura.parti["WHERE"], lettura.livello) {
-                let citate = fonti.indices.filter { nomina(condizione, fonti[$0]) }
+                let citate = fonti.indices.filter { nomina(condizione, fonti[$0]) } + (nominaAltro(condizione, fonti) ? [-1] : [])
                 let unito = gruppi.filter { !$0.isDisjoint(with: citate) }.reduce(Set(citate)) { $0.union($1) }
                 gruppi = gruppi.filter { $0.isDisjoint(with: unito) } + (unito.isEmpty ? [] : [unito])
             }
@@ -884,8 +947,7 @@ struct ConsigliSQL: StrutturaComando {
                 fonti[n].legame == nil && !["CROSS", "NATURAL"].contains(fonti[n].introdotta) && gruppi.contains { $0.min() == n }
             }
             // Una tabella con una riga sola non moltiplica nulla.
-            guard let sola = sole.first.map({ fonti[$0] }), let nome = sola.nome, let prima = fonti[0].nome,
-                  prova("SELECT 1 FROM \(nomeSQL(nome)) LIMIT 2")?.righe.count == 2 else { continue }
+            guard let sola = sole.first.map({ fonti[$0] }), let nome = sola.nome, let prima = fonti[0].nome, piuRighe(nome) else { continue }
             let coppia = uguali(prima, nome) ? "\(fonti[0].chiamata) e \(sola.chiamata)" : "\(prima) e \(nome)"
             return (sola.introdotta == "," ? "Fra \(coppia) manca il collegamento" : "Dopo JOIN \(nome) manca ON")
                 + ": ogni riga si è abbinata a tutte le righe di \(nome). "
@@ -894,19 +956,26 @@ struct ConsigliSQL: StrutturaComando {
         return nil
     }
 
-    /// Le singole condizioni di una parte della query, unite fra loro da AND e OR.
-    private func condizioni(_ parte: Range<Int>?, _ livello: Int) -> [Range<Int>] {
-        guard let parte, !parte.isEmpty else { return [] }
-        let unioni = parte.filter { (comando[$0].e("AND") && !limiteDiBetween($0) || comando[$0].e("OR")) && comando[$0].profondita == livello }
-        return zip([parte.lowerBound] + unioni.map { $0 + 1 }, unioni + [parte.upperBound]).filter { $0 < $1 }.map { $0..<$1 }
-    }
+    private func piuRighe(_ tabella: String) -> Bool { prova("SELECT 1 FROM \(nomeSQL(tabella)) LIMIT 2")?.righe.count == 2 }
 
-    /// Vero se fra gli elementi `parte` c'è una colonna della tabella.
+    /// Vero per il risultato di un'altra query, che può essere una riga sola: per una vista basta guardare.
+    private func puoAvereUnaRiga(_ fonte: Fonte) -> Bool { fonte.temporanea && !(fonte.vista && piuRighe(fonte.nome ?? "")) }
+
+    /// Vero se fra gli elementi `parte` c'è una colonna della tabella. Di una vista non si conoscono le colonne: vale ogni nome da solo.
     private func nomina(_ parte: Range<Int>, _ fonte: Fonte) -> Bool {
         parte.contains { i in
             guard comando[i].eNome, elemento(i - 1)?.tipo != .punto else { return false }
             if elemento(i + 1)?.tipo == .punto { return uguali(comando[i].nomePulito, fonte.chiamata) }
-            return elemento(i + 1)?.tipo != .apre && archivio.tipo(comando[i].nomePulito, in: fonte.nome ?? "") != nil
+            return elemento(i + 1)?.tipo != .apre && (fonte.vista || archivio.tipo(comando[i].nomePulito, in: fonte.nome ?? "") != nil)
+        }
+    }
+
+    /// Vero se fra gli elementi `parte` c'è una colonna che non viene da queste fonti: è della query esterna.
+    private func nominaAltro(_ parte: Range<Int>, _ fonti: [Fonte]) -> Bool {
+        parte.contains { i in
+            let dopo = elemento(i + 1)?.tipo
+            guard comando[i].eNome, dopo != .apre, elemento(i - 1)?.tipo != .punto, !fonti.contains(where: { nomina(i..<i + 1, $0) }) else { return false }
+            return dopo == .punto || esiste(colonna: comando[i].testo)
         }
     }
 

@@ -298,7 +298,7 @@ public struct SpiegatoreErrori: Sendable {
             }
         }
 
-        if let testo = punto.flatMap({ nomeDato(nome, $0, caso) }) { return testo }
+        if let testo = punto.flatMap({ colonnaDaCambiare(nome, $0, caso) ?? nomeDato(nome, $0, caso) ?? nomeDiCTE(nome, $0, caso) }) { return testo }
 
         var testo = "Nessuna delle tabelle usate ha una colonna chiamata \(nome)."
         let prima = punto.flatMap { caso.elemento($0 - 1) }
@@ -331,6 +331,28 @@ public struct SpiegatoreErrori: Sendable {
             testo += " Le colonne di \(citate[0].nome) sono \(citate[0].campi.joined(separator: ", "))."
         }
         return testo
+    }
+
+    /// «UPDATE clienti SET stato = 'pagato'»: la colonna da cambiare è di un'altra tabella.
+    private func colonnaDaCambiare(_ nome: String, _ punto: Int, _ caso: CasoErrore) -> String? {
+        guard caso.verbo == "UPDATE", let tabella = caso.elemento(1).flatMap({ caso.scenario?.tabella($0.nomePulito) }), !tabella.haCampo(nome),
+              let prima = caso.elemento(punto - 1), prima.e("SET") || prima.tipo == .virgola && caso.aperte(prima: punto).isEmpty,
+              caso.elemento(punto + 1)?.testo == "=", caso.clausola(punto) == "SET",
+              let altre = caso.scenario?.tabelle.filter({ $0.haCampo(nome) }).map(\.nome), let altra = altre.first else { return nil }
+        let valore = caso.elemento(punto + 2).flatMap { nuovo -> String? in
+            let dopo = caso.elemento(punto + 3)
+            return [.testo, .numero].contains(nuovo.tipo) && (dopo == nil || dopo?.tipo == .virgola || dopo?.e("WHERE") == true) ? nuovo.testo + "." : nil
+        } ?? "…"
+        return "\(nome) non è una colonna di \(tabella.nome), ma di \(altre.inParole). UPDATE cambia soltanto la tabella che nomina: "
+            + "scrivi UPDATE \(altra) SET \(nome) = \(valore)"
+    }
+
+    /// «WITH media AS (…) … WHERE prezzo > media»: una CTE è una tabella, e il suo valore sta in una colonna.
+    private func nomeDiCTE(_ nome: String, _ punto: Int, _ caso: CasoErrore) -> String? {
+        guard let cte = caso.nomiCTE.first(where: { uguali($0, nome) }) else { return nil }
+        let inizio = "\(cte) è una CTE, non una colonna. ", colonna = caso.primaColonna(dellaCTE: cte)
+        guard caso.fonti(visteDa: punto).contains(where: { uguali($0.nome ?? "", cte) }) else { return inizio + perLeggere(colonna ?? "…", da: cte, punto, caso) }
+        return colonna.flatMap { $0 == "*" ? nil : inizio + "Scrivi il nome di una sua colonna, per esempio \($0)." }
     }
 
     /// «prezzo * scorte AS cent, cent / 100.0»: un nome dato con AS, usato dove SQLite non lo conosce.

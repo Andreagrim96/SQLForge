@@ -98,10 +98,8 @@ final class AreaLavoro: ObservableObject, Identifiable {
     }
 
     /// Esegue il testo, o solo la parte selezionata, sulla copia attuale.
-    /// - Parameter ricomincia: parte da una copia nuova, come per gli esempi.
-    func esegui(ricomincia: Bool = false, alTermine: ((EsitoEsecuzione) -> Void)? = nil) {
+    func esegui(alTermine: ((EsitoEsecuzione) -> Void)? = nil) {
         guard !inCorso, haTesto else { return }
-        if ricomincia { sessione = nil }
         let brano = selezione ?? Brano(testo: testo), parte = selezione != nil
         let righePrima = testo.utf16.prefix(brano.inizio).filter { $0 == 10 }.count
         let sessione: SessioneSQL

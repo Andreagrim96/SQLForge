@@ -3,7 +3,7 @@ import SQLForgeCore
 import SQLForgeUI
 
 // Uso: CollaudoInterfaccia <cartella delle foto> <parte> [profilo]
-// Parti: inizio, 1-32 (un intervallo di lezioni), pratica, aiuti, verifica, esame, simulatore, appunti, stampa,
+// Parti: inizio, 1-32 (un intervallo di lezioni), percorso, pratica, aiuti, verifica, esame, simulatore, appunti, stampa,
 //        contorno (installazione, impostazioni, menu), stretta (finestra piccola),
 //        scrivi-e-chiudi e poi ripresa (con lo stesso profilo).
 // seconda-copia non è una parte: la avvia «scrivi-e-chiudi» per aprire l'app due volte sugli stessi dati.

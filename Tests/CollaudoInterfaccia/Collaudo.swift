@@ -18,9 +18,11 @@ final class Collaudo {
     var corso: Corso { materiale.corso }
 
     /// Fotografa la pagina e controlla che ciò che si vede sia intero e risponda dove si vede.
-    private func fotografa(_ nome: String) async throws {
+    func fotografa(_ nome: String) async throws {
         await controlla(automa.areeSpostate.isEmpty, "\(nome): contenuto spostato \(automa.areeSpostate)")
-        await controlla((automa.testiTagliati + automa.archiviSpezzati).isEmpty, "\(nome): testi tagliati \(automa.testiTagliati + automa.archiviSpezzati)")
+        await controlla(automa.fuoriDaiLati.isEmpty, "\(nome): fuori dalla finestra \(automa.fuoriDaiLati)")
+        func tagliati() -> [String] { automa.testiTagliati + automa.archiviSpezzati + automa.celleTagliate }
+        await controlla(tagliati().isEmpty, "\(nome): testi tagliati \(tagliati())")
         try automa.fotografa(nome)
     }
 
@@ -33,14 +35,14 @@ final class Collaudo {
     }
 
     /// Lo stesso per una pagina lunga, che entra tutta in una finestra molto alta.
-    private func fotografaIntera(_ nome: String) async throws {
+    func fotografaIntera(_ nome: String) async throws {
         try await automa.ridimensiona(altezza: 6000)
         try await fotografa(nome)
-        try await automa.ridimensiona(altezza: 820)
+        try await automa.ridimensiona()
     }
 
     /// Su un Mac lento una parte della pagina può arrivare un attimo dopo: prima di dire che manca, si riguarda per un po'.
-    private func controlla(_ condizione: @autoclosure () -> Bool, _ descrizione: @autoclosure () -> String) async {
+    func controlla(_ condizione: @autoclosure () -> Bool, _ descrizione: @autoclosure () -> String) async {
         let fine = Date().addingTimeInterval(3 * Automa.lentezza)
         while !condizione() {
             guard Date() < fine else {
@@ -56,6 +58,7 @@ final class Collaudo {
         do {
             switch parte {
             case "inizio": try await inizio()
+            case "percorso": try await percorso()
             case "pratica": try await pratica()
             case "aiuti": try await aiuti()
             case "verifica": try await verifica()
@@ -218,13 +221,29 @@ final class Collaudo {
         if lezione.esempio.controllo != nil {
             try await automa.premi("Esegui il controllo")
             try await automa.attendi("\(lezione.id): esito del controllo") { self.automa.mostra("Il tuo controllo") }
+            // Il testo di un piano cambia con la versione di SQLite: lì si confrontano le colonne dell'indice.
+            let confronto = lezione.esempio.atteso.controlloStabile.map { "lette con \($0)." } ?? "Controllo di riferimento"
+            await controlla(automa.mostra(confronto), "\(lezione.id): accanto al proprio controllo c’è quello con cui confrontarlo")
         }
         try await fotografa("\(lezione.id)-esempio")
+
+        // Restringendo la finestra le righe vanno a capo, e l'editor cresce con loro.
+        automa.finestra.setContentSize(NSSize(width: 900, height: 600))
+        try await automa.pausa(0.25)
+        await controlla(tuttoVisibile(lezione.esempio.id), "\(lezione.id): in una finestra ristretta l’esempio si legge per intero")
+        automa.finestra.setContentSize(NSSize(width: 1280, height: 820))
+        try await automa.pausa(0.15)
+    }
+
+    /// Vero se l'editor è alto quanto il suo testo.
+    private func tuttoVisibile(_ id: String) -> Bool {
+        guard let editor = automa.editor(id), let area = editor.enclosingScrollView else { return false }
+        return editor.frame.height <= area.contentSize.height + 1
     }
 
     // MARK: Pratica
 
-    private func celle(_ griglia: NSTableView) -> [[String]] {
+    func celle(_ griglia: NSTableView) -> [[String]] {
         (0..<griglia.numberOfRows).map { riga in
             (0..<griglia.numberOfColumns).map { colonna in
                 (griglia.view(atColumn: colonna, row: riga, makeIfNecessary: true) as? NSTableCellView)?.textField?.stringValue ?? ""
@@ -232,18 +251,18 @@ final class Collaudo {
         }
     }
 
-    private var griglie: [NSTableView] { automa.viste(NSTableView.self).filter { !($0 is NSOutlineView) } }
+    var griglie: [NSTableView] { automa.viste(NSTableView.self).filter { !($0 is NSOutlineView) } }
 
     /// Le celle della prima tabella di risultati.
-    private var primeCelle: [[String]] { griglie.first.map(celle) ?? [] }
+    var primeCelle: [[String]] { griglie.first.map(celle) ?? [] }
 
     /// Quanto spazio resta fra la barra della lezione e l'inizio di un esercizio.
-    private func distanza(_ esercizio: String) -> CGFloat {
+    func distanza(_ esercizio: String) -> CGFloat {
         let barra = automa.pulsante("Vai a Esercizio \(esercizio.suffix(1))")?.riquadro.minY ?? 0
         return barra - (automa.elementi().first { $0.testo == esercizio }?.riquadro.maxY ?? 0)
     }
 
-    private func apri(_ id: String) async throws {
+    func apri(_ id: String) async throws {
         guard let lezione = corso.lezione(id) else { throw Problema("Lezione \(id) assente") }
         try await automa.apriSezione("Lezioni")
         try await automa.premi("Lezione \(id.dropFirst()), \(lezione.titolo)")
@@ -319,6 +338,23 @@ final class Collaudo {
         try await fotografa("lezione-completata")
         await controlla(automa.pulsante("02  Nomi e valori distinti") != nil, "Alla fine si passa alla lezione successiva")
         try await editorIndipendenti()
+        try await esempiDiSeguito()
+    }
+
+    /// Negli esempi ogni comando continua dal precedente: le lezioni chiedono di ripetere una modifica e di leggere la vista appena creata.
+    private func esempiDiSeguito() async throws {
+        try await apri("L26")
+        for _ in 1...2 { try await automa.premi("Esegui", dopo: "Esempio guidato") }
+        try await automa.premi("Esegui il controllo")
+        try await automa.attendi("controllo di X26") { !self.griglie.isEmpty }
+        await controlla(primeCelle == [["1", "50"]], "X26: due esecuzioni di seguito portano la Penna a 50 pezzi, non \(primeCelle)")
+        try await apri("L30")
+        try await automa.premi("Esegui", dopo: "Esempio guidato")
+        try await automa.attendi("vista creata") { self.automa.mostra("Vista creata.") }
+        try await automa.scrivi("SELECT * FROM aperti ORDER BY priorita, id;", in: "X30")
+        try await automa.premi("Esegui", dopo: "Esempio guidato")
+        try await automa.attendi("lettura della vista") { !self.griglie.isEmpty }
+        await controlla(griglie.first?.numberOfRows == 7, "X30: la vista appena creata si legge con il comando seguente")
     }
 
     /// In una lezione gli editor sono quattro: annullare o scrivere un nome riguarda solo quello in uso.
@@ -431,7 +467,7 @@ final class Collaudo {
     private var cartellaDati: URL { URL(fileURLWithPath: String(cString: getenv("SQLFORGE_DATI"))) }
 
     /// La finestra di conferma agganciata a quella principale.
-    private var dialogo: NSWindow? { automa.finestra.attachedSheet ?? NSApp.windows.first { $0.isVisible && $0 is NSPanel && $0 !== automa.finestra && $0.sheetParent != nil } }
+    var dialogo: NSWindow? { automa.finestra.attachedSheet ?? NSApp.windows.first { $0.isVisible && $0 is NSPanel && $0 !== automa.finestra && $0.sheetParent != nil } }
 
     /// Chiude il foglio aperto sopra la finestra con il suo pulsante «Chiudi».
     private func chiudiFoglio() async throws {
@@ -445,7 +481,7 @@ final class Collaudo {
         try await automa.pausa(0.2)
     }
 
-    private func premiNelDialogo(_ titolo: String, _ dialogo: NSWindow? = nil) async throws {
+    func premiNelDialogo(_ titolo: String, _ dialogo: NSWindow? = nil) async throws {
         func cerca(_ vista: NSView) -> NSButton? {
             if let pulsante = vista as? NSButton, pulsante.title == titolo { return pulsante }
             return vista.subviews.lazy.compactMap(cerca).first
@@ -484,11 +520,13 @@ final class Collaudo {
         try await automa.premi("Esegui", dopo: modulo.prova[0].consegna)
         try await automa.attendi("primo risultato di T1.1") { self.griglie.first?.numberOfColumns == 1 }
         await controlla(!automa.mostra("Senza una virgola davanti"), "Durante la prova «Esegui» non dà consigli")
-        try await automa.scrivi("SELECT titolo, anno FROM libri;", in: "T1.1")
+        // Una colonna di troppo: la sequenza resta da giudicare a chi studia.
+        let risposte = ["T1.1": "SELECT id, titolo, anno FROM libri WHERE anno >= 2020 ORDER BY anno, id;", "T1.2": "SELECT DISTINCT cita FROM clienti;"]
+        try await automa.scrivi(risposte["T1.1"]!, in: "T1.1")
         try await automa.premi("Esegui", dopo: modulo.prova[0].consegna)
-        try await automa.attendi("risultato di T1.1") { self.griglie.first?.numberOfColumns == 2 }
+        try await automa.attendi("risultato di T1.1") { self.griglie.first?.numberOfColumns == 3 }
         await controlla(!automa.mostra("Risposta corretta"), "Durante la prova «Esegui» non dà giudizi")
-        try await automa.scrivi("SELECT DISTINCT cita FROM clienti;", in: "T1.2")
+        try await automa.scrivi(risposte["T1.2"]!, in: "T1.2")
         try await fotografa("verifica-in-corso")
         try await consegna()
         await controlla(automa.mostra("Non superata"), "La verifica incompleta non è superata")
@@ -498,6 +536,10 @@ final class Collaudo {
         await controlla(automa.testi.filter { $0.testo == "Colonna non trovata" }.count == 1, "La revisione spiega l’errore, una volta sola")
         try await fotografa("verifica-revisione")
         try await fotografaIntera("verifica-revisione-intera")
+        let attesa = try revisore.correggi(modulo: modulo, quiz: Dictionary(uniqueKeysWithValues: modulo.quiz.map { ($0.id, "A") }), sql: risposte)
+        try await controllaRevisione(attesa, risultatoDi: "T1.1")
+        try await revisioneStretta()
+        try await collegamentiDiRipasso(attesa)
         try await automa.premi("Ripeti la verifica")
         try await automa.attendi("nuovo foglio") { self.automa.editor("T1.1")?.string == "" }
         await controlla(true, "La verifica si può ripetere da un foglio bianco")
@@ -515,15 +557,15 @@ final class Collaudo {
     }
 
     /// Le soluzioni lette dal file del corso: l'app non le mostra prima della consegna.
-    private lazy var chiavi: [String: [String: Any]] = {
+    lazy var chiavi: [String: [String: Any]] = {
         guard let cartella = ModelloApp.cartellaMateriali,
               let dati = try? Data(contentsOf: cartella.appendingPathComponent("contenuti/soluzioni.json")) else { return [:] }
         return (try? JSONSerialization.jsonObject(with: dati)) as? [String: [String: Any]] ?? [:]
     }()
 
-    private func soluzione(_ id: String) -> String { chiavi[id]?["sql"] as? String ?? "" }
+    func soluzione(_ id: String) -> String { chiavi[id]?["sql"] as? String ?? "" }
 
-    private func consegna() async throws {
+    func consegna() async throws {
         try await automa.premi("Consegna", esatta: true)
         try await automa.attendi("conferma della consegna") { self.dialogo != nil }
         try await premiNelDialogo("Consegna")
@@ -544,24 +586,36 @@ final class Collaudo {
             materiale.valutazione.controlliEsame[prova.id].map { !automa.mostra($0) } ?? true
         }, "I controlli dell’esame restano nascosti fino alla consegna")
         // F6 senza ROLLBACK: il database torna com'era solo in apparenza.
-        try await automa.scrivi("""
+        let confermato = """
             BEGIN;
             UPDATE ticket SET tecnico_id = 5 WHERE id = 9 AND chiusura IS NULL AND tecnico_id IS NULL;
             SELECT id, tecnico_id FROM ticket WHERE id = 9;
             COMMIT;
-            """, in: "F6")
+            """
+        try await automa.scrivi(confermato, in: "F6")
         try await automa.premi("Esegui", dopo: corso.esame.prove[5].consegna)
         try await automa.attendi("risultato di F6") { !self.griglie.isEmpty }
         await controlla(primeCelle == [["9", "5"]], "F6: durante la transazione il ticket 9 ha il tecnico 5")
         try await fotografa("esame-in-corso")
-        try await automa.scrivi(soluzione("F1"), in: "F1")
+        // F3 arrotonda senza ROUND, quindi un punto lo decide chi studia. F7 crea anche una tabella che nessuno ha chiesto.
+        let risposte = ["F1": soluzione("F1"), "F6": confermato, "F7": soluzione("F7") + " CREATE TABLE altra (testo TEXT);", "F3": """
+            SELECT area, COUNT(*) AS n, COUNT(*) - COUNT(chiusura) AS aperte,
+                   CAST(1000.0 * (COUNT(*) - COUNT(chiusura)) / COUNT(*) + 0.5 AS INTEGER) / 10.0 AS pct
+            FROM ticket WHERE apertura >= '2026-02-01' AND apertura < '2026-03-01' GROUP BY area;
+            """]
+        for (id, risposta) in risposte where id != "F6" { try await automa.scrivi(risposta, in: id) }
+        let frase = "Una riga è un ticket urgente ancora aperto."
+        try await automa.compila("La tua spiegazione", frase)
         try await consegna()
-        // F6 conserva tabella, condizioni e seconda serie, dove il ticket è già assegnato e nulla cambia.
-        await controlla(automa.mostra("Non superato") && automa.mostra("8 punti verificati dal programma."), "Con F1 giusto e F6 confermato: 8 punti, non superato")
+        // F1 vale 5 punti e F3 4. F6 ne conserva 3: tabella, condizioni e seconda serie, dove il ticket è già assegnato e nulla cambia.
+        await controlla(automa.mostra("Non superato") && automa.mostra("12 punti verificati dal programma. 1 in attesa"), "F1 giusto, F3 da rivedere, F6 confermato: 12 punti, non superato")
         await controlla(automa.mostra("ROLLBACK eseguito davvero in F6: non raggiunto"), "Senza ROLLBACK il requisito di F6 manca")
         await controlla(automa.mostra(materiale.valutazione.controlliEsame["F6"]!), "Dopo la consegna compaiono i controlli dell’esame")
         try await fotografa("esame-revisione")
         try await fotografaIntera("esame-revisione-intera")
+        let attesa = try revisore.correggiEsame(sql: risposte, frasi: ["F1": frase])
+        try await controllaRevisione(attesa, risultatoDi: "F3")
+        try await autovalutazioneInRevisione(attesa, "F3")
 
         // Si ripetono solo i compiti deboli, poi l'esame riesce e si stampa.
         try await automa.premi("Ripeti i compiti deboli")
@@ -676,9 +730,8 @@ final class Collaudo {
         try await apri("L24")
         let esercizio = corso.lezione("L24")!.esercizi[1], giusta = FormattatoreSQL.formatta(soluzione(esercizio.id))
         func alto(_ quando: String) async throws {
-            guard let editor = automa.editor(esercizio.id), let area = editor.enclosingScrollView else { throw Problema("Manca l’editor") }
-            await controlla(editor.string.components(separatedBy: "\n").count > 4 && editor.frame.height <= area.contentSize.height + 1,
-                            "\(quando): l’editor mostra tutta la risposta, \(area.contentSize.height) punti su \(editor.frame.height)")
+            await controlla((automa.editor(esercizio.id)?.string.components(separatedBy: "\n").count ?? 0) > 4 && tuttoVisibile(esercizio.id),
+                            "\(quando): l’editor mostra tutta la risposta")
             try await fotografa("piccola-\(esercizio.id)-\(quando)")
         }
         for (testo, pulsante, atteso) in [(giusta, "Esegui", "Il tuo risultato"), (giusta, "Verifica", "Risposta corretta"),

@@ -266,13 +266,23 @@ final class VistaAppunti: NSTextView {
         if contenuto == punto {
             insertText("", replacementRange: NSRange(location: riga.location, length: (contenuto as NSString).length))
         } else if scelta.location >= riga.location + (punto as NSString).length {
-            insertText("\n" + punto, replacementRange: scelta)
+            insertText("\n" + punto, replacementRange: oltreIlPunto(scelta))
         } else if scelta.length == 0 {
             // Prima del punto: la voce scende intera, con il punto che ha già.
             insertText("\n", replacementRange: NSRange(location: riga.location, length: 0))
         } else {
             super.insertNewline(sender)
         }
+    }
+
+    /// Una selezione che finisce nel punto di un'altra voce si allarga fino al suo testo: di punti ne serve uno.
+    private func oltreIlPunto(_ scelta: NSRange) -> NSRange {
+        let testo = string as NSString
+        let ultima = testo.paragraphRange(for: NSRange(location: NSMaxRange(scelta), length: 0)), voce = testo.substring(with: ultima)
+        let punto = voce.prefix { $0 == " " } + Self.punto
+        let inizio = ultima.location + (punto as NSString).length
+        guard scelta.location < ultima.location, voce.hasPrefix(punto), NSMaxRange(scelta) < inizio else { return scelta }
+        return NSRange(location: scelta.location, length: inizio - scelta.location)
     }
 }
 

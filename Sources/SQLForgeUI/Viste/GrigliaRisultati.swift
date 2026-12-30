@@ -152,6 +152,10 @@ private struct TabellaAppKit: NSViewRepresentable {
         scorrimento.drawsBackground = true
         scorrimento.backgroundColor = NSColor(Colori.scheda)
         scorrimento.documentView = vista
+        scorrimento.quandoCambia = { [weak vista, weak scorrimento] in
+            guard let vista, let scorrimento else { return }
+            vista.coordinatore?.distribuisci(scorrimento.contentSize.width, in: vista)
+        }
         return scorrimento
     }
 
@@ -164,6 +168,8 @@ private struct TabellaAppKit: NSViewRepresentable {
     final class Coordinatore: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         private(set) var tabella: Tabella?
         private var numeriche: [Bool] = []
+        /// Quanto servirebbe a ogni colonna per mostrare i suoi valori per intero, e quanto ha ricevuto.
+        private var intere: [CGFloat] = [], assegnate: [CGFloat] = []
 
         func mostra(_ nuova: Tabella, in vista: NSTableView) {
             guard nuova != tabella else { return }
@@ -173,25 +179,44 @@ private struct TabellaAppKit: NSViewRepresentable {
                 return !valori.isEmpty && valori.allSatisfy(\.eNumero)
             }
             vista.tableColumns.forEach(vista.removeTableColumn)
+            intere = nuova.colonne.enumerated().map { indice, nome in larghezza(nome, nuova.righe.prefix(200).map { $0[indice] }) }
+            assegnate = intere.map { min($0, Self.massima) }
             for (indice, nome) in nuova.colonne.enumerated() {
                 let colonna = NSTableColumn(identifier: .init(String(indice)))
                 colonna.title = nome
                 colonna.headerCell = CellaTestata(textCell: nome)
                 colonna.headerCell.alignment = numeriche[indice] ? .right : .left
-                colonna.width = larghezza(nome, nuova.righe.prefix(200).map { $0[indice] })
+                colonna.width = assegnate[indice]
                 colonna.minWidth = 40
                 colonna.maxWidth = 1_200
                 vista.addTableColumn(colonna)
             }
+            distribuisci(vista.enclosingScrollView?.contentSize.width ?? 0, in: vista)
             vista.reloadData()
         }
+
+        /// Un testo lungo si ferma a una larghezza massima, ma prende lo spazio che a destra resterebbe vuoto.
+        func distribuisci(_ larghezza: CGFloat, in vista: NSTableView) {
+            guard intere.count == vista.tableColumns.count else { return }
+            var libero = max(0, floor(larghezza) - intere.reduce(0) { $0 + min($1, Self.massima) })
+            for (indice, colonna) in vista.tableColumns.enumerated() where intere[indice] > Self.massima {
+                let nuova = min(intere[indice], Self.massima + libero, colonna.maxWidth)
+                libero -= nuova - Self.massima
+                // Una colonna allargata o ristretta a mano resta com'è.
+                guard colonna.width == assegnate[indice], nuova != assegnate[indice] else { continue }
+                assegnate[indice] = nuova
+                colonna.width = nuova
+            }
+        }
+
+        private static let massima: CGFloat = 380
 
         private func larghezza(_ nome: String, _ valori: [ValoreSQL]) -> CGFloat {
             let testata = (nome as NSString).size(withAttributes: [.font: CellaTestata.carattere]).width
             let celle = valori.map {
                 (AspettoValore.testo($0) as NSString).size(withAttributes: [.font: Self.carattere]).width
             }.max() ?? 0
-            return min(max(testata, celle) + 26, 380)
+            return ceil(max(testata, celle)) + 26
         }
 
         static let carattere = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
@@ -300,6 +325,14 @@ private final class TestataTabella: NSTableHeaderView {
 }
 
 private final class ScorrimentoTabella: NSScrollView {
+    /// Chiamata quando le parti si ridispongono, per esempio perché la finestra è più larga.
+    var quandoCambia: () -> Void = {}
+
+    override func tile() {
+        super.tile()
+        quandoCambia()
+    }
+
     override func scrollWheel(with event: NSEvent) {
         let contenuto = documentView?.frame.height ?? 0
         let verticale = abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX)

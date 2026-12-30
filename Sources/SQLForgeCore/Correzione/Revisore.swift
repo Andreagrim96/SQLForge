@@ -6,6 +6,8 @@ public struct SoluzioneCommentata: Hashable, Sendable, Identifiable {
     public let sql: String
     public let spiegazione: String
     public let controllo: String?
+    /// Il comando da cui viene il riscontro quando il testo di `controllo` cambia con la versione di SQLite.
+    public let controlloStabile: String?
     public let esiti: [Esito]
 
     public struct Esito: Hashable, Sendable, Identifiable {
@@ -98,7 +100,7 @@ public struct Revisore: Sendable {
             }
         }
         return SoluzioneCommentata(id: id, sql: soluzione.sql, spiegazione: soluzione.spiegazione,
-                                   controllo: soluzione.controllo, esiti: esiti)
+                                   controllo: soluzione.controllo, controlloStabile: soluzione.atteso.controlloStabile, esiti: esiti)
     }
 
     /// Corregge una verifica di modulo.

@@ -160,13 +160,24 @@ struct CasoErrore: StrutturaComando {
         }
     }
 
-    /// Vero se la CTE dà sempre una riga sola, perché riassume una tabella intera.
+    /// Gli elementi della query di una CTE, senza le parentesi e senza ciò che sta in quelle interne.
+    private func query(dellaCTE nome: String) -> [Int] {
+        guard let query = AnalisiIstruzione(elementi: comando).query(dellaCTE: nome) else { return [] }
+        return query.filter { comando[$0].profondita == comando[query.lowerBound].profondita + 1 }
+    }
+
+    /// Vero se la CTE dà sempre una riga sola, perché riassume una tabella intera o non ne legge nessuna.
     func daUnaRiga(_ cte: String) -> Bool {
-        guard let query = AnalisiIstruzione(elementi: comando).query(dellaCTE: cte) else { return false }
-        let livello = comando[query.lowerBound].profondita + 1
-        let qui = query.filter { comando[$0].profondita == livello }
-        return qui.contains { ["COUNT", "SUM", "AVG", "MIN", "MAX"].contains(comando[$0].maiuscolo) && elemento($0 + 1)?.tipo == .apre }
-            && !qui.contains { ["GROUP", "OVER", "UNION"].contains(comando[$0].maiuscolo) }
+        let query = query(dellaCTE: cte), parole = Set(query.map { comando[$0].maiuscolo })
+        guard !query.isEmpty, parole.isDisjoint(with: ["GROUP", "OVER", "UNION"]) else { return false }
+        return !parole.contains("FROM") || query.contains { ["COUNT", "SUM", "AVG", "MIN", "MAX"].contains(comando[$0].maiuscolo) && elemento($0 + 1)?.tipo == .apre }
+    }
+
+    /// Come si legge la prima colonna di una CTE: con il suo nome, oppure con * se non ne ha uno ma è l'unica.
+    func primaColonna(dellaCTE nome: String) -> String? {
+        let query = query(dellaCTE: nome), fine = query.first { comando[$0].tipo == .virgola || comando[$0].e("FROM") }
+        guard let ultimo = fine.map({ $0 - 1 }) ?? query.last else { return nil }
+        return comando[ultimo].eNome ? comando[ultimo].nomePulito : fine.map { comando[$0].e("FROM") } ?? true ? "*" : nil
     }
 
     /// Le colonne della tabella che il comando sta creando.
@@ -195,7 +206,7 @@ struct CasoErrore: StrutturaComando {
         }
         if ["=", "==", "<>", "!=", "<", ">", "<=", ">=", "||"].contains(prima.testo) { return true }
         if ["LIKE", "GLOB", "BETWEEN", "THEN", "ELSE"].contains(prima.maiuscolo) { return true }
-        if prima.e("WHEN"), inValoreDiCase(i) { return true }
+        if prima.e("WHEN"), valoreDiCase(i) != nil { return true }
         if prima.e("AND"), limiteDiBetween(i - 1) { return true }
         // Un elenco dopo IN o VALUES, oppure un argomento dopo il primo, come in COALESCE(email, …).
         guard let aperta = aperte(prima: i).last, let introduce = elemento(aperta - 1) else { return false }

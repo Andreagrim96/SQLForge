@@ -35,7 +35,7 @@ Il programma è scritto in Swift, senza librerie esterne. Serve Xcode 26 o succe
 | `scripts/prova-dmg.sh <file.dmg>` | Prova l'app del DMG senza rete e senza i file del progetto |
 | `scripts/pubblica.sh` | Esegue tutto quanto sopra, poi pubblica su GitHub l'ultimo commit con il suo DMG |
 
-Per aprire il progetto in Xcode basta aprire `Package.swift` e scegliere lo schema SQLForge.
+In Xcode apri `Package.swift` e scegli lo schema SQLForge. Per avviare l'app da lì aggiungi allo schema la variabile d'ambiente `SQLFORGE_CORSO`, con il percorso completo di `Risorse/Corso_SQL`: solo nell'app costruita dagli script il corso è già dentro.
 
 ### Una versione per ogni commit
 
@@ -52,4 +52,4 @@ Dopo ogni commit su `main` si esegue `scripts/pubblica.sh`. Il numero di version
 | [Sources/SQLForgeUI](Sources/SQLForgeUI) | Finestre, editor, stampa |
 | [Tests](Tests) | Test automatici e collaudo dell'interfaccia |
 
-Il corso si aggiorna sostituendo i file in `Risorse/Corso_SQL`. All'avvio l'app controlla che non manchi nulla: se un file è incompleto spiega che cosa non va e non apre il corso a metà.
+Il corso si aggiorna sostituendo i file in `Risorse/Corso_SQL`. All'avvio l'app controlla che non manchi nulla: se un file è incompleto spiega che cosa non va e non apre il corso a metà. I test riconoscono i file dalla loro impronta, per accorgersi di una modifica involontaria: dopo un aggiornamento vanno scritte quelle nuove in [ContenutiTests.swift](Tests/SQLForgeCoreTests/ContenutiTests.swift).

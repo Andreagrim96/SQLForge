@@ -249,6 +249,9 @@ struct ConfrontoLettura {
         }
     }
 
+    /// Vero se la tabella ha queste colonne, una volta ciascuna. Allora si confrontano, anche se ce ne sono altre.
+    static func mostra(_ nomi: [String], _ tabella: Tabella) -> Bool { proietta(tabella, sulle: nomi) != nil }
+
     private static func proietta(_ tabella: Tabella, sulle nomi: [String]) -> [[ValoreSQL]]? {
         var posizioni: [Int] = []
         for nome in nomi {

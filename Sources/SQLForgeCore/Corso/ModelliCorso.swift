@@ -191,6 +191,11 @@ public struct Scenario: Decodable, Hashable, Sendable, Identifiable {
 
     /// I legami scritti nel file come «tabella.colonna → tabella.colonna».
     public var legami: [Legame] { relazioni.compactMap(Legame.init(relazione:)) }
+
+    /// Le colonne con il nome delle cose, scritte subito dopo id: nome, titolo, oggetto. Due righe possono averlo uguale.
+    var nomiDelleCose: Set<String> {
+        Set(tabelle.map(\.campi).filter { $0.count > 1 && $0[0] == "id" && !$0[1].hasSuffix("_id") }.map { $0[1] })
+    }
 }
 
 /// Una chiave esterna fra due tabelle.
