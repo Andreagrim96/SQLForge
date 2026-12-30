@@ -1,0 +1,3 @@
+/* L'app è solo in italiano: con questa cartella macOS usa l'italiano anche nei menu e nelle finestre di sistema. */
+"CFBundleDisplayName" = "SQLForge";
+"CFBundleName" = "SQLForge";

@@ -1,0 +1,12 @@
+SQLForge
+
+1. Trascina SQLForge nella cartella Applicazioni.
+2. Apri SQLForge dalla cartella Applicazioni.
+
+Al primo avvio macOS può bloccare l'app, perché non passa dall'App Store.
+In quel caso chiudi l'avviso, apri Impostazioni di Sistema, scegli
+Privacy e sicurezza, scorri fino al messaggio su SQLForge e premi
+«Apri comunque». Serve una volta sola.
+
+SQLForge funziona con macOS 13 o successivi, sui Mac Intel e Apple Silicon,
+anche senza internet. Progressi e appunti restano sul tuo Mac.

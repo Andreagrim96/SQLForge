@@ -1,0 +1,371 @@
+[
+  {
+    "database": "negozio",
+    "titolo": "Negozio",
+    "scenario": "Gestisci un negozio di cartoleria. Calcoli le scorte di oggi e ricostruisci quanto è stato incassato dagli ordini pagati.",
+    "relazioni": [
+      "ordini.cliente_id  →  clienti.id",
+      "righe.ordine_id  →  ordini.id",
+      "righe.prodotto_id  →  prodotti.id"
+    ],
+    "regola": "Per ricostruire gli incassi usa solo ordini pagati e prezzi storici. Ogni data riguarda la creazione dell’ordine. Le scorte sono una fotografia indipendente.",
+    "tabelle": [
+      {
+        "nome": "clienti",
+        "significato": "Una persona. id la identifica, nome può ripetersi, citta è la località ed email è un contatto facoltativo e univoco se presente.",
+        "numero": 8,
+        "campi": [
+          "id",
+          "nome",
+          "citta",
+          "email"
+        ],
+        "anteprima": [
+          [
+            1,
+            "Ada",
+            "Roma",
+            "ada@example.org"
+          ],
+          [
+            2,
+            "Bruno",
+            "Milano",
+            null
+          ],
+          [
+            3,
+            "Carla",
+            "Roma",
+            "carla@example.org"
+          ]
+        ],
+        "definizione": "CREATE TABLE clienti(id INTEGER PRIMARY KEY, nome TEXT NOT NULL, citta TEXT NOT NULL, email TEXT UNIQUE)"
+      },
+      {
+        "nome": "prodotti",
+        "significato": "Un articolo di catalogo con id, nome, categoria, prezzo attuale in centesimi e scorte in pezzi. Entrambe le quantità ammettono zero.",
+        "numero": 10,
+        "campi": [
+          "id",
+          "nome",
+          "categoria",
+          "prezzo",
+          "scorte"
+        ],
+        "anteprima": [
+          [
+            1,
+            "Penna",
+            "Scrittura",
+            150,
+            40
+          ],
+          [
+            2,
+            "Matita",
+            "Scrittura",
+            100,
+            0
+          ],
+          [
+            3,
+            "Quaderno",
+            "Carta",
+            350,
+            12
+          ]
+        ],
+        "definizione": "CREATE TABLE prodotti(id INTEGER PRIMARY KEY, nome TEXT NOT NULL, categoria TEXT NOT NULL, prezzo INTEGER NOT NULL CHECK(prezzo>=0), scorte INTEGER NOT NULL CHECK(scorte>=0))"
+      },
+      {
+        "nome": "ordini",
+        "significato": "Un ordine con id, cliente_id, data di creazione e stato. Sono ammessi pagato, aperto e annullato.",
+        "numero": 12,
+        "campi": [
+          "id",
+          "cliente_id",
+          "data",
+          "stato"
+        ],
+        "anteprima": [
+          [
+            1,
+            1,
+            "2025-12-31",
+            "pagato"
+          ],
+          [
+            2,
+            2,
+            "2026-01-01",
+            "pagato"
+          ],
+          [
+            3,
+            1,
+            "2026-01-15",
+            "aperto"
+          ]
+        ],
+        "definizione": "CREATE TABLE ordini(id INTEGER PRIMARY KEY, cliente_id INTEGER NOT NULL REFERENCES clienti(id), data TEXT NOT NULL, stato TEXT NOT NULL CHECK(stato IN ('pagato','aperto','annullato')))"
+      },
+      {
+        "nome": "righe",
+        "significato": "Un articolo in un ordine. ordine_id e prodotto_id insieme sono la chiave. qta indica i pezzi e unitario il prezzo per pezzo in centesimi al momento dell’ordine.",
+        "numero": 19,
+        "campi": [
+          "ordine_id",
+          "prodotto_id",
+          "qta",
+          "unitario"
+        ],
+        "anteprima": [
+          [
+            1,
+            1,
+            3,
+            120
+          ],
+          [
+            1,
+            3,
+            2,
+            300
+          ],
+          [
+            2,
+            5,
+            1,
+            3300
+          ]
+        ],
+        "definizione": "CREATE TABLE righe(ordine_id INTEGER NOT NULL REFERENCES ordini(id), prodotto_id INTEGER NOT NULL REFERENCES prodotti(id), qta INTEGER NOT NULL CHECK(qta>0), unitario INTEGER NOT NULL CHECK(unitario>=0), PRIMARY KEY(ordine_id,prodotto_id))"
+      }
+    ]
+  },
+  {
+    "database": "biblioteca",
+    "titolo": "Biblioteca",
+    "scenario": "Segui libri e lettori. Puoi capire chi deve ancora riconsegnare un volume e quali titoli non sono mai stati presi in prestito.",
+    "relazioni": [
+      "prestiti.lettore_id  →  lettori.id",
+      "prestiti.libro_id  →  libri.id"
+    ],
+    "regola": "Al 10 marzo 2026 un prestito è aperto se reso è NULL. È scaduto se è aperto e il termine precede il 10 marzo. Il prestito 6 scade proprio oggi.",
+    "tabelle": [
+      {
+        "nome": "lettori",
+        "significato": "Una persona iscritta con id, nome e citta di residenza. Gli omonimi sono ammessi.",
+        "numero": 6,
+        "campi": [
+          "id",
+          "nome",
+          "citta"
+        ],
+        "anteprima": [
+          [
+            1,
+            "Iris",
+            "Roma"
+          ],
+          [
+            2,
+            "Leo",
+            "Napoli"
+          ],
+          [
+            3,
+            "Mia",
+            "Pisa"
+          ]
+        ],
+        "definizione": "CREATE TABLE lettori(id INTEGER PRIMARY KEY, nome TEXT NOT NULL, citta TEXT NOT NULL)"
+      },
+      {
+        "nome": "libri",
+        "significato": "Un volume con id, titolo, genere e anno di pubblicazione espresso come numero intero.",
+        "numero": 8,
+        "campi": [
+          "id",
+          "titolo",
+          "genere",
+          "anno"
+        ],
+        "anteprima": [
+          [
+            1,
+            "Vento del nord",
+            "Romanzo",
+            2018
+          ],
+          [
+            2,
+            "Il ponte",
+            "Giallo",
+            2020
+          ],
+          [
+            3,
+            "Mappe",
+            "Saggio",
+            2022
+          ]
+        ],
+        "definizione": "CREATE TABLE libri(id INTEGER PRIMARY KEY, titolo TEXT NOT NULL, genere TEXT NOT NULL, anno INTEGER NOT NULL)"
+      },
+      {
+        "nome": "prestiti",
+        "significato": "Un evento con id, lettore_id e libro_id. inizio indica il giorno del ritiro, scadenza il termine incluso e reso la data effettiva di restituzione, se avvenuta.",
+        "numero": 9,
+        "campi": [
+          "id",
+          "lettore_id",
+          "libro_id",
+          "inizio",
+          "scadenza",
+          "reso"
+        ],
+        "anteprima": [
+          [
+            1,
+            1,
+            2,
+            "2026-01-02",
+            "2026-01-16",
+            "2026-01-14"
+          ],
+          [
+            2,
+            3,
+            1,
+            "2026-01-08",
+            "2026-01-22",
+            "2026-01-25"
+          ],
+          [
+            3,
+            1,
+            5,
+            "2026-02-01",
+            "2026-02-15",
+            null
+          ]
+        ],
+        "definizione": "CREATE TABLE prestiti(id INTEGER PRIMARY KEY, lettore_id INTEGER NOT NULL REFERENCES lettori(id), libro_id INTEGER NOT NULL REFERENCES libri(id), inizio TEXT NOT NULL, scadenza TEXT NOT NULL, reso TEXT, CHECK(scadenza>=inizio), CHECK(reso IS NULL OR reso>=inizio))"
+      }
+    ]
+  },
+  {
+    "database": "assistenza",
+    "titolo": "Assistenza",
+    "scenario": "Coordini una squadra tecnica. Un ticket registra una richiesta. Le singole sessioni di lavoro sono registrate a parte, in minuti.",
+    "relazioni": [
+      "ticket.tecnico_id  →  tecnici.id",
+      "interventi.ticket_id  →  ticket.id"
+    ],
+    "regola": "Un ticket è aperto quando chiusura è NULL. Il responsabile è il tecnico assegnato. I minuti appartengono al ticket. Il numero di giorni di attesa non misura il tempo di lavoro.",
+    "tabelle": [
+      {
+        "nome": "tecnici",
+        "significato": "Una persona della squadra con id, nome e sede. Un tecnico può essere presente anche se non segue ancora alcuna richiesta.",
+        "numero": 5,
+        "campi": [
+          "id",
+          "nome",
+          "sede"
+        ],
+        "anteprima": [
+          [
+            1,
+            "Anna",
+            "Roma"
+          ],
+          [
+            2,
+            "Luca",
+            "Bari"
+          ],
+          [
+            3,
+            "Eva",
+            "Roma"
+          ]
+        ],
+        "definizione": "CREATE TABLE tecnici(id INTEGER PRIMARY KEY, nome TEXT NOT NULL, sede TEXT NOT NULL)"
+      },
+      {
+        "nome": "ticket",
+        "significato": "Una richiesta con id, oggetto, area, priorita (1 urgente, 2 media, 3 bassa), apertura, chiusura facoltativa e tecnico_id facoltativo.",
+        "numero": 12,
+        "campi": [
+          "id",
+          "oggetto",
+          "area",
+          "priorita",
+          "apertura",
+          "chiusura",
+          "tecnico_id"
+        ],
+        "anteprima": [
+          [
+            1,
+            "Rete lenta",
+            "Rete",
+            2,
+            "2026-01-28",
+            "2026-01-30",
+            1
+          ],
+          [
+            2,
+            "Schermo nero",
+            "Hardware",
+            1,
+            "2026-02-01",
+            null,
+            2
+          ],
+          [
+            3,
+            "Cambio mouse",
+            "Hardware",
+            3,
+            "2026-02-02",
+            "2026-02-02",
+            3
+          ]
+        ],
+        "definizione": "CREATE TABLE ticket(id INTEGER PRIMARY KEY, oggetto TEXT NOT NULL, area TEXT NOT NULL, priorita INTEGER NOT NULL CHECK(priorita BETWEEN 1 AND 3), apertura TEXT NOT NULL, chiusura TEXT, tecnico_id INTEGER REFERENCES tecnici(id), CHECK(chiusura IS NULL OR chiusura>=apertura))"
+      },
+      {
+        "nome": "interventi",
+        "significato": "Una sessione con id, ticket_id e minuti di lavoro positivi. Lo stesso ticket può averne zero, una o molte.",
+        "numero": 12,
+        "campi": [
+          "id",
+          "ticket_id",
+          "minuti"
+        ],
+        "anteprima": [
+          [
+            1,
+            1,
+            15
+          ],
+          [
+            2,
+            1,
+            25
+          ],
+          [
+            3,
+            2,
+            45
+          ]
+        ],
+        "definizione": "CREATE TABLE interventi(id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), minuti INTEGER NOT NULL CHECK(minuti>0))"
+      }
+    ]
+  }
+]

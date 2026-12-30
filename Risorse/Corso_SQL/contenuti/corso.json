@@ -1,0 +1,3032 @@
+{
+  "versione": "1.0",
+  "lingua": "it",
+  "dialetto": "SQLite",
+  "data_riferimento": "2026-03-10",
+  "introduzione": [
+    [
+      "La prima domanda",
+      "Quanti pezzi di ciascun articolo restano in negozio? Alla fine della prima lezione saprai ottenere la risposta leggendo due colonne. Alla fine del corso saprai collegare più archivi, verificare un risultato e modificare dati di prova in modo controllato."
+    ],
+    [
+      "Dove scrivere",
+      "Per eseguire SQL serve uno spazio che invii il testo a SQLite. Apri una copia di negozio.sqlite nell’ambiente di esercitazione. Cerca prodotti fra le tabelle e osserva le prime tre righe riportate qui sotto."
+    ],
+    [
+      "Come leggere il primo risultato",
+      "Ogni riga è un articolo diverso. Nella prima riga Penna è il nome, 150 è il prezzo in centesimi e 40 è il numero di pezzi rimasti. Per la domanda iniziale bastano nome e scorte."
+    ],
+    [
+      "La strada da seguire",
+      "Inizia dalla lezione 01. Le schede dei tre archivi restano a portata di mano durante tutto il corso. Quando una prova indica Biblioteca o Assistenza, passa alla copia corrispondente. Non occorre memorizzare i campi."
+    ]
+  ],
+  "metodo": [
+    [
+      "Quanto tempo prevedere",
+      "Parti senza prerequisiti. Prevedi 30–45 minuti per lezione e 25–35 per ogni verifica. Per la prova finale tieni liberi 90 minuti. In totale sono circa 21–31 ore, più eventuali ripassi. Una possibilità è dedicare una settimana a ciascun modulo."
+    ],
+    [
+      "Come studiare",
+      "Leggi la scheda del database indicato. Prova a dire a voce che cosa rappresenta una riga. Prima di eseguire l’esempio prevedi almeno un valore. Riscrivi il comando e cambia un dettaglio per vedere se la previsione regge."
+    ],
+    [
+      "Come esercitarti",
+      "Prova le tre consegne in ordine. Per ciascuna usa una nuova copia dello scenario indicato. Mantieni ordine delle colonne e nomi richiesti. Se manca un ordinamento esplicito, la sequenza delle righe è libera. Conserva le ripetizioni, salvo richiesta diversa."
+    ],
+    [
+      "Quando proseguire",
+      "Completa almeno due esercizi su tre senza consultare la soluzione. Correggi poi il terzo e spiega l’errore con parole tue. Se fai fatica, riparti dall’esempio e varia una sola condizione alla volta."
+    ],
+    [
+      "Come valutare il modulo",
+      "Quattro domande a risposta singola valgono 1 punto ciascuna. Le due prove pratiche valgono 3 punti ciascuna. Passi con almeno 8 su 10 e almeno 2 su 3 in entrambe le prove. Ripeti le parti incerte sui dati di variante."
+    ],
+    [
+      "Come attribuire i punti",
+      "Per ogni prova assegna 1 punto per la scelta delle tabelle e dei legami, 1 per la logica della richiesta, 1 per il risultato completo sui due insiemi di dati. Per le scritture verifica anche i passaggi. Una modifica estranea alla consegna azzera la prova."
+    ]
+  ],
+  "moduli": [
+    {
+      "id": "M1",
+      "titolo": "Leggere una tabella",
+      "obiettivo": "Scegli le colonne, filtra e ordina un elenco.",
+      "lezioni": [
+        {
+          "id": "L01",
+          "titolo": "La prima interrogazione",
+          "prerequisito": null,
+          "teoria": [
+            "Un negozio tiene l’elenco dei prodotti in una tabella. Ogni riga descrive un prodotto. Ogni colonna risponde alla stessa domanda per tutti i prodotti, per esempio «come si chiama?» oppure «quanti pezzi restano?». Il valore all’incrocio è una cella.",
+            "Un database raccoglie tabelle collegate. SQL è il linguaggio con cui fai domande ai dati. Una domanda scritta in SQL si chiama query. Scrivi SELECT per scegliere le colonne, separale con una virgola e aggiungi FROM seguito dal nome della tabella. Chiudi l’istruzione con un punto e virgola."
+          ],
+          "esempio": {
+            "id": "X01",
+            "database": "negozio",
+            "sql": "SELECT nome, scorte FROM prodotti;",
+            "spiegazione": "Leggi la riga della Penna. Ha 40 pezzi. L’ordine delle colonne segue la tua lista. Puoi provare SELECT * FROM prodotti; per scoprire anche i campi che avevi escluso. Entrambe le letture lasciano intatto il catalogo.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "nome",
+                    "scorte"
+                  ],
+                  "righe": [
+                    [
+                      "Penna",
+                      40
+                    ],
+                    [
+                      "Matita",
+                      0
+                    ],
+                    [
+                      "Quaderno",
+                      12
+                    ],
+                    [
+                      "Agenda",
+                      5
+                    ],
+                    [
+                      "Zaino",
+                      2
+                    ],
+                    [
+                      "Astuccio",
+                      0
+                    ],
+                    [
+                      "Blocco",
+                      20
+                    ],
+                    [
+                      "Righello",
+                      9
+                    ],
+                    [
+                      "Pennello",
+                      5
+                    ],
+                    [
+                      "Cartella",
+                      6
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Se compare «no such column», confronta ogni nome con la scheda della tabella. Una virgola dimenticata può anche rinominare una colonna senza dare errore.",
+          "esercizi": [
+            {
+              "id": "E01.1",
+              "database": "negozio",
+              "consegna": "Elenca solo il nome dei prodotti.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Dopo SELECT lascia un solo campo."
+            },
+            {
+              "id": "E01.2",
+              "database": "negozio",
+              "consegna": "Mostra id, nome e città dei clienti.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "La tabella è clienti. Il campo citta si scrive senza accento."
+            },
+            {
+              "id": "E01.3",
+              "database": "biblioteca",
+              "consegna": "Mostra titolo e anno di ogni libro.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Cambia la tabella dopo FROM."
+            }
+          ]
+        },
+        {
+          "id": "L02",
+          "titolo": "Nomi e valori distinti",
+          "prerequisito": "L01",
+          "teoria": [
+            "Ogni cliente ha un numero identificativo, chiamato id. È la chiave primaria, cioè il dato che distingue una riga dalle altre. Il nome da solo può ripetersi. AS assegna un titolo temporaneo a una colonna nel risultato.",
+            "Se ti interessa sapere quali città servire, leggere Roma tre volte è superfluo. SELECT DISTINCT scarta le ripetizioni dopo aver considerato tutte le colonne richieste insieme. Con due colonne ottieni le coppie diverse."
+          ],
+          "esempio": {
+            "id": "X02",
+            "database": "negozio",
+            "sql": "SELECT DISTINCT citta AS destinazione FROM clienti;",
+            "spiegazione": "Roma compare una sola volta. Aggiungendo id accanto a citta avresti una coppia diversa per ogni cliente. La tabella continua a chiamare il campo citta.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "destinazione"
+                  ],
+                  "righe": [
+                    [
+                      "Roma"
+                    ],
+                    [
+                      "Milano"
+                    ],
+                    [
+                      "Torino"
+                    ],
+                    [
+                      "Genova"
+                    ],
+                    [
+                      "Bari"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Usa DISTINCT quando la domanda riguarda valori diversi. Eliminare ripetizioni da un elenco di persone può far sparire un omonimo.",
+          "esercizi": [
+            {
+              "id": "E02.1",
+              "database": "negozio",
+              "consegna": "Mostra nome e prezzo dei prodotti chiamando il prezzo centesimi.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Colloca AS subito dopo prezzo."
+            },
+            {
+              "id": "E02.2",
+              "database": "biblioteca",
+              "consegna": "Quali generi sono presenti? Mostra una volta ogni genere.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Scegli una sola colonna."
+            },
+            {
+              "id": "E02.3",
+              "database": "assistenza",
+              "consegna": "Elenca le coppie diverse di area e priorità dei ticket.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Scrivi DISTINCT una volta prima dei due campi."
+            }
+          ]
+        },
+        {
+          "id": "L03",
+          "titolo": "Ordine e primi risultati",
+          "prerequisito": "L02",
+          "teoria": [
+            "Se chiedi i tre prodotti più cari devi indicare come confrontarli. ORDER BY ordina il risultato. ASC significa crescente, dal piccolo al grande, ed è il valore predefinito. DESC inverte il verso. LIMIT 3 conserva al massimo le prime tre righe.",
+            "Due prodotti possono costare uguale. Scrivi dopo una virgola il criterio da usare in caso di parità. Qui preferiamo l’id minore, così la scelta rimane ripetibile anche sul confine della classifica."
+          ],
+          "esempio": {
+            "id": "X03",
+            "database": "negozio",
+            "sql": "SELECT id, nome, prezzo FROM prodotti ORDER BY prezzo DESC, id ASC LIMIT 3;",
+            "spiegazione": "Lo Zaino viene prima dell’Agenda. Agenda e Cartella costano entrambe 1200 centesimi. Fra loro decide l’id. Prova a invertire solo il verso del secondo criterio.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "id",
+                    "nome",
+                    "prezzo"
+                  ],
+                  "righe": [
+                    [
+                      5,
+                      "Zaino",
+                      3500
+                    ],
+                    [
+                      4,
+                      "Agenda",
+                      1200
+                    ],
+                    [
+                      10,
+                      "Cartella",
+                      1200
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Senza ORDER BY la posizione delle righe non è garantita, anche se due esecuzioni consecutive sembrano uguali.",
+          "esercizi": [
+            {
+              "id": "E03.1",
+              "database": "biblioteca",
+              "consegna": "Mostra tutti gli id e titoli in ordine alfabetico di titolo, poi per id crescente.",
+              "criterio": "sequenza",
+              "suggerimento": "Ordina prima per titolo."
+            },
+            {
+              "id": "E03.2",
+              "database": "negozio",
+              "consegna": "Mostra id e scorte dei quattro prodotti con meno pezzi, poi id crescente.",
+              "criterio": "sequenza",
+              "suggerimento": "Lo zero deve venire prima."
+            },
+            {
+              "id": "E03.3",
+              "database": "biblioteca",
+              "consegna": "Mostra id, titolo e anno dei due libri più recenti. A pari anno scegli prima l’id minore.",
+              "criterio": "sequenza",
+              "suggerimento": "Solo l’anno è decrescente."
+            }
+          ]
+        },
+        {
+          "id": "L04",
+          "titolo": "Condizioni con WHERE",
+          "prerequisito": "L03",
+          "teoria": [
+            "Il responsabile vuole sapere cosa riordinare. WHERE introduce una condizione che viene verificata su ogni riga. Passano solo le righe per cui la risposta è vera. Scrivi WHERE dopo FROM e prima di ORDER BY.",
+            "Usa = per l’uguaglianza, <> per la disuguaglianza e < oppure > per un confronto stretto. Aggiungi = per includere il confine, come in <=. Scrivi i numeri senza virgolette e il testo fra apici singoli, per esempio citta = 'Roma'."
+          ],
+          "esempio": {
+            "id": "X04",
+            "database": "negozio",
+            "sql": "SELECT nome, scorte FROM prodotti WHERE scorte <= 5 ORDER BY scorte, id;",
+            "spiegazione": "Un prodotto con cinque pezzi entra nell’elenco. Cambia <= in < e verifica quali nomi spariscono. Puoi filtrare anche un campo che non mostri.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "nome",
+                    "scorte"
+                  ],
+                  "righe": [
+                    [
+                      "Matita",
+                      0
+                    ],
+                    [
+                      "Astuccio",
+                      0
+                    ],
+                    [
+                      "Zaino",
+                      2
+                    ],
+                    [
+                      "Agenda",
+                      5
+                    ],
+                    [
+                      "Pennello",
+                      5
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Per confrontare un nome con un testo scrivi nome = 'Ada'. Senza apici SQLite cerca una colonna chiamata Ada.",
+          "esercizi": [
+            {
+              "id": "E04.1",
+              "database": "negozio",
+              "consegna": "Mostra id e nome dei clienti di Roma.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Il campo si chiama citta."
+            },
+            {
+              "id": "E04.2",
+              "database": "negozio",
+              "consegna": "Mostra i nomi dei prodotti che costano meno di 5 euro.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Converti prima 5 euro in centesimi."
+            },
+            {
+              "id": "E04.3",
+              "database": "assistenza",
+              "consegna": "Mostra id e oggetto dei ticket con priorità diversa da 3 in ordine di id.",
+              "criterio": "sequenza",
+              "suggerimento": "Per escludere un valore usa <>."
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "id": "Q1.1",
+          "domanda": "In prodotti cosa rappresenta una riga?",
+          "opzioni": {
+            "A": "Un articolo",
+            "B": "Un intero ordine",
+            "C": "Una colonna"
+          }
+        },
+        {
+          "id": "Q1.2",
+          "domanda": "Due clienti hanno lo stesso nome. Cosa restituisce SELECT DISTINCT nome FROM clienti per quel nome?",
+          "opzioni": {
+            "A": "Un errore",
+            "B": "Una sola voce",
+            "C": "Sempre due voci"
+          }
+        },
+        {
+          "id": "Q1.3",
+          "domanda": "Come scegli prima il prezzo maggiore e poi l’id minore?",
+          "opzioni": {
+            "A": "ORDER BY prezzo DESC, id ASC",
+            "B": "ORDER BY id, prezzo DESC",
+            "C": "ORDER BY prezzo, id"
+          }
+        },
+        {
+          "id": "Q1.4",
+          "domanda": "Quale condizione include anche cinque pezzi e scarta sei?",
+          "opzioni": {
+            "A": "scorte < 5",
+            "B": "scorte >= 5",
+            "C": "scorte <= 5"
+          }
+        }
+      ],
+      "prova": [
+        {
+          "id": "T1.1",
+          "database": "biblioteca",
+          "consegna": "Elenca id e titolo dei libri pubblicati dal 2020 incluso, dal più vecchio, poi per id crescente.",
+          "criterio": "sequenza",
+          "ripasso": [
+            "L03",
+            "L04"
+          ]
+        },
+        {
+          "id": "T1.2",
+          "database": "negozio",
+          "consegna": "Mostra le due coppie id e nome dei prodotti più economici con scorte positive. A parità scegli prima id minore.",
+          "criterio": "sequenza",
+          "ripasso": [
+            "L03",
+            "L04"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "titolo": "Trovare le righe giuste",
+      "obiettivo": "Traduci una richiesta in condizioni precise.",
+      "lezioni": [
+        {
+          "id": "L05",
+          "titolo": "Più condizioni insieme",
+          "prerequisito": "L04",
+          "teoria": [
+            "Per cercare articoli disponibili di Carta o Scrittura, scrivi prima due domande. La categoria è una delle due? Ci sono pezzi in magazzino? AND richiede che entrambe le condizioni siano vere. OR richiede che almeno una sia vera. NOT nega una condizione.",
+            "SQL valuta AND prima di OR. Racchiudi tra parentesi i due confronti sulle categorie per controllare le scorte di entrambe. Ripeti il nome del campo in ogni confronto."
+          ],
+          "esempio": {
+            "id": "X05",
+            "database": "negozio",
+            "sql": "SELECT nome FROM prodotti WHERE (categoria = 'Carta' OR categoria = 'Scrittura') AND scorte > 0;",
+            "spiegazione": "La Matita ha la categoria giusta ma scorte zero. Prova a spostare Scrittura come prima alternativa e togliere le parentesi. Ora la Matita passa perché il vincolo sulle scorte vale solo per Carta.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "nome"
+                  ],
+                  "righe": [
+                    [
+                      "Penna"
+                    ],
+                    [
+                      "Quaderno"
+                    ],
+                    [
+                      "Agenda"
+                    ],
+                    [
+                      "Blocco"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "La forma categoria = 'Carta' OR 'Disegno' lascia il secondo testo senza confronto. Ripeti categoria = anche dopo OR.",
+          "esercizi": [
+            {
+              "id": "E05.1",
+              "database": "negozio",
+              "consegna": "Mostra nome e prezzo degli articoli Carta sopra 3 euro.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Servono due condizioni vere."
+            },
+            {
+              "id": "E05.2",
+              "database": "biblioteca",
+              "consegna": "Elenca i titoli che non sono romanzi.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa NOT davanti a una condizione tra parentesi."
+            },
+            {
+              "id": "E05.3",
+              "database": "assistenza",
+              "consegna": "Mostra gli id dei ticket di Rete o Hardware con priorità 1.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Raggruppa le due aree prima di applicare la priorità."
+            }
+          ]
+        },
+        {
+          "id": "L06",
+          "titolo": "Elenchi e intervalli",
+          "prerequisito": "L05",
+          "teoria": [
+            "Quando lo stesso campo può valere Roma, Milano o Bari, IN consente di scrivere un elenco tra parentesi. È sufficiente trovare una corrispondenza. NOT IN esclude i valori della lista quando sia la lista sia il campo contengono solo valori noti.",
+            "Per un intervallo continuo usa BETWEEN con l’estremo più piccolo per primo. La scrittura prezzo BETWEEN 200 AND 500 equivale a prezzo >= 200 AND prezzo <= 500. Il primo AND fa parte della sintassi dell’intervallo."
+          ],
+          "esempio": {
+            "id": "X06",
+            "database": "negozio",
+            "sql": "SELECT nome, prezzo FROM prodotti WHERE categoria IN ('Carta','Disegno') AND prezzo BETWEEN 200 AND 500;",
+            "spiegazione": "Il Righello da 200 e il Pennello da 500 sono entrambi ammessi. Prova a sostituire BETWEEN con IN (200,500). I prodotti da 350 ora scompaiono.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "nome",
+                    "prezzo"
+                  ],
+                  "righe": [
+                    [
+                      "Quaderno",
+                      350
+                    ],
+                    [
+                      "Blocco",
+                      350
+                    ],
+                    [
+                      "Righello",
+                      200
+                    ],
+                    [
+                      "Pennello",
+                      500
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Per escludere il limite superiore scrivi i due confronti separati. BETWEEN include sempre entrambi gli estremi.",
+          "esercizi": [
+            {
+              "id": "E06.1",
+              "database": "negozio",
+              "consegna": "Mostra nome e città dei clienti di Bari o Torino.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Elenca i due testi tra parentesi."
+            },
+            {
+              "id": "E06.2",
+              "database": "biblioteca",
+              "consegna": "Elenca titolo e anno dal 2018 al 2022 compresi.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Confronta numeri interi."
+            },
+            {
+              "id": "E06.3",
+              "database": "negozio",
+              "consegna": "Elenca id e nome dei prodotti fuori da Carta e Disegno con 1–10 pezzi inclusi. Ordina per id.",
+              "criterio": "sequenza",
+              "suggerimento": "Combina NOT IN e BETWEEN."
+            }
+          ]
+        },
+        {
+          "id": "L07",
+          "titolo": "Ricerca nel testo",
+          "prerequisito": "L06",
+          "teoria": [
+            "Chi apre una richiesta di assistenza ricorda solo parte dell’oggetto. LIKE confronta il testo con un modello. Il simbolo % rappresenta zero o più caratteri. Il simbolo _ rappresenta un singolo carattere.",
+            "Scrivi 'Errore%' per un prefisso, '%video' per la fine oppure '%rr%' per una sequenza in qualunque punto. In SQLite standard LIKE ignora normalmente le differenze di maiuscolo nelle lettere ASCII. Con caratteri accentati il comportamento può cambiare."
+          ],
+          "esempio": {
+            "id": "X07",
+            "database": "assistenza",
+            "sql": "SELECT id, oggetto FROM ticket WHERE oggetto LIKE 'Errore%';",
+            "spiegazione": "Leggi le parole dopo Errore. Il modello trova stampa, avvio e video perché la parte finale è libera. Con = il simbolo % sarebbe un carattere del testo.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "id",
+                    "oggetto"
+                  ],
+                  "righe": [
+                    [
+                      4,
+                      "Errore stampa"
+                    ],
+                    [
+                      9,
+                      "Errore avvio"
+                    ],
+                    [
+                      12,
+                      "Errore video"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Uno spazio dentro gli apici conta. 'Errore %' richiede anche lo spazio dopo la parola e scarta un oggetto composto dal solo termine Errore.",
+          "esercizi": [
+            {
+              "id": "E07.1",
+              "database": "negozio",
+              "consegna": "Mostra i nomi dei prodotti che iniziano per Pen.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Lascia libera la parte finale."
+            },
+            {
+              "id": "E07.2",
+              "database": "biblioteca",
+              "consegna": "Trova i titoli che contengono la sequenza on.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa % su entrambi i lati."
+            },
+            {
+              "id": "E07.3",
+              "database": "negozio",
+              "consegna": "Mostra id e nome dei clienti con nome di tre caratteri che termina in a.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Lascia esattamente due posizioni prima della a."
+            }
+          ]
+        },
+        {
+          "id": "L08",
+          "titolo": "Dati mancanti e NULL",
+          "prerequisito": "L07",
+          "teoria": [
+            "Quando un libro è ancora in prestito non abbiamo una data di restituzione. Il campo reso contiene NULL, un segnale di valore assente. Uno zero è una quantità conosciuta e una stringa vuota è un testo di lunghezza zero.",
+            "Un confronto ordinario con NULL produce un esito sconosciuto. WHERE conserva solo il vero. Usa IS NULL per gli assenti e IS NOT NULL per i presenti. COALESCE(a,b) restituisce il primo valore presente, utile per mostrare un messaggio."
+          ],
+          "esempio": {
+            "id": "X08",
+            "database": "biblioteca",
+            "sql": "SELECT id, COALESCE(reso,'in prestito') AS esito FROM prestiti WHERE reso IS NULL;",
+            "spiegazione": "Ogni riga selezionata ha la scritta in prestito. Togli WHERE e vedrai anche date reali. Il messaggio vive solo nel risultato.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "id",
+                    "esito"
+                  ],
+                  "righe": [
+                    [
+                      3,
+                      "in prestito"
+                    ],
+                    [
+                      5,
+                      "in prestito"
+                    ],
+                    [
+                      6,
+                      "in prestito"
+                    ],
+                    [
+                      7,
+                      "in prestito"
+                    ],
+                    [
+                      8,
+                      "in prestito"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Evita = NULL e <> NULL. Anche NOT IN può dare un esito sconosciuto se la lista contiene NULL e manca una corrispondenza.",
+          "esercizi": [
+            {
+              "id": "E08.1",
+              "database": "negozio",
+              "consegna": "Elenca id e nome dei clienti con email registrata.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Cerca i valori presenti."
+            },
+            {
+              "id": "E08.2",
+              "database": "assistenza",
+              "consegna": "Mostra id e oggetto dei ticket aperti senza tecnico.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Controlla chiusura e tecnico_id insieme."
+            },
+            {
+              "id": "E08.3",
+              "database": "negozio",
+              "consegna": "Mostra id e contatto di tutti i clienti. Usa l’email oppure il testo assente.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Scegli un valore sostitutivo con COALESCE."
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "id": "Q2.1",
+          "domanda": "Quale parte viene valutata come blocco in A OR B AND C senza parentesi?",
+          "opzioni": {
+            "A": "A OR B",
+            "B": "A AND C",
+            "C": "B AND C"
+          }
+        },
+        {
+          "id": "Q2.2",
+          "domanda": "Quale valore non soddisfa BETWEEN 3 AND 5?",
+          "opzioni": {
+            "A": "5",
+            "B": "6",
+            "C": "3"
+          }
+        },
+        {
+          "id": "Q2.3",
+          "domanda": "Quale modello richiede esattamente due caratteri prima di a?",
+          "opzioni": {
+            "A": "%a",
+            "B": "__a",
+            "C": "a__"
+          }
+        },
+        {
+          "id": "Q2.4",
+          "domanda": "Come individui la data di chiusura mancante?",
+          "opzioni": {
+            "A": "chiusura IS NULL",
+            "B": "chiusura = NULL",
+            "C": "chiusura = 0"
+          }
+        }
+      ],
+      "prova": [
+        {
+          "id": "T2.1",
+          "database": "assistenza",
+          "consegna": "Elenca id e oggetto dei ticket aperti di priorità 1 o 2 con oggetto che inizia per Errore.",
+          "criterio": "righe_con_duplicati",
+          "ripasso": [
+            "L06",
+            "L07",
+            "L08"
+          ]
+        },
+        {
+          "id": "T2.2",
+          "database": "negozio",
+          "consegna": "Mostra id e nome dei clienti senza email di Bari o Milano.",
+          "criterio": "righe_con_duplicati",
+          "ripasso": [
+            "L05",
+            "L08"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M3",
+      "titolo": "Trasformare i valori",
+      "obiettivo": "Calcola importi e date e assegna etichette.",
+      "lezioni": [
+        {
+          "id": "L09",
+          "titolo": "Calcoli e unità di misura",
+          "prerequisito": "L08",
+          "teoria": [
+            "Il catalogo salva gli importi in centesimi interi. Per stimare il valore di un prodotto a magazzino moltiplica il prezzo per i pezzi rimasti. In SELECT puoi scrivere un’espressione con +, -, * e /. Le parentesi decidono quali operazioni eseguire per prime.",
+            "In SQLite 150 / 100 tra interi restituisce 1 perché la parte frazionaria viene troncata. Usa 100.0 per ottenere 1,5. ROUND(numero,2) arrotonda a due decimali. Per tenere i conti somma i centesimi interi e converti il totale alla fine."
+          ],
+          "esempio": {
+            "id": "X09",
+            "database": "negozio",
+            "sql": "SELECT nome, prezzo * scorte AS valore_cent, prezzo / 100.0 AS euro FROM prodotti WHERE id = 1;",
+            "spiegazione": "Le quaranta penne valgono 6000 centesimi. La colonna euro mostra il prezzo di una sola penna. Un risultato come 1.5 equivale a 1,50 euro.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "nome",
+                    "valore_cent",
+                    "euro"
+                  ],
+                  "righe": [
+                    [
+                      "Penna",
+                      6000,
+                      1.5
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Dai alle colonne nomi che distinguano prezzi unitari e totali. Una quantità moltiplicata per un prezzo in centesimi produce ancora centesimi.",
+          "esercizi": [
+            {
+              "id": "E09.1",
+              "database": "negozio",
+              "consegna": "Mostra nome e prezzo in euro come euro per tutti gli articoli.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa un divisore con parte decimale."
+            },
+            {
+              "id": "E09.2",
+              "database": "assistenza",
+              "consegna": "Per ogni intervento mostra id e durata in ore arrotondata a due decimali come ore.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Dividi i minuti per 60.0 prima di arrotondare."
+            },
+            {
+              "id": "E09.3",
+              "database": "negozio",
+              "consegna": "Mostra id e valore delle scorte in centesimi come valore dei tre prodotti di maggior valore. A parità scegli id crescente.",
+              "criterio": "sequenza",
+              "suggerimento": "Ordina usando il nome del risultato calcolato."
+            }
+          ]
+        },
+        {
+          "id": "L10",
+          "titolo": "Testi ed etichette",
+          "prerequisito": "L09",
+          "teoria": [
+            "Per creare un’etichetta unisci due valori con ||. Scrivi tra apici anche gli spazi e i separatori che vuoi leggere. Una funzione è un’operazione con un nome e uno o più valori tra parentesi. LENGTH misura la lunghezza di un testo e TRIM toglie gli spazi ordinari alle estremità.",
+            "UPPER e LOWER cambiano il maiuscolo e il minuscolo delle lettere ASCII nella versione standard di SQLite. Puoi usare il risultato di una funzione dentro un’altra espressione. Per includere un apostrofo nel testo raddoppialo, come in 'L''ordine'."
+          ],
+          "esempio": {
+            "id": "X10",
+            "database": "negozio",
+            "sql": "SELECT nome || ' - ' || UPPER(citta) AS etichetta FROM clienti WHERE id = 1;",
+            "spiegazione": "Vedrai Ada - ROMA. Le parole arrivano dalla tabella, mentre lo spazio e il trattino sono stati scritti nella query. Prova a togliere il separatore.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "etichetta"
+                  ],
+                  "righe": [
+                    [
+                      "Ada - ROMA"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Un testo concatenato con NULL produce NULL. Se la parte mancante è facoltativa, scegli prima una sostituzione con COALESCE.",
+          "esercizi": [
+            {
+              "id": "E10.1",
+              "database": "biblioteca",
+              "consegna": "Mostra titolo e numero di caratteri come lunghezza per ogni libro.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Applica LENGTH al titolo."
+            },
+            {
+              "id": "E10.2",
+              "database": "assistenza",
+              "consegna": "Mostra gli oggetti in minuscolo come voce solo se superano 11 caratteri.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "La misura appartiene al filtro."
+            },
+            {
+              "id": "E10.3",
+              "database": "negozio",
+              "consegna": "Crea una colonna scheda nel formato Ada / indirizzo. Sostituisci le email mancanti con n.d.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Unisci nome, separatore e COALESCE."
+            }
+          ]
+        },
+        {
+          "id": "L11",
+          "titolo": "Date e scadenze",
+          "prerequisito": "L10",
+          "teoria": [
+            "Nel corso una data è testo di dieci caratteri nel formato anno-mese-giorno, per esempio 2026-03-10. Lo zero iniziale è importante. Con questo formato uniforme l’ordine alfabetico coincide con quello cronologico. Per una fotografia ripetibile oggi vale sempre 10 marzo 2026.",
+            "In SQLite date(inizio,'+7 days') aggiunge una settimana. strftime('%Y-%m',inizio) ricava anno e mese. Per misurare giorni fra date senza orario sottrai julianday(inizio) da julianday(fine). Usando fine meno inizio il giorno di partenza vale zero."
+          ],
+          "esempio": {
+            "id": "X11",
+            "database": "biblioteca",
+            "sql": "SELECT id, julianday('2026-03-10') - julianday(scadenza) AS ritardo FROM prestiti WHERE reso IS NULL AND scadenza < '2026-03-10';",
+            "spiegazione": "Il prestito 5 era dovuto il primo marzo. Il ritardo è di nove giorni. Quello che scade oggi è ancora nei termini.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "id",
+                    "ritardo"
+                  ],
+                  "righe": [
+                    [
+                      3,
+                      23.0
+                    ],
+                    [
+                      5,
+                      9.0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Per un mese intero usa data >= primo giorno e data < inizio del mese successivo. Questo evita di dover ricordare la durata di febbraio.",
+          "esercizi": [
+            {
+              "id": "E11.1",
+              "database": "negozio",
+              "consegna": "Mostra gli id degli ordini di febbraio 2026.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa il primo febbraio incluso e il primo marzo escluso."
+            },
+            {
+              "id": "E11.2",
+              "database": "biblioteca",
+              "consegna": "Mostra id e nuova scadenza come proroga aggiungendo 7 giorni alla scadenza dei soli prestiti aperti.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Combina date con IS NULL."
+            },
+            {
+              "id": "E11.3",
+              "database": "assistenza",
+              "consegna": "Per i ticket chiusi mostra id e giorni trascorsi come giorni.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Sottrai apertura da chiusura usando julianday."
+            }
+          ]
+        },
+        {
+          "id": "L12",
+          "titolo": "Regole con CASE",
+          "prerequisito": "L11",
+          "teoria": [
+            "Il magazziniere vuole leggere una parola accanto alle scorte. CASE apre una scelta. Ogni WHEN introduce una condizione e THEN il valore da restituire. ELSE copre i casi residui. END chiude l’espressione, a cui puoi dare un nome con AS.",
+            "Si applica la prima condizione vera. Uno zero soddisfa anche scorte <= 5, quindi occorre trattarlo prima degli altri valori bassi. In assenza di ELSE una riga che non soddisfa nessuna condizione riceve NULL."
+          ],
+          "esempio": {
+            "id": "X12",
+            "database": "negozio",
+            "sql": "SELECT nome, CASE WHEN scorte = 0 THEN 'esaurito' WHEN scorte <= 5 THEN 'poco' ELSE 'ok' END AS livello FROM prodotti;",
+            "spiegazione": "La Matita è esaurita, l’Agenda ha livello poco e la Penna ha livello ok. Inverti i due WHEN e controlla la Matita.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "nome",
+                    "livello"
+                  ],
+                  "righe": [
+                    [
+                      "Penna",
+                      "ok"
+                    ],
+                    [
+                      "Matita",
+                      "esaurito"
+                    ],
+                    [
+                      "Quaderno",
+                      "ok"
+                    ],
+                    [
+                      "Agenda",
+                      "poco"
+                    ],
+                    [
+                      "Zaino",
+                      "poco"
+                    ],
+                    [
+                      "Astuccio",
+                      "esaurito"
+                    ],
+                    [
+                      "Blocco",
+                      "ok"
+                    ],
+                    [
+                      "Righello",
+                      "ok"
+                    ],
+                    [
+                      "Pennello",
+                      "poco"
+                    ],
+                    [
+                      "Cartella",
+                      "ok"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "WHERE riduce il numero di righe. CASE dentro SELECT permette di mantenere tutte le righe aggiungendo una valutazione.",
+          "esercizi": [
+            {
+              "id": "E12.1",
+              "database": "assistenza",
+              "consegna": "Mostra id e classe dei ticket. Per priorità 1 scrivi urgente, altrimenti normale.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa un solo WHEN."
+            },
+            {
+              "id": "E12.2",
+              "database": "biblioteca",
+              "consegna": "Mostra id e stato di ogni prestito. Usa reso se restituito, scaduto se ancora aperto oltre il termine, altrimenti attivo al 10 marzo 2026.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Controlla prima la restituzione."
+            },
+            {
+              "id": "E12.3",
+              "database": "negozio",
+              "consegna": "Mostra id e fascia dei prodotti. Sotto 300 centesimi usa A, da 300 a 999 usa B, da 1000 usa C.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Metti le soglie in ordine crescente."
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "id": "Q3.1",
+          "domanda": "Quanto restituisce 350 / 100 in SQLite?",
+          "opzioni": {
+            "A": "4",
+            "B": "3,5",
+            "C": "3"
+          }
+        },
+        {
+          "id": "Q3.2",
+          "domanda": "Quanto vale LENGTH('A B')?",
+          "opzioni": {
+            "A": "2",
+            "B": "3",
+            "C": "1"
+          }
+        },
+        {
+          "id": "Q3.3",
+          "domanda": "Come escludi il primo marzo da un intervallo che termina a febbraio 2026?",
+          "opzioni": {
+            "A": "data < '2026-02-28'",
+            "B": "data <= '2026-03-01'",
+            "C": "data < '2026-03-01'"
+          }
+        },
+        {
+          "id": "Q3.4",
+          "domanda": "Se due WHEN sono veri quale viene scelto?",
+          "opzioni": {
+            "A": "Sempre ELSE",
+            "B": "L’ultimo vero",
+            "C": "Il primo vero"
+          }
+        }
+      ],
+      "prova": [
+        {
+          "id": "T3.1",
+          "database": "biblioteca",
+          "consegna": "Per ogni prestito già restituito mostra id ed esito. Scrivi tardi se reso supera scadenza, altrimenti puntuale.",
+          "criterio": "righe_con_duplicati",
+          "ripasso": [
+            "L11",
+            "L12"
+          ]
+        },
+        {
+          "id": "T3.2",
+          "database": "negozio",
+          "consegna": "Per i prodotti il cui nome inizia per A mostra nome maiuscolo come articolo e valore delle scorte in euro come euro.",
+          "criterio": "righe_con_duplicati",
+          "ripasso": [
+            "L09",
+            "L10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M4",
+      "titolo": "Riassumere i dati",
+      "obiettivo": "Scegli cosa contare e confronta gruppi.",
+      "lezioni": [
+        {
+          "id": "L13",
+          "titolo": "Conteggi e totali",
+          "prerequisito": "L12",
+          "teoria": [
+            "Una funzione aggregata prende più righe e restituisce un riepilogo. COUNT(*) conta tutte le righe. COUNT(email) considera solo le email presenti. COUNT(DISTINCT citta) conta le città diverse con valore noto.",
+            "SUM somma, AVG calcola la media aritmetica, MIN e MAX trovano gli estremi. Queste funzioni ignorano i valori NULL. Senza raggruppamento il risultato aggregato occupa una riga, anche quando il filtro lascia zero elementi."
+          ],
+          "esempio": {
+            "id": "X13",
+            "database": "negozio",
+            "sql": "SELECT COUNT(*) AS clienti, COUNT(email) AS contatti, COUNT(DISTINCT citta) AS luoghi FROM clienti;",
+            "spiegazione": "Su otto clienti hai quattro indirizzi e cinque città diverse. La differenza fra i primi due numeri misura quante email mancano.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "clienti",
+                    "contatti",
+                    "luoghi"
+                  ],
+                  "righe": [
+                    [
+                      8,
+                      4,
+                      5
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Senza valori da sommare SUM restituisce NULL e COUNT restituisce zero. Se il significato lo permette usa COALESCE(SUM(scorte),0).",
+          "esercizi": [
+            {
+              "id": "E13.1",
+              "database": "biblioteca",
+              "consegna": "Conta i prestiti aperti come aperti.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Filtra prima del conteggio."
+            },
+            {
+              "id": "E13.2",
+              "database": "negozio",
+              "consegna": "Calcola il prezzo minimo, massimo e medio in centesimi come minimo, massimo e media.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa tre funzioni sullo stesso campo."
+            },
+            {
+              "id": "E13.3",
+              "database": "assistenza",
+              "consegna": "Mostra minuti totali come totale e numero di ticket con interventi come serviti.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Conta gli id diversi nella tabella interventi."
+            }
+          ]
+        },
+        {
+          "id": "L14",
+          "titolo": "Gruppi e subtotali",
+          "prerequisito": "L13",
+          "teoria": [
+            "Per sapere quanti prodotti ci sono in ciascun reparto serve un risultato per categoria. GROUP BY riunisce le righe con lo stesso valore. Le funzioni aggregate ricominciano il calcolo per ogni gruppo.",
+            "Decidi prima cosa rappresenterà una riga finale. Per una riga per città e per nome, raggruppa su entrambi i campi. Nella lista SELECT metti le chiavi del gruppo e i calcoli, evitando colonne di dettaglio estranee al gruppo."
+          ],
+          "esempio": {
+            "id": "X14",
+            "database": "negozio",
+            "sql": "SELECT categoria, COUNT(*) AS articoli, SUM(scorte) AS pezzi FROM prodotti GROUP BY categoria ORDER BY categoria;",
+            "spiegazione": "Carta ha tre articoli. I pezzi sono 12 + 5 + 20, quindi 37. Contare le referenze e sommare le scorte risponde a due domande diverse.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "categoria",
+                    "articoli",
+                    "pezzi"
+                  ],
+                  "righe": [
+                    [
+                      "Accessori",
+                      3,
+                      8
+                    ],
+                    [
+                      "Carta",
+                      3,
+                      37
+                    ],
+                    [
+                      "Disegno",
+                      2,
+                      14
+                    ],
+                    [
+                      "Scrittura",
+                      2,
+                      40
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "SQLite può accettare un nome singolo fuori dal GROUP BY. Se nel gruppo ci sono più nomi, quel dato può essere ambiguo.",
+          "esercizi": [
+            {
+              "id": "E14.1",
+              "database": "negozio",
+              "consegna": "Per ogni stato mostra stato e numero di ordini come quanti, in ordine di stato.",
+              "criterio": "sequenza",
+              "suggerimento": "Parti da ordini e raggruppa per stato."
+            },
+            {
+              "id": "E14.2",
+              "database": "assistenza",
+              "consegna": "Mostra area, priorita e numero di ticket come n per ogni coppia presente.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Raggruppa sulle due colonne insieme."
+            },
+            {
+              "id": "E14.3",
+              "database": "negozio",
+              "consegna": "Mostra mese in formato anno-mese e totale ordini pagati come n per mese di ordine, dal più vecchio.",
+              "criterio": "sequenza",
+              "suggerimento": "Filtra lo stato, poi raggruppa con strftime."
+            }
+          ]
+        },
+        {
+          "id": "L15",
+          "titolo": "Filtrare i gruppi con HAVING",
+          "prerequisito": "L14",
+          "teoria": [
+            "Il coordinatore cerca i ticket con almeno 45 minuti di lavoro complessivi. Un intervento breve può contribuire alla soglia insieme ad altri. Devi prima formare i gruppi e poi decidere quali conservare.",
+            "WHERE sceglie le righe da includere nel calcolo. HAVING sceglie i gruppi in base al risultato del calcolo. L’ordine di scrittura è FROM, WHERE, GROUP BY, HAVING, ORDER BY e infine LIMIT. Le parti inutili si possono omettere."
+          ],
+          "esempio": {
+            "id": "X15",
+            "database": "assistenza",
+            "sql": "SELECT ticket_id, SUM(minuti) AS tempo FROM interventi GROUP BY ticket_id HAVING SUM(minuti) >= 45 ORDER BY ticket_id;",
+            "spiegazione": "Il ticket 8 ha due interventi da 45 minuti e compare con 90. Prova con la soglia 80. Un filtro sui singoli interventi perderebbe quel ticket.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "ticket_id",
+                    "tempo"
+                  ],
+                  "righe": [
+                    [
+                      2,
+                      45
+                    ],
+                    [
+                      5,
+                      90
+                    ],
+                    [
+                      8,
+                      90
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Non mettere SUM(minuti) nel WHERE dello stesso livello di aggregazione. Il totale del gruppo in quella fase non è ancora disponibile.",
+          "esercizi": [
+            {
+              "id": "E15.1",
+              "database": "biblioteca",
+              "consegna": "Mostra genere e conteggio n dei generi con almeno due libri.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa HAVING su COUNT(*)."
+            },
+            {
+              "id": "E15.2",
+              "database": "negozio",
+              "consegna": "Mostra cliente_id e numero n per chi ha almeno due ordini pagati.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Il filtro sullo stato precede il gruppo."
+            },
+            {
+              "id": "E15.3",
+              "database": "negozio",
+              "consegna": "Elenca categoria e scorte totali come pezzi per categorie con meno di 20 pezzi. Ordina per pezzi, poi categoria.",
+              "criterio": "sequenza",
+              "suggerimento": "Il confronto è sul totale."
+            }
+          ]
+        },
+        {
+          "id": "L16",
+          "titolo": "Percentuali e conteggi condizionati",
+          "prerequisito": "L15",
+          "teoria": [
+            "Per calcolare la quota di ticket aperti devi conservare anche quelli chiusi nel denominatore. CASE assegna 1 agli aperti e 0 agli altri. Sommando questi indicatori ottieni quanti sono gli aperti. Dividi per il numero totale e moltiplica per cento.",
+            "Usa 100.0 prima della divisione per conservare i decimali. NULLIF(x,0) restituisce NULL se x vale zero e lascia x invariato negli altri casi. In questo modo una percentuale senza denominatore rimane indefinita."
+          ],
+          "esempio": {
+            "id": "X16",
+            "database": "assistenza",
+            "sql": "SELECT COUNT(*) AS totali, SUM(CASE WHEN chiusura IS NULL THEN 1 ELSE 0 END) AS aperti FROM ticket;",
+            "spiegazione": "Su dodici richieste sette risultano aperte. La percentuale si ricava con 100.0 per sette diviso dodici, cioè circa 58,33 per cento.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "totali",
+                    "aperti"
+                  ],
+                  "righe": [
+                    [
+                      12,
+                      7
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "COUNT(CASE WHEN ... THEN 1 ELSE 0 END) conta anche gli zeri. Per sommare la serie di uno e zero usa SUM.",
+          "esercizi": [
+            {
+              "id": "E16.1",
+              "database": "negozio",
+              "consegna": "Per città mostra citta e numero di email mancanti come mancanti, includendo gli zeri.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa un indicatore per email IS NULL."
+            },
+            {
+              "id": "E16.2",
+              "database": "biblioteca",
+              "consegna": "Calcola la percentuale di prestiti restituiti su tutti i prestiti come percentuale, a un decimale.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "COUNT(reso) è il numeratore."
+            },
+            {
+              "id": "E16.3",
+              "database": "assistenza",
+              "consegna": "Per ogni area mostra area, totale ticket come n e numero di urgenti aperti come critici.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Nel CASE richiedi priorità 1 e chiusura assente."
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "id": "Q4.1",
+          "domanda": "Con 6 righe e 2 email NULL quanto vale COUNT(email)?",
+          "opzioni": {
+            "A": "2",
+            "B": "4",
+            "C": "6"
+          }
+        },
+        {
+          "id": "Q4.2",
+          "domanda": "Con GROUP BY area, priorita quante righe produci senza HAVING?",
+          "opzioni": {
+            "A": "Una per ticket",
+            "B": "Una per area",
+            "C": "Una per coppia presente"
+          }
+        },
+        {
+          "id": "Q4.3",
+          "domanda": "Dove imponi un minimo di tre righe per gruppo?",
+          "opzioni": {
+            "A": "LIMIT 3",
+            "B": "HAVING COUNT(*) >= 3",
+            "C": "WHERE COUNT(*) >= 3"
+          }
+        },
+        {
+          "id": "Q4.4",
+          "domanda": "Per contare gli esiti veri di un CASE che produce 1 o 0 cosa usi?",
+          "opzioni": {
+            "A": "COUNT",
+            "B": "SUM",
+            "C": "MIN"
+          }
+        }
+      ],
+      "prova": [
+        {
+          "id": "T4.1",
+          "database": "assistenza",
+          "consegna": "Per ogni area con almeno due ticket aperti mostra area e numero di aperti come n, in ordine alfabetico di area.",
+          "criterio": "sequenza",
+          "ripasso": [
+            "L14",
+            "L15"
+          ]
+        },
+        {
+          "id": "T4.2",
+          "database": "negozio",
+          "consegna": "Mostra categoria e percentuale di prodotti esauriti sul totale della categoria come pct, arrotondata a un decimale. Includi gli zeri.",
+          "criterio": "righe_con_duplicati",
+          "ripasso": [
+            "L14",
+            "L16"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M5",
+      "titolo": "Collegare le tabelle",
+      "obiettivo": "Ricostruisci ordini e includi chi non ha attività.",
+      "lezioni": [
+        {
+          "id": "L17",
+          "titolo": "Collegamenti con JOIN",
+          "prerequisito": "L16",
+          "teoria": [
+            "Ogni ordine contiene cliente_id, il numero che rimanda alla chiave id di clienti. Si chiama chiave esterna. Un cliente può avere molti ordini, mentre ogni ordine appartiene a un cliente. Questa relazione si chiama uno a molti.",
+            "JOIN combina le righe che rispettano la condizione scritta dopo ON. Puoi abbreviare ordini con o e clienti con c. Il punto indica a quale tabella appartiene un campo. JOIN da solo equivale a INNER JOIN e conserva le corrispondenze."
+          ],
+          "esempio": {
+            "id": "X17",
+            "database": "negozio",
+            "sql": "SELECT o.id, c.nome, o.data FROM ordini AS o JOIN clienti AS c ON c.id = o.cliente_id WHERE o.id = 3;",
+            "spiegazione": "L’ordine 3 appartiene alla cliente 1, Ada. La riga risultante mostra il nome perché la query ha cercato il cliente indicato dall’ordine.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "id",
+                    "nome",
+                    "data"
+                  ],
+                  "righe": [
+                    [
+                      3,
+                      "Ada",
+                      "2026-01-15"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Il numero dell’ordine e quello del cliente possono coincidere per caso. Unire o.id a c.id attribuirebbe l’ordine 3 alla persona sbagliata.",
+          "esercizi": [
+            {
+              "id": "E17.1",
+              "database": "negozio",
+              "consegna": "Mostra id dell’ordine e città del cliente per ogni ordine pagato.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa la relazione dell’esempio e filtra o.stato."
+            },
+            {
+              "id": "E17.2",
+              "database": "biblioteca",
+              "consegna": "Elenca id del prestito e titolo per i prestiti aperti.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Collega libro_id a libri.id."
+            },
+            {
+              "id": "E17.3",
+              "database": "assistenza",
+              "consegna": "Mostra id del ticket, oggetto e nome del tecnico per i ticket assegnati.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Collega tecnico_id a tecnici.id."
+            }
+          ]
+        },
+        {
+          "id": "L18",
+          "titolo": "Conservare le righe con LEFT JOIN",
+          "prerequisito": "L17",
+          "teoria": [
+            "Se vuoi una riga per cliente, compreso chi non ha comprato, parti da clienti. LEFT JOIN conserva tutte le righe della tabella a sinistra. Per ogni cliente senza ordini i campi della tabella destra vengono riempiti con NULL.",
+            "COUNT(o.id) conta solo gli ordini presenti. Per limitare i collegamenti ai pagati, aggiungi la condizione sullo stato in ON. Un successivo WHERE o.stato = 'pagato' eliminerebbe le righe create per chi non ha alcuna corrispondenza."
+          ],
+          "esempio": {
+            "id": "X18",
+            "database": "negozio",
+            "sql": "SELECT c.id, c.nome, COUNT(o.id) AS acquisti FROM clienti c LEFT JOIN ordini o ON o.cliente_id=c.id AND o.stato='pagato' GROUP BY c.id, c.nome ORDER BY c.id;",
+            "spiegazione": "Elisa ha un ordine annullato e Fabio non ha ordini. Entrambi compaiono con zero acquisti. COUNT(*) darebbe almeno uno a ogni cliente.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "id",
+                    "nome",
+                    "acquisti"
+                  ],
+                  "righe": [
+                    [
+                      1,
+                      "Ada",
+                      3
+                    ],
+                    [
+                      2,
+                      "Bruno",
+                      2
+                    ],
+                    [
+                      3,
+                      "Carla",
+                      1
+                    ],
+                    [
+                      4,
+                      "Diego",
+                      0
+                    ],
+                    [
+                      5,
+                      "Elisa",
+                      0
+                    ],
+                    [
+                      6,
+                      "Ada",
+                      1
+                    ],
+                    [
+                      7,
+                      "Fabio",
+                      0
+                    ],
+                    [
+                      8,
+                      "Gaia",
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Per trovare solo chi è senza corrispondenza verifica IS NULL sulla chiave della tabella destra, che sarebbe sempre presente in una riga reale.",
+          "esercizi": [
+            {
+              "id": "E18.1",
+              "database": "negozio",
+              "consegna": "Mostra id e nome dei clienti senza alcun ordine.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Collega tutti gli ordini e cerca o.id assente."
+            },
+            {
+              "id": "E18.2",
+              "database": "biblioteca",
+              "consegna": "Per ogni lettore mostra id e numero di prestiti come n, compreso zero.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Conta la chiave del prestito."
+            },
+            {
+              "id": "E18.3",
+              "database": "assistenza",
+              "consegna": "Mostra id di ogni tecnico e conteggio dei ticket aperti come aperti, anche zero.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Inserisci il vincolo sulla chiusura in ON."
+            }
+          ]
+        },
+        {
+          "id": "L19",
+          "titolo": "Tre tabelle per una domanda",
+          "prerequisito": "L18",
+          "teoria": [
+            "Nel tempo un lettore può prendere più libri e un libro può passare a più lettori. La tabella prestiti descrive gli eventi che collegano le due entità. Per ottenere nome e titolo percorri entrambi i collegamenti partendo dal prestito.",
+            "Prima scegli cosa conta come riga. Se vuoi una riga per prestito mostra p.id. Se vuoi una riga per lettore conta i prestiti e raggruppa sul lettore. Aggiungi un JOIN alla volta e controlla quante righe ottieni."
+          ],
+          "esempio": {
+            "id": "X19",
+            "database": "biblioteca",
+            "sql": "SELECT p.id, l.nome, b.titolo FROM prestiti p JOIN lettori l ON l.id=p.lettore_id JOIN libri b ON b.id=p.libro_id WHERE p.reso IS NULL;",
+            "spiegazione": "Iris appare con più titoli. Le ripetizioni raccontano prestiti differenti. Una relazione molti a molti si può rappresentare con due relazioni uno a molti verso la tabella degli eventi.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "id",
+                    "nome",
+                    "titolo"
+                  ],
+                  "righe": [
+                    [
+                      3,
+                      "Iris",
+                      "Una stanza"
+                    ],
+                    [
+                      5,
+                      "Nico",
+                      "Il ponte"
+                    ],
+                    [
+                      6,
+                      "Leo",
+                      "Orbite"
+                    ],
+                    [
+                      7,
+                      "Iris",
+                      "Vento del nord"
+                    ],
+                    [
+                      8,
+                      "Olga",
+                      "Alba"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Se unisci gli ordini alle righe di dettaglio, COUNT(*) conta le righe di dettaglio. Conta gli id ordine distinti per ritrovare quanti ordini sono rappresentati.",
+          "esercizi": [
+            {
+              "id": "E19.1",
+              "database": "biblioteca",
+              "consegna": "Mostra id prestito, nome del lettore e titolo per tutti i prestiti di Giallo, anche restituiti.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Il genere sta in libri."
+            },
+            {
+              "id": "E19.2",
+              "database": "negozio",
+              "consegna": "Mostra id ordine, nome prodotto e quantità per ogni riga degli ordini pagati.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Usa righe come ponte tra ordini e prodotti."
+            },
+            {
+              "id": "E19.3",
+              "database": "assistenza",
+              "consegna": "Per i tecnici con interventi sui ticket assegnati mostra id tecnico e minuti totali come minuti.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Segui tecnici, ticket, interventi. Somma per tecnico."
+            }
+          ]
+        },
+        {
+          "id": "L20",
+          "titolo": "Quanto è stato venduto",
+          "prerequisito": "L19",
+          "teoria": [
+            "Una riga d’ordine indica prodotto, quantità e prezzo unitario al momento della vendita. Il prezzo attuale del catalogo può essere cambiato. Nel corso «incasso» significa somma delle quantità moltiplicate per il prezzo storico delle sole righe di ordini pagati.",
+            "Per il totale di un ordine raggruppa su o.id. Per la spesa per cliente raggruppa su o.cliente_id. Moltiplica i valori della stessa riga prima di sommare. I dati non contengono spese aggiuntive, rimborsi o date di pagamento separate."
+          ],
+          "esempio": {
+            "id": "X20",
+            "database": "negozio",
+            "sql": "SELECT o.id, SUM(r.qta * r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id=o.id WHERE o.stato='pagato' GROUP BY o.id ORDER BY o.id;",
+            "spiegazione": "L’ordine 1 vale 3 × 120 + 2 × 300, cioè 960 centesimi. Ricalcolarlo con i prezzi del catalogo cambierebbe la storia della vendita.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "id",
+                    "cent"
+                  ],
+                  "righe": [
+                    [
+                      1,
+                      960
+                    ],
+                    [
+                      2,
+                      3700
+                    ],
+                    [
+                      4,
+                      1300
+                    ],
+                    [
+                      6,
+                      1750
+                    ],
+                    [
+                      7,
+                      650
+                    ],
+                    [
+                      9,
+                      3650
+                    ],
+                    [
+                      12,
+                      1900
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "SUM(DISTINCT importo) elimina anche due vendite diverse dello stesso valore. Risolvi le ripetizioni controllando le chiavi usate nel collegamento.",
+          "esercizi": [
+            {
+              "id": "E20.1",
+              "database": "negozio",
+              "consegna": "Calcola l’incasso complessivo come cent.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Togli il raggruppamento e l’id dall’esempio."
+            },
+            {
+              "id": "E20.2",
+              "database": "negozio",
+              "consegna": "Per chi ha pagato mostra cliente_id e incasso come cent in ordine di incasso decrescente, poi per id cliente.",
+              "criterio": "sequenza",
+              "suggerimento": "Cambia la chiave del gruppo."
+            },
+            {
+              "id": "E20.3",
+              "database": "negozio",
+              "consegna": "Per ogni categoria venduta in ordini pagati mostra categoria, numero di ordini distinti come n e pezzi come pezzi.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Collega anche prodotti. Conta gli ordini e somma qta."
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "id": "Q5.1",
+          "domanda": "Quale legame collega ordini o e clienti c?",
+          "opzioni": {
+            "A": "o.cliente_id=c.id",
+            "B": "o.id=c.nome",
+            "C": "o.id=c.id"
+          }
+        },
+        {
+          "id": "Q5.2",
+          "domanda": "Come conti zero ordini per un cliente dopo LEFT JOIN a ordini o?",
+          "opzioni": {
+            "A": "COUNT(o.id)",
+            "B": "COUNT(*)",
+            "C": "COUNT(1)"
+          }
+        },
+        {
+          "id": "Q5.3",
+          "domanda": "Un ordine ha quattro righe. Dopo il JOIN al dettaglio quante righe produce quell’ordine?",
+          "opzioni": {
+            "A": "1",
+            "B": "0",
+            "C": "4"
+          }
+        },
+        {
+          "id": "Q5.4",
+          "domanda": "Quale prezzo usi per ricostruire un pagamento?",
+          "opzioni": {
+            "A": "prodotti.prezzo",
+            "B": "righe.unitario",
+            "C": "prodotti.scorte"
+          }
+        }
+      ],
+      "prova": [
+        {
+          "id": "T5.1",
+          "database": "biblioteca",
+          "consegna": "Per ogni libro mostra id, titolo e numero di prestiti aperti come n, anche zero.",
+          "criterio": "righe_con_duplicati",
+          "ripasso": [
+            "L17",
+            "L18"
+          ]
+        },
+        {
+          "id": "T5.2",
+          "database": "negozio",
+          "consegna": "Per ogni città con ordini pagati mostra citta e incasso in centesimi come cent. Ordina per incasso decrescente, poi città.",
+          "criterio": "sequenza",
+          "ripasso": [
+            "L19",
+            "L20"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M6",
+      "titolo": "Comporre interrogazioni",
+      "obiettivo": "Dividi una domanda complessa in passaggi.",
+      "lezioni": [
+        {
+          "id": "L21",
+          "titolo": "Domande dentro altre domande",
+          "prerequisito": "L20",
+          "teoria": [
+            "Quali prodotti costano più della media? Prima serve un solo numero, il prezzo medio. Scrivi la query che lo calcola, provala e poi racchiudila tra parentesi nel confronto della query esterna. Una query interna si chiama sottoquery.",
+            "Per un confronto con > costruisci una sottoquery che produca un unico valore, per esempio AVG senza GROUP BY. Se invece vuoi controllare l’appartenenza a un elenco usa IN con una sottoquery che restituisca una sola colonna."
+          ],
+          "esempio": {
+            "id": "X21",
+            "database": "negozio",
+            "sql": "SELECT nome, prezzo FROM prodotti WHERE prezzo > (SELECT AVG(prezzo) FROM prodotti);",
+            "spiegazione": "Inizia leggendo la parte interna. Restituisce la media dell’intero catalogo, compresi gli esauriti. Ogni prodotto viene confrontato con la stessa soglia.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "nome",
+                    "prezzo"
+                  ],
+                  "righe": [
+                    [
+                      "Agenda",
+                      1200
+                    ],
+                    [
+                      "Zaino",
+                      3500
+                    ],
+                    [
+                      "Astuccio",
+                      900
+                    ],
+                    [
+                      "Cartella",
+                      1200
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "In SQLite una sottoquery scalare con più righe può usare solo la prima. Evita risultati casuali definendo esattamente il singolo valore richiesto.",
+          "esercizi": [
+            {
+              "id": "E21.1",
+              "database": "biblioteca",
+              "consegna": "Mostra i titoli di tutti i libri dell’anno più recente.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Cerca il MAX dell’anno, poi usa =."
+            },
+            {
+              "id": "E21.2",
+              "database": "assistenza",
+              "consegna": "Mostra id e minuti degli interventi più lunghi della media generale.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Il confronto è stretto."
+            },
+            {
+              "id": "E21.3",
+              "database": "negozio",
+              "consegna": "Mostra id e nome dei clienti che hanno almeno un ordine aperto usando IN.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "La query interna restituisce cliente_id."
+            }
+          ]
+        },
+        {
+          "id": "L22",
+          "titolo": "Verificare se esiste una riga",
+          "prerequisito": "L21",
+          "teoria": [
+            "Per sapere chi ha già preso in prestito un libro basta trovare almeno un prestito. EXISTS è vero se la query tra parentesi restituisce almeno una riga. Per cercare l’assenza di qualunque riga usa NOT EXISTS.",
+            "Una sottoquery è correlata quando cita una riga della query esterna. Pensa di verificare la condizione per ciascun lettore. SELECT 1 significa che ci interessa l’esistenza della riga, indipendentemente da quali dati essa contenga."
+          ],
+          "esempio": {
+            "id": "X22",
+            "database": "biblioteca",
+            "sql": "SELECT l.id, l.nome FROM lettori l WHERE NOT EXISTS (SELECT 1 FROM prestiti p WHERE p.lettore_id=l.id);",
+            "spiegazione": "Sara non ha prestiti. Senza il legame con l.id basterebbe un prestito di qualunque persona per escludere tutti i lettori.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "id",
+                    "nome"
+                  ],
+                  "righe": [
+                    [
+                      6,
+                      "Sara"
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Per cercare tecnici senza ticket evita NOT IN su tecnico_id, che può contenere NULL. NOT EXISTS con il collegamento esplicito evita quell’incertezza.",
+          "esercizi": [
+            {
+              "id": "E22.1",
+              "database": "biblioteca",
+              "consegna": "Mostra id e titolo dei libri mai prestati.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Collega libro_id al libro esterno."
+            },
+            {
+              "id": "E22.2",
+              "database": "assistenza",
+              "consegna": "Mostra id e nome dei tecnici senza ticket assegnati.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "La tabella interna può contenere tecnico_id assente."
+            },
+            {
+              "id": "E22.3",
+              "database": "negozio",
+              "consegna": "Mostra i clienti con id e nome che hanno almeno un ordine ma nessuno pagato.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Servono una verifica positiva e una negativa."
+            }
+          ]
+        },
+        {
+          "id": "L23",
+          "titolo": "Unire elenchi con UNION",
+          "prerequisito": "L22",
+          "teoria": [
+            "Per mettere due elenchi uno sotto l’altro usa UNION ALL. I due SELECT devono produrre lo stesso numero di colonne nello stesso ordine, con significato e unità compatibili. Il primo SELECT stabilisce i nomi del risultato.",
+            "UNION elimina le righe duplicate nell’insieme finale. INTERSECT conserva le righe comuni ed EXCEPT quelle presenti nel primo insieme e assenti nel secondo. Queste due ultime operazioni producono righe distinte. Scrivi un solo ORDER BY alla fine."
+          ],
+          "esempio": {
+            "id": "X23",
+            "database": "negozio",
+            "sql": "SELECT cliente_id FROM ordini WHERE stato='pagato' INTERSECT SELECT cliente_id FROM ordini WHERE stato='aperto';",
+            "spiegazione": "Il cliente 1 compare in entrambi gli elenchi e quindi è incluso. JOIN affianca colonne correlate. Qui confrontiamo due elenchi con la stessa struttura.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "cliente_id"
+                  ],
+                  "righe": [
+                    [
+                      1
+                    ],
+                    [
+                      2
+                    ],
+                    [
+                      3
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Se aggiungi una colonna con un’etichetta diversa ai due elenchi, due id identici diventano coppie differenti. UNION confronta la riga intera.",
+          "esercizi": [
+            {
+              "id": "E23.1",
+              "database": "biblioteca",
+              "consegna": "Unisci con UNION le città dei lettori di id fino a 3 e di quelli da 4 in poi. Mostra una volta ogni città.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Ogni SELECT produce citta."
+            },
+            {
+              "id": "E23.2",
+              "database": "negozio",
+              "consegna": "Accoda con UNION ALL i cliente_id dei pagati e degli aperti, uno per ordine.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Mantieni le ripetizioni."
+            },
+            {
+              "id": "E23.3",
+              "database": "assistenza",
+              "consegna": "Usa EXCEPT per elencare gli id dei ticket che non hanno interventi.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Sottrai ticket_id da tutti gli id ticket."
+            }
+          ]
+        },
+        {
+          "id": "L24",
+          "titolo": "Query a passaggi con WITH",
+          "prerequisito": "L23",
+          "teoria": [
+            "Una CTE è un risultato intermedio a cui dai un nome per la durata di una singola istruzione. WITH introduce il nome, AS racchiude la query fra parentesi e il SELECT esterno utilizza il risultato come una tabella.",
+            "Vuoi la media del tempo complessivo per ticket lavorato. Prima somma i minuti di ogni ticket, poi fai la media dei totali. Se calcolassi AVG sui singoli interventi, i ticket con molti interventi avrebbero più peso."
+          ],
+          "esempio": {
+            "id": "X24",
+            "database": "assistenza",
+            "sql": "WITH tempi AS (SELECT ticket_id, SUM(minuti) AS totale FROM interventi GROUP BY ticket_id) SELECT AVG(totale) AS media FROM tempi;",
+            "spiegazione": "Il ticket 1 fornisce un solo valore, 40. Un ticket senza interventi resta escluso dalla media. Per includerlo con zero parti da ticket e usa LEFT JOIN e COALESCE.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "media"
+                  ],
+                  "righe": [
+                    [
+                      39.44444444444444
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Prova il SELECT fra parentesi da solo. Nella query esterna sono disponibili solo le colonne proiettate dalla CTE.",
+          "esercizi": [
+            {
+              "id": "E24.1",
+              "database": "assistenza",
+              "consegna": "Usa una CTE per ottenere il massimo dei totali minuti per ticket come massimo.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Cambia AVG in MAX."
+            },
+            {
+              "id": "E24.2",
+              "database": "biblioteca",
+              "consegna": "Con una CTE conta i prestiti per lettore e mostra lettore_id e n per chi supera la media dei lettori con prestiti.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Riusa la CTE anche in una sottoquery."
+            },
+            {
+              "id": "E24.3",
+              "database": "negozio",
+              "consegna": "Con una CTE calcola la media in centesimi dei totali degli ordini pagati come media, arrotondata a due decimali.",
+              "criterio": "righe_con_duplicati",
+              "suggerimento": "Crea una riga per ordine pagato."
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "id": "Q6.1",
+          "domanda": "Quale query produce un solo prezzo medio generale?",
+          "opzioni": {
+            "A": "SELECT AVG(prezzo) FROM prodotti",
+            "B": "SELECT AVG(prezzo) FROM prodotti GROUP BY categoria",
+            "C": "SELECT prezzo FROM prodotti"
+          }
+        },
+        {
+          "id": "Q6.2",
+          "domanda": "Cosa controlla EXISTS?",
+          "opzioni": {
+            "A": "La presenza di almeno una riga",
+            "B": "Che la tabella sia vuota",
+            "C": "Il valore della prima colonna"
+          }
+        },
+        {
+          "id": "Q6.3",
+          "domanda": "Come mantieni anche i duplicati accodando due elenchi?",
+          "opzioni": {
+            "A": "EXCEPT",
+            "B": "UNION ALL",
+            "C": "UNION"
+          }
+        },
+        {
+          "id": "Q6.4",
+          "domanda": "Quanto dura il nome definito da una CTE?",
+          "opzioni": {
+            "A": "Una istruzione",
+            "B": "Per sempre",
+            "C": "Fino a COMMIT"
+          }
+        }
+      ],
+      "prova": [
+        {
+          "id": "T6.1",
+          "database": "assistenza",
+          "consegna": "Usa NOT EXISTS per mostrare id e oggetto dei ticket aperti senza interventi.",
+          "criterio": "righe_con_duplicati",
+          "ripasso": [
+            "L22"
+          ]
+        },
+        {
+          "id": "T6.2",
+          "database": "negozio",
+          "consegna": "Con una CTE mostra categoria e pezzi totali come pezzi per le categorie sopra la media dei totali di categoria.",
+          "criterio": "righe_con_duplicati",
+          "ripasso": [
+            "L21",
+            "L24"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M7",
+      "titolo": "Modificare i dati",
+      "obiettivo": "Controlla quali dati cambiano e annulla una prova.",
+      "lezioni": [
+        {
+          "id": "L25",
+          "titolo": "Inserire una riga",
+          "prerequisito": "L24",
+          "teoria": [
+            "Da qui lavora su una copia di esercitazione. Ogni esempio e ogni prova ripartono dai dati iniziali. INSERT INTO indica dove aggiungere una riga. Elenca le colonne tra parentesi e scrivi dopo VALUES i valori nello stesso ordine.",
+            "Prima di inserire controlla che l’id sia libero e che i riferimenti ad altre tabelle esistano. NOT NULL richiede un valore. UNIQUE impedisce di ripetere un valore noto. In clienti l’email è facoltativa e, se omessa, assume NULL."
+          ],
+          "esempio": {
+            "id": "X25",
+            "database": "negozio",
+            "sql": "INSERT INTO clienti (id,nome,citta) VALUES (90,'Lea','Pisa');",
+            "spiegazione": "Cerca poi l’id 90. Troverai Lea con email mancante. Ripetendo lo stesso comando sulla stessa copia riceveresti un errore perché la chiave è già usata.",
+            "controllo": "SELECT * FROM clienti WHERE id=90;",
+            "atteso": {
+              "letture": [],
+              "variazioni": {
+                "clienti": {
+                  "prima": [],
+                  "dopo": [
+                    [
+                      90,
+                      "Lea",
+                      "Pisa",
+                      null
+                    ]
+                  ]
+                }
+              },
+              "riscontro": {
+                "colonne": [
+                  "id",
+                  "nome",
+                  "citta",
+                  "email"
+                ],
+                "righe": [
+                  [
+                    90,
+                    "Lea",
+                    "Pisa",
+                    null
+                  ]
+                ]
+              }
+            }
+          },
+          "attenzione": "Per un testo con apostrofo usa due apici singoli consecutivi. Per un dato assente scrivi NULL senza apici. La parola 'NULL' è un testo.",
+          "esercizi": [
+            {
+              "id": "E25.1",
+              "database": "negozio",
+              "consegna": "Aggiungi il cliente 91, Dario, Genova, senza email.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Indica le tre colonne obbligatorie del compito."
+            },
+            {
+              "id": "E25.2",
+              "database": "biblioteca",
+              "consegna": "Aggiungi il libro 91, L'isola con apostrofo semplice, Romanzo, anno 2026.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Raddoppia l’apostrofo interno a L'isola."
+            },
+            {
+              "id": "E25.3",
+              "database": "assistenza",
+              "consegna": "Registra l’intervento 91 di 25 minuti sul ticket 4.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Controlla prima che il ticket esista."
+            }
+          ]
+        },
+        {
+          "id": "L26",
+          "titolo": "Aggiornare righe esistenti",
+          "prerequisito": "L25",
+          "teoria": [
+            "UPDATE indica la tabella e SET assegna i nuovi valori. WHERE delimita le righe. Esegui prima SELECT * FROM prodotti WHERE id=1; per controllare il bersaglio. Copia la stessa condizione in UPDATE e ripeti la lettura dopo la modifica.",
+            "A destra di = puoi usare il valore precedente. scorte + 5 significa aggiungere cinque pezzi al saldo esistente. Per modificare due colonne nella stessa istruzione separa le assegnazioni di SET con una virgola."
+          ],
+          "esempio": {
+            "id": "X26",
+            "database": "negozio",
+            "sql": "UPDATE prodotti SET scorte=scorte+5 WHERE id=1;",
+            "spiegazione": "Rileggendo la Penna vedrai 45 pezzi. Se esegui il comando una seconda volta sulla stessa copia arriverai a 50. Per esercitarti di nuovo riparti dall’originale.",
+            "controllo": "SELECT id,scorte FROM prodotti WHERE id=1;",
+            "atteso": {
+              "letture": [],
+              "variazioni": {
+                "prodotti": {
+                  "prima": [
+                    [
+                      1,
+                      "Penna",
+                      "Scrittura",
+                      150,
+                      40
+                    ]
+                  ],
+                  "dopo": [
+                    [
+                      1,
+                      "Penna",
+                      "Scrittura",
+                      150,
+                      45
+                    ]
+                  ]
+                }
+              },
+              "riscontro": {
+                "colonne": [
+                  "id",
+                  "scorte"
+                ],
+                "righe": [
+                  [
+                    1,
+                    45
+                  ]
+                ]
+              }
+            }
+          },
+          "attenzione": "Senza WHERE l’aggiornamento riguarda tutte le righe. Un comando eseguito senza errori può anche aver modificato zero righe se il filtro è sbagliato.",
+          "esercizi": [
+            {
+              "id": "E26.1",
+              "database": "negozio",
+              "consegna": "Imposta l’email del cliente 2 a bruno@example.org.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Controlla l’id prima della scrittura."
+            },
+            {
+              "id": "E26.2",
+              "database": "negozio",
+              "consegna": "Aggiungi 3 pezzi a tutti e soli i prodotti esauriti.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Usa lo stesso filtro con cui cercheresti gli zeri."
+            },
+            {
+              "id": "E26.3",
+              "database": "assistenza",
+              "consegna": "Assegna al tecnico 5 tutti i ticket di priorità 1 ancora aperti e senza tecnico.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Occorrono tre condizioni in AND."
+            }
+          ]
+        },
+        {
+          "id": "L27",
+          "titolo": "Eliminare righe con criterio",
+          "prerequisito": "L26",
+          "teoria": [
+            "DELETE FROM rimuove intere righe dalla tabella. Se devi svuotare un solo campo facoltativo, usa UPDATE con SET campo=NULL. Per provare una cancellazione leggi le righe con SELECT, conta quante sono e usa lo stesso WHERE in DELETE.",
+            "Una chiave esterna può impedire di cancellare un libro citato da un prestito. Nei database del corso i collegamenti si controllano con PRAGMA foreign_keys = ON su ciascuna connessione prima della transazione. Mantieni i controlli attivi."
+          ],
+          "esempio": {
+            "id": "X27",
+            "database": "biblioteca",
+            "sql": "DELETE FROM libri WHERE id=8 AND NOT EXISTS (SELECT 1 FROM prestiti WHERE libro_id=8);",
+            "spiegazione": "La baia non ha prestiti nei dati iniziali e viene rimossa. Se avesse uno storico, la seconda condizione impedirebbe la cancellazione. Controlla l’elenco dei libri rimasti.",
+            "controllo": "SELECT id FROM libri ORDER BY id;",
+            "atteso": {
+              "letture": [],
+              "variazioni": {
+                "libri": {
+                  "prima": [
+                    [
+                      8,
+                      "La baia",
+                      "Romanzo",
+                      2025
+                    ]
+                  ],
+                  "dopo": []
+                }
+              },
+              "riscontro": {
+                "colonne": [
+                  "id"
+                ],
+                "righe": [
+                  [
+                    1
+                  ],
+                  [
+                    2
+                  ],
+                  [
+                    3
+                  ],
+                  [
+                    4
+                  ],
+                  [
+                    5
+                  ],
+                  [
+                    6
+                  ],
+                  [
+                    7
+                  ]
+                ]
+              }
+            }
+          },
+          "attenzione": "Senza WHERE vengono prese di mira tutte le righe. Usa soltanto i dati di prova. Nei casi reali prima di cancellare serve conoscere anche le esigenze di conservazione.",
+          "esercizi": [
+            {
+              "id": "E27.1",
+              "database": "negozio",
+              "consegna": "Elimina il cliente 8 solo se non ha ordini.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Controlla che manchino riferimenti all’id 8."
+            },
+            {
+              "id": "E27.2",
+              "database": "assistenza",
+              "consegna": "Elimina solo l’intervento con id 3.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Verifica di usare id e non ticket_id."
+            },
+            {
+              "id": "E27.3",
+              "database": "biblioteca",
+              "consegna": "Elimina tutti e soli i libri mai prestati.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Correla la sottoquery alla riga di libri."
+            }
+          ]
+        },
+        {
+          "id": "L28",
+          "titolo": "Confermare o annullare una prova",
+          "prerequisito": "L27",
+          "teoria": [
+            "Una transazione riunisce operazioni in un unico lavoro. BEGIN la apre, COMMIT conferma e ROLLBACK annulla le modifiche ancora in sospeso. Usa la stessa connessione per tutti i passaggi. Una volta confermato il lavoro, un successivo ROLLBACK non lo recupera.",
+            "Prova a cambiare le scorte e rileggile prima della scelta finale. Se i risultati sono inattesi o un’istruzione fallisce, fermati e annulla la transazione se è ancora aperta. Un errore può lasciare valide le istruzioni precedenti in attesa di conferma."
+          ],
+          "esempio": {
+            "id": "X28",
+            "database": "negozio",
+            "sql": "BEGIN; UPDATE prodotti SET scorte=0 WHERE id=1; SELECT scorte FROM prodotti WHERE id=1; ROLLBACK;",
+            "spiegazione": "La lettura interna mostra zero. Dopo ROLLBACK la Penna torna a 40. Se il programma esegue un comando alla volta, inviali in ordine nella stessa sessione.",
+            "controllo": "SELECT scorte FROM prodotti WHERE id=1;",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "scorte"
+                  ],
+                  "righe": [
+                    [
+                      0
+                    ]
+                  ]
+                }
+              ],
+              "riscontro": {
+                "colonne": [
+                  "scorte"
+                ],
+                "righe": [
+                  [
+                    40
+                  ]
+                ]
+              }
+            }
+          },
+          "attenzione": "Esegui le prove su una copia anche con COMMIT. Per dimostrare un annullamento conserva il risultato intermedio insieme a quello finale.",
+          "esercizi": [
+            {
+              "id": "E28.1",
+              "database": "negozio",
+              "consegna": "In una transazione aggiungi 10 pezzi al prodotto 3, leggi scorte per id 3 e annulla.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Inserisci la lettura prima di ROLLBACK."
+            },
+            {
+              "id": "E28.2",
+              "database": "biblioteca",
+              "consegna": "In una transazione registra il reso del prestito 3 al 10 marzo 2026 e conferma.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Usa una data ISO e termina con COMMIT."
+            },
+            {
+              "id": "E28.3",
+              "database": "negozio",
+              "consegna": "In un’unica transazione confermata crea l’ordine aperto 90 del cliente 1 al 10 marzo 2026 e la sua riga per due unità del prodotto 3 a 350 centesimi ciascuna.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Crea prima l’ordine, poi il dettaglio."
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "id": "Q7.1",
+          "domanda": "Che cosa succede inserendo di nuovo la stessa chiave primaria con INSERT ordinario?",
+          "opzioni": {
+            "A": "Si crea un secondo id uguale",
+            "B": "La riga viene aggiornata",
+            "C": "Il vincolo rifiuta il duplicato"
+          }
+        },
+        {
+          "id": "Q7.2",
+          "domanda": "Quali righe prende di mira UPDATE senza WHERE?",
+          "opzioni": {
+            "A": "Nessuna",
+            "B": "Solo la prima",
+            "C": "Tutte"
+          }
+        },
+        {
+          "id": "Q7.3",
+          "domanda": "Come rimuovi una sola email mantenendo il cliente?",
+          "opzioni": {
+            "A": "DELETE del cliente",
+            "B": "INSERT dello stesso id",
+            "C": "UPDATE con SET email=NULL e filtro id"
+          }
+        },
+        {
+          "id": "Q7.4",
+          "domanda": "Quando puoi annullare una transazione con ROLLBACK?",
+          "opzioni": {
+            "A": "Mentre è ancora aperta",
+            "B": "Dopo COMMIT",
+            "C": "Solo prima di BEGIN"
+          }
+        }
+      ],
+      "prova": [
+        {
+          "id": "T7.1",
+          "database": "biblioteca",
+          "consegna": "In una transazione inserisci il lettore 92, Tea, Bari. Mostra il suo nome per id e annulla.",
+          "criterio": "stato_e_passaggi",
+          "ripasso": [
+            "L25",
+            "L28"
+          ]
+        },
+        {
+          "id": "T7.2",
+          "database": "negozio",
+          "consegna": "In un’unica transazione confermata aumenta di 2 le scorte di tutti i prodotti Carta ed elimina il cliente 7 solo se senza ordini.",
+          "criterio": "stato_e_passaggi",
+          "ripasso": [
+            "L26",
+            "L27",
+            "L28"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M8",
+      "titolo": "Progettare e analizzare",
+      "obiettivo": "Definisci vincoli e riusa o analizza una query.",
+      "lezioni": [
+        {
+          "id": "L29",
+          "titolo": "Progettare una tabella",
+          "prerequisito": "L28",
+          "teoria": [
+            "Prima di scrivere CREATE TABLE completa la frase «una riga rappresenta…». Se descrivi una categoria, assegna un id e un nome. Se descrivi una relazione, conserva i riferimenti. Ripetere i dati del cliente su ogni ordine rende difficile correggere un indirizzo una volta sola.",
+            "In SQLite INTEGER indica una preferenza per numeri interi e TEXT per il testo. Nelle tabelle ordinarie i tipi sono flessibili. INTEGER PRIMARY KEY identifica la riga. NOT NULL obbliga a dare un valore, UNIQUE vieta duplicati noti, CHECK verifica una regola e REFERENCES indica la chiave collegata."
+          ],
+          "esempio": {
+            "id": "X29",
+            "database": "negozio",
+            "sql": "CREATE TABLE categorie (id INTEGER PRIMARY KEY, nome TEXT NOT NULL UNIQUE);",
+            "spiegazione": "Inserisci mentalmente due categorie «Carta». La seconda fallirebbe il vincolo UNIQUE. Una colonna con solo CHECK può comunque ammettere NULL. Aggiungi NOT NULL quando il dato è obbligatorio.",
+            "controllo": "PRAGMA table_info(categorie);",
+            "atteso": {
+              "letture": [],
+              "variazioni": {
+                "categorie": {
+                  "prima": [],
+                  "dopo": []
+                }
+              },
+              "riscontro": {
+                "colonne": [
+                  "cid",
+                  "name",
+                  "type",
+                  "notnull",
+                  "dflt_value",
+                  "pk"
+                ],
+                "righe": [
+                  [
+                    0,
+                    "id",
+                    "INTEGER",
+                    0,
+                    null,
+                    1
+                  ],
+                  [
+                    1,
+                    "nome",
+                    "TEXT",
+                    1,
+                    null,
+                    0
+                  ]
+                ]
+              },
+              "prove_vincoli": [
+                {
+                  "sql": "INSERT INTO categorie VALUES (1,'Est');",
+                  "accettato": true
+                },
+                {
+                  "sql": "INSERT INTO categorie VALUES (2,'Est');",
+                  "accettato": false
+                },
+                {
+                  "sql": "INSERT INTO categorie VALUES (3,NULL);",
+                  "accettato": false
+                },
+                {
+                  "sql": "INSERT INTO categorie VALUES (1,'Ovest');",
+                  "accettato": false
+                }
+              ]
+            }
+          },
+          "attenzione": "Evita elenchi di id in una cella. In righe la coppia (ordine_id, prodotto_id) è una chiave primaria composta. Ogni prodotto compare una sola volta per ordine con la sua quantità.",
+          "esercizi": [
+            {
+              "id": "E29.1",
+              "database": "biblioteca",
+              "consegna": "Crea sedi con id INTEGER chiave primaria e nome TEXT obbligatorio e univoco.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Adatta la struttura dell’esempio."
+            },
+            {
+              "id": "E29.2",
+              "database": "assistenza",
+              "consegna": "Crea note con id INTEGER chiave primaria, ticket_id INTEGER obbligatorio riferito a ticket(id) e testo TEXT obbligatorio.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Scrivi REFERENCES dopo NOT NULL."
+            },
+            {
+              "id": "E29.3",
+              "database": "negozio",
+              "consegna": "Crea soglie con prodotto_id INTEGER chiave primaria riferita a prodotti(id) e minimo INTEGER obbligatorio con CHECK minimo >= 0.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "La stessa colonna può identificare e collegare."
+            }
+          ]
+        },
+        {
+          "id": "L30",
+          "titolo": "Viste per domande ricorrenti",
+          "prerequisito": "L29",
+          "teoria": [
+            "Una vista è un SELECT salvato con un nome nel database. CREATE VIEW nome AS è seguito dalla query. Chi usa la vista può selezionarne le colonne, filtrare e ordinare come con una tabella. Assegna nomi chiari ai campi calcolati.",
+            "La vista ordinaria viene letta a partire dai dati sottostanti. Un ticket chiuso oggi scompare dall’elenco degli aperti alla lettura successiva. Una CTE vive per una sola istruzione, la vista rimane disponibile sulla stessa copia."
+          ],
+          "esempio": {
+            "id": "X30",
+            "database": "assistenza",
+            "sql": "CREATE VIEW aperti AS SELECT id, oggetto, priorita FROM ticket WHERE chiusura IS NULL;",
+            "spiegazione": "Dopo la creazione esegui SELECT * FROM aperti ORDER BY priorita,id; per leggere prima gli urgenti. I dati iniziali danno sette righe.",
+            "controllo": "SELECT * FROM aperti ORDER BY priorita,id;",
+            "atteso": {
+              "letture": [],
+              "riscontro": {
+                "colonne": [
+                  "id",
+                  "oggetto",
+                  "priorita"
+                ],
+                "righe": [
+                  [
+                    2,
+                    "Schermo nero",
+                    1
+                  ],
+                  [
+                    8,
+                    "Disco pieno",
+                    1
+                  ],
+                  [
+                    9,
+                    "Errore avvio",
+                    1
+                  ],
+                  [
+                    4,
+                    "Errore stampa",
+                    2
+                  ],
+                  [
+                    12,
+                    "Errore video",
+                    2
+                  ],
+                  [
+                    6,
+                    "Aggiornamento",
+                    3
+                  ],
+                  [
+                    10,
+                    "Nuova presa",
+                    3
+                  ]
+                ]
+              }
+            }
+          },
+          "attenzione": "In SQLite una vista ordinaria è di sola lettura salvo appositi trigger. Per le prove di modifica usa le tabelle di origine.",
+          "esercizi": [
+            {
+              "id": "E30.1",
+              "database": "biblioteca",
+              "consegna": "Crea la vista in_corso con id, libro_id e scadenza dei prestiti ancora aperti.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Filtra su reso."
+            },
+            {
+              "id": "E30.2",
+              "database": "negozio",
+              "consegna": "Crea la vista disponibili con id, nome e prezzo dei prodotti con scorte positive.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "La soglia è strettamente maggiore di zero."
+            },
+            {
+              "id": "E30.3",
+              "database": "assistenza",
+              "consegna": "Crea la vista carico con tecnico_id e numero n dei soli ticket aperti assegnati per tecnico. Ometti chi ha zero.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Escludi gli id assenti prima di raggruppare."
+            }
+          ]
+        },
+        {
+          "id": "L31",
+          "titolo": "Indici e piani di esecuzione",
+          "prerequisito": "L30",
+          "teoria": [
+            "Un indice è una struttura che aiuta a trovare righe tramite una o più colonne. Costa spazio e lavoro quando i dati cambiano. Un indice su (cliente_id, data) è adatto alla ricerca degli ordini di un cliente per intervallo di date. La prima colonna guida la ricerca.",
+            "Anteponi EXPLAIN QUERY PLAN a un SELECT per vedere la strategia scelta da SQLite. SCAN indica una scansione, anche su indice. SEARCH indica una ricerca su un sottoinsieme. Prova la lettura prima e dopo CREATE INDEX e confronta anche le righe del SELECT normale."
+          ],
+          "esempio": {
+            "id": "X31",
+            "database": "negozio",
+            "sql": "CREATE INDEX idx_ordini_cliente_data ON ordini(cliente_id,data);",
+            "spiegazione": "Prova EXPLAIN QUERY PLAN SELECT data FROM ordini WHERE cliente_id=1 ORDER BY data; prima e dopo la creazione. Cerca il nome dell’indice e osserva se serve un ordinamento separato.",
+            "controllo": "EXPLAIN QUERY PLAN SELECT data FROM ordini WHERE cliente_id=1 ORDER BY data;",
+            "atteso": {
+              "letture": [],
+              "controllo_stabile": "PRAGMA index_info(idx_ordini_cliente_data)",
+              "riscontro": {
+                "colonne": [
+                  "seqno",
+                  "cid",
+                  "name"
+                ],
+                "righe": [
+                  [
+                    0,
+                    1,
+                    "cliente_id"
+                  ],
+                  [
+                    1,
+                    2,
+                    "data"
+                  ]
+                ]
+              },
+              "indici": {
+                "idx_ordini_cliente_data": [
+                  "cliente_id",
+                  "data"
+                ]
+              }
+            }
+          },
+          "attenzione": "Su poche righe una scansione può essere conveniente. Il piano può cambiare per versione e dati. La presenza di un indice non dimostra un guadagno di tempo.",
+          "esercizi": [
+            {
+              "id": "E31.1",
+              "database": "biblioteca",
+              "consegna": "Crea idx_prestiti_libro sulla colonna libro_id di prestiti.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Usa un indice semplice senza UNIQUE."
+            },
+            {
+              "id": "E31.2",
+              "database": "assistenza",
+              "consegna": "Crea idx_ticket_area_p su ticket per cercare prima area e poi priorita.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "Rispetta l’ordine richiesto."
+            },
+            {
+              "id": "E31.3",
+              "database": "negozio",
+              "consegna": "Crea idx_prodotti_cat_p su prodotti per filtrare categoria e ordinare per prezzo. Verifica il piano su Carta.",
+              "criterio": "stato_e_passaggi",
+              "suggerimento": "La colonna con uguaglianza precede quella di ordinamento."
+            }
+          ]
+        },
+        {
+          "id": "L32",
+          "titolo": "Classifiche e totali progressivi",
+          "prerequisito": "L31",
+          "teoria": [
+            "Una funzione finestra calcola un valore su righe collegate mantenendo i dettagli. OVER delimita le regole del calcolo. PARTITION BY fa ricominciare il calcolo per ogni gruppo. ROW_NUMBER() assegna posizioni consecutive nell’ordine scritto dentro OVER.",
+            "Per un totale progressivo prova SUM(scorte) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW). La finestra va dalla prima riga a quella corrente. L’ORDER BY esterno stabilisce invece l’ordine di presentazione."
+          ],
+          "esempio": {
+            "id": "X32",
+            "database": "negozio",
+            "sql": "SELECT categoria, nome, ROW_NUMBER() OVER (PARTITION BY categoria ORDER BY prezzo DESC, id) AS posto FROM prodotti ORDER BY categoria, posto;",
+            "spiegazione": "Ogni categoria ricomincia da 1. A parità di prezzo decide l’id crescente. Per selezionare solo i primi crea una CTE con la posizione e applica WHERE posto=1 all’esterno.",
+            "atteso": {
+              "letture": [
+                {
+                  "colonne": [
+                    "categoria",
+                    "nome",
+                    "posto"
+                  ],
+                  "righe": [
+                    [
+                      "Accessori",
+                      "Zaino",
+                      1
+                    ],
+                    [
+                      "Accessori",
+                      "Cartella",
+                      2
+                    ],
+                    [
+                      "Accessori",
+                      "Astuccio",
+                      3
+                    ],
+                    [
+                      "Carta",
+                      "Agenda",
+                      1
+                    ],
+                    [
+                      "Carta",
+                      "Quaderno",
+                      2
+                    ],
+                    [
+                      "Carta",
+                      "Blocco",
+                      3
+                    ],
+                    [
+                      "Disegno",
+                      "Pennello",
+                      1
+                    ],
+                    [
+                      "Disegno",
+                      "Righello",
+                      2
+                    ],
+                    [
+                      "Scrittura",
+                      "Penna",
+                      1
+                    ],
+                    [
+                      "Scrittura",
+                      "Matita",
+                      2
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "attenzione": "Senza un criterio per i pari merito la posizione può cambiare. Se vuoi assegnare lo stesso posto ai prezzi uguali, usa RANK() ordinando nella finestra solo per prezzo.",
+          "esercizi": [
+            {
+              "id": "E32.1",
+              "database": "assistenza",
+              "consegna": "Mostra area, id ticket e posizione come pos per area dall’apertura meno recente, poi id crescente. Ordina il risultato per area e pos.",
+              "criterio": "sequenza",
+              "suggerimento": "Partiziona per area e ordina dentro OVER per apertura e id."
+            },
+            {
+              "id": "E32.2",
+              "database": "negozio",
+              "consegna": "Mostra id e somma progressiva delle scorte come cumulata in ordine di id.",
+              "criterio": "sequenza",
+              "suggerimento": "Usa la finestra dalla prima riga alla corrente."
+            },
+            {
+              "id": "E32.3",
+              "database": "biblioteca",
+              "consegna": "Per ogni genere mostra genere, id e titolo del libro più recente. A parità scegli id minore. Ordina per genere.",
+              "criterio": "sequenza",
+              "suggerimento": "Calcola le posizioni in una CTE e filtra all’esterno."
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "id": "Q8.1",
+          "domanda": "Quale vincolo impedisce un valore assente?",
+          "opzioni": {
+            "A": "CHECK(x>0) da solo",
+            "B": "NOT NULL",
+            "C": "UNIQUE da solo"
+          }
+        },
+        {
+          "id": "Q8.2",
+          "domanda": "Quale oggetto conserva il nome di una query oltre la singola istruzione?",
+          "opzioni": {
+            "A": "Alias di colonna",
+            "B": "Vista",
+            "C": "CTE"
+          }
+        },
+        {
+          "id": "Q8.3",
+          "domanda": "Cosa dimostra un piano con SCAN su pochi dati?",
+          "opzioni": {
+            "A": "Serve sempre un indice",
+            "B": "È stata scelta una scansione",
+            "C": "La query è errata"
+          }
+        },
+        {
+          "id": "Q8.4",
+          "domanda": "Quale clausola riavvia ROW_NUMBER per categoria?",
+          "opzioni": {
+            "A": "WHERE categoria",
+            "B": "LIMIT categoria",
+            "C": "PARTITION BY categoria"
+          }
+        }
+      ],
+      "prova": [
+        {
+          "id": "T8.1",
+          "database": "negozio",
+          "consegna": "Crea una vista pagamenti con un record per ordine pagato, ordine_id e totale in centesimi come cent.",
+          "criterio": "stato_e_passaggi",
+          "ripasso": [
+            "L20",
+            "L30"
+          ]
+        },
+        {
+          "id": "T8.2",
+          "database": "assistenza",
+          "consegna": "Per ogni area mostra area, id e oggetto del ticket aperto da più tempo. A parità scegli id minore. Ordina per area.",
+          "criterio": "sequenza",
+          "ripasso": [
+            "L24",
+            "L32"
+          ]
+        }
+      ]
+    }
+  ],
+  "esame": {
+    "criteri": [
+      [
+        "Obiettivo",
+        "Consegna un riepilogo al responsabile dell’assistenza. Lavora sullo scenario Assistenza al 10 marzo 2026. Ogni prova riparte dalla stessa situazione. Prepara il comando SQL e una frase che spieghi cosa rappresenta una riga o che cosa cambia."
+      ],
+      [
+        "Valutazione",
+        "Ogni compito vale 5 punti. Assegna 1 punto per tabelle e collegamenti, 1 per le condizioni, 1 per la tecnica richiesta, 1 per il risultato sui dati base e 1 per il risultato sulla variante. Una modifica fuori richiesta azzera il compito."
+      ],
+      [
+        "Soglia di autonomia",
+        "Servono 32 punti su 40, almeno 3 punti in F4 e F6, e l’annullamento effettivo in F6. Se manca un requisito, ripassa le lezioni collegate e ripeti i compiti deboli su una copia nuova."
+      ]
+    ],
+    "prove": [
+      {
+        "id": "F1",
+        "database": "assistenza",
+        "consegna": "Prepara la coda urgente. Mostra id, oggetto e apertura dei ticket di priorità 1 ancora aperti. Metti prima i più vecchi e, a parità, l’id minore.",
+        "criterio": "sequenza",
+        "ripasso": [
+          "L03",
+          "L05",
+          "L08"
+        ]
+      },
+      {
+        "id": "F2",
+        "database": "assistenza",
+        "consegna": "Per ogni ticket aperto mostra id, nome del tecnico come referente e giorni di attesa come giorni al 10 marzo 2026. Usa da assegnare se manca il tecnico. Ordina per id.",
+        "criterio": "sequenza",
+        "ripasso": [
+          "L08",
+          "L11",
+          "L18"
+        ]
+      },
+      {
+        "id": "F3",
+        "database": "assistenza",
+        "consegna": "Per ogni area mostra area, numero di richieste come n, quante sono aperte come aperte e percentuale di aperte come pct, a un decimale. Considera solo le richieste aperte durante febbraio 2026, anche se poi chiuse.",
+        "criterio": "righe_con_duplicati",
+        "ripasso": [
+          "L11",
+          "L14",
+          "L16"
+        ]
+      },
+      {
+        "id": "F4",
+        "database": "assistenza",
+        "consegna": "Per ciascun tecnico, anche senza attività, mostra id, numero di ticket assegnati come n e somma dei minuti registrati su tali ticket come minuti. Usa zero quando manca il lavoro. Ordina per id.",
+        "criterio": "sequenza",
+        "ripasso": [
+          "L18",
+          "L19",
+          "L20"
+        ]
+      },
+      {
+        "id": "F5",
+        "database": "assistenza",
+        "consegna": "Mostra id e oggetto dei ticket aperti il cui tempo totale supera la media dei tempi totali di tutti gli aperti. Includi nel calcolo anche ticket con zero minuti. Usa una CTE.",
+        "criterio": "righe_con_duplicati",
+        "ripasso": [
+          "L21",
+          "L24"
+        ]
+      },
+      {
+        "id": "F6",
+        "database": "assistenza",
+        "consegna": "Sulla copia, in una transazione, assegna il ticket 9 al tecnico 5 solo se ancora aperto e senza tecnico. Mostra id e tecnico_id del ticket 9, poi annulla e dimostra che l’assegnazione iniziale è rimasta invariata.",
+        "criterio": "stato_e_passaggi",
+        "ripasso": [
+          "L26",
+          "L28"
+        ]
+      },
+      {
+        "id": "F7",
+        "database": "assistenza",
+        "consegna": "Crea la tabella controlli con id INTEGER chiave primaria, ticket_id INTEGER obbligatorio riferito a ticket(id) ed esito TEXT obbligatorio limitato a ok e ko. Crea anche idx_controlli_ticket su ticket_id.",
+        "criterio": "stato_e_passaggi",
+        "ripasso": [
+          "L29",
+          "L31"
+        ]
+      },
+      {
+        "id": "F8",
+        "database": "assistenza",
+        "consegna": "Per ogni tecnico con ticket assegnati trova il ticket con più minuti, includendo i ticket senza interventi come zero. A parità scegli id ticket minore. Mostra tecnico_id, id e minuti ordinando per tecnico_id.",
+        "criterio": "sequenza",
+        "ripasso": [
+          "L18",
+          "L24",
+          "L32"
+        ]
+      }
+    ]
+  },
+  "glossario": [
+    [
+      "Database e tabella",
+      "Il database è l’archivio. Una tabella raccoglie righe con gli stessi campi. Lo schema descrive tabelle, colonne e vincoli."
+    ],
+    [
+      "Riga e colonna",
+      "Una riga registra un caso. Ogni colonna registra una caratteristica. Il campo id è spesso un identificativo numerico."
+    ],
+    [
+      "SQL e SQLite",
+      "SQL è il linguaggio. SQLite è il motore che qui esegue le istruzioni su un archivio locale. Altri motori possono usare forme diverse per date, limiti, concatenazione e tipi."
+    ],
+    [
+      "Query e risultato",
+      "Una query è una domanda scritta nel linguaggio del database. Il risultato di una SELECT ha colonne e può contenere anche zero righe."
+    ],
+    [
+      "Chiave e relazione",
+      "Una chiave primaria distingue le righe. Una chiave esterna collega la riga a una chiave di un’altra tabella. Una chiave composta comprende più campi."
+    ],
+    [
+      "Valore assente",
+      "NULL indica un dato mancante. Per verificare l’assenza scrivi IS NULL. Un campo facoltativo può restare senza valore."
+    ],
+    [
+      "Aggregazione e finestra",
+      "L’aggregazione riassume un gruppo in una riga. Una funzione finestra conserva le righe e calcola un valore per ognuna."
+    ],
+    [
+      "Transazione e vincolo",
+      "La transazione permette di confermare o annullare un gruppo di modifiche. Un vincolo limita i dati che la tabella può accettare."
+    ]
+  ],
+  "diagnosi": [
+    [
+      "no such table",
+      "Controlla quale archivio hai aperto. prodotti esiste nel Negozio, libri nella Biblioteca. Verifica anche il plurale del nome."
+    ],
+    [
+      "no such column",
+      "Confronta il campo con la scheda. Se cercavi una città, verifica gli apici singoli attorno al valore."
+    ],
+    [
+      "near … syntax error",
+      "Leggi anche il tratto subito prima della parola segnalata. Controlla virgole, parentesi, apici e ordine delle clausole."
+    ],
+    [
+      "ambiguous column name",
+      "Se due tabelle hanno id, specifica la provenienza con un nome o un alias, per esempio o.id."
+    ],
+    [
+      "Risultato vuoto",
+      "Togli un filtro alla volta su una SELECT di prova. Controlla i valori ammessi, le date ai confini e gli eventuali NULL."
+    ],
+    [
+      "Totale troppo alto",
+      "Conta le righe prima e dopo ciascun JOIN. Verifica se un ordine si ripete per ogni articolo e se stai sommando l’importo giusto."
+    ],
+    [
+      "constraint failed",
+      "Controlla chiavi già usate, valori obbligatori, condizioni CHECK e righe collegate. Se sei in transazione verifica se è ancora aperta e annulla la prova prima di ripartire."
+    ],
+    [
+      "Risultato inatteso dopo una modifica",
+      "Verifica se la precedente prova è rimasta sulla copia. Riparti dai dati iniziali e leggi prima e dopo il gruppo di id interessato."
+    ]
+  ],
+  "fonti": {
+    "Letture e join": "https://www.sqlite.org/lang_select.html",
+    "Aggregazioni": "https://www.sqlite.org/lang_aggfunc.html",
+    "Date": "https://www.sqlite.org/lang_datefunc.html",
+    "Espressioni": "https://www.sqlite.org/lang_expr.html",
+    "Finestre": "https://www.sqlite.org/windowfunctions.html",
+    "CTE": "https://www.sqlite.org/lang_with.html",
+    "Chiavi esterne": "https://www.sqlite.org/foreignkeys.html",
+    "Transazioni": "https://www.sqlite.org/lang_transaction.html",
+    "Tabelle": "https://www.sqlite.org/lang_createtable.html",
+    "Piani": "https://www.sqlite.org/eqp.html",
+    "Tipi": "https://www.sqlite.org/datatype3.html",
+    "Funzioni": "https://www.sqlite.org/lang_corefunc.html",
+    "Aggiornamenti": "https://www.sqlite.org/lang_update.html",
+    "Inserimenti": "https://www.sqlite.org/lang_insert.html",
+    "Eliminazioni": "https://www.sqlite.org/lang_delete.html",
+    "Viste": "https://www.sqlite.org/lang_createview.html",
+    "Indici": "https://www.sqlite.org/lang_createindex.html"
+  }
+}

@@ -1,0 +1,275 @@
+import AppKit
+import SQLForgeCore
+import SwiftUI
+
+/// L'editor SQL: colori, nomi suggeriti, scorciatoie e altezza che segue il testo.
+struct EditorSQL: View {
+    @ObservedObject var area: AreaLavoro
+    var segnaposto = "Scrivi qui il comando SQL"
+    var righeMinime = 4
+    var righeMassime = 18
+    /// Occupa tutto lo spazio disponibile, come nel simulatore.
+    var elastico = false
+    var esegui: () -> Void = {}
+    var verifica: (() -> Void)?
+    var quandoAttivo: () -> Void = {}
+
+    @AppStorage("dimensioneEditor") private var dimensione = 14.0
+    @State private var altezza: CGFloat = 0
+
+    private var rigaAlta: CGFloat { ceil(dimensione * 1.22) + 3 }
+    private var minima: CGFloat { rigaAlta * CGFloat(righeMinime) + 24 }
+    private var massima: CGFloat { rigaAlta * CGFloat(righeMassime) + 24 }
+
+    var body: some View {
+        TestoSQL(
+            area: area, testo: $area.testo, selezione: $area.selezione, altezza: $altezza, dimensione: dimensione,
+            errore: intervalloErrore, nomi: nomi, etichetta: "Editor SQL per \(area.id)",
+            esegui: esegui, verifica: verifica, quandoAttivo: quandoAttivo)
+        .frame(minHeight: minima, idealHeight: elastico ? nil : altezzaScelta,
+               maxHeight: elastico ? .infinity : altezzaScelta)
+        .overlay(alignment: .topLeading) {
+            if area.testo.isEmpty {
+                Text(segnaposto)
+                    .font(.system(size: dimensione, design: .monospaced))
+                    .foregroundStyle(Color(nsColor: Colori.Editor.commento))
+                    .padding(.leading, 17).padding(.top, 12)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Misure.raggioPiccolo, style: .continuous))
+    }
+
+    private var altezzaScelta: CGFloat { min(max(altezza, minima), massima) }
+
+    /// L'errore va evidenziato solo finché il testo è quello che l'ha prodotto.
+    private var intervalloErrore: NSRange? {
+        guard let errore = area.errore, let intervallo = errore.intervallo,
+              let eseguito = area.testoEseguito else { return nil }
+        guard let inizio = area.testo.range(of: eseguito)?.lowerBound else { return nil }
+        let base = NSRange(area.testo.startIndex..<inizio, in: area.testo).length
+        let relativo = NSRange(intervallo, in: eseguito)
+        return NSRange(location: base + relativo.location, length: relativo.length)
+    }
+
+    /// Tabelle e campi dell'archivio attivo, da proporre durante la scrittura.
+    private var nomi: [String] {
+        guard let scenario = area.scenario else { return [] }
+        return Array(Set(scenario.tabelle.map(\.nome) + scenario.tabelle.flatMap(\.campi))).sorted()
+    }
+}
+
+private struct TestoSQL: NSViewRepresentable {
+    let area: AreaLavoro
+    @Binding var testo: String
+    @Binding var selezione: String?
+    @Binding var altezza: CGFloat
+    let dimensione: CGFloat
+    let errore: NSRange?
+    let nomi: [String]
+    let etichetta: String
+    let esegui: () -> Void
+    let verifica: (() -> Void)?
+    let quandoAttivo: () -> Void
+
+    func makeCoordinator() -> Coordinatore { Coordinatore(self) }
+
+    func makeNSView(context: Context) -> ScorrimentoEditor {
+        let scorrimento = ScorrimentoEditor()
+        scorrimento.hasVerticalScroller = true
+        scorrimento.autohidesScrollers = true
+        scorrimento.drawsBackground = true
+        scorrimento.backgroundColor = Colori.Editor.sfondo
+        scorrimento.borderType = .noBorder
+
+        let vista = VistaTestoSQL(frame: .zero)
+        vista.delegate = context.coordinator
+        vista.isRichText = false
+        vista.importsGraphics = false
+        vista.allowsUndo = true
+        vista.drawsBackground = true
+        vista.backgroundColor = Colori.Editor.sfondo
+        vista.insertionPointColor = .white
+        vista.selectedTextAttributes = [.backgroundColor: Colori.Editor.selezione]
+        // In SQL gli apici devono restare dritti e le parole come sono state scritte.
+        vista.isAutomaticQuoteSubstitutionEnabled = false
+        vista.isAutomaticDashSubstitutionEnabled = false
+        vista.isAutomaticTextReplacementEnabled = false
+        vista.isAutomaticSpellingCorrectionEnabled = false
+        vista.isContinuousSpellCheckingEnabled = false
+        vista.isGrammarCheckingEnabled = false
+        vista.isAutomaticLinkDetectionEnabled = false
+        vista.isAutomaticDataDetectionEnabled = false
+        vista.isAutomaticTextCompletionEnabled = false
+        vista.textContainerInset = NSSize(width: 12, height: 12)
+        vista.isVerticallyResizable = true
+        vista.isHorizontallyResizable = false
+        vista.autoresizingMask = [.width]
+        vista.textContainer?.widthTracksTextView = true
+        vista.setAccessibilityLabel(etichetta)
+        scorrimento.documentView = vista
+        context.coordinator.vista = vista
+        return scorrimento
+    }
+
+    func updateNSView(_ scorrimento: ScorrimentoEditor, context: Context) {
+        context.coordinator.genitore = self
+        guard let vista = scorrimento.documentView as? VistaTestoSQL, let deposito = vista.textStorage else { return }
+        area.vistaTesto = vista
+        vista.esegui = esegui
+        vista.verifica = verifica
+        vista.quandoAttivo = quandoAttivo
+        vista.nomi = nomi
+        vista.typingAttributes = EvidenziatoreSQL.attributi(dimensione)
+        if vista.string != testo {
+            vista.string = testo
+            vista.undoManager?.removeAllActions(withTarget: deposito)
+            context.coordinator.colora()
+        } else if context.coordinator.dimensioneApplicata != dimensione {
+            context.coordinator.colora()
+        }
+        context.coordinator.segna(errore)
+        context.coordinator.misura()
+    }
+
+    @MainActor
+    final class Coordinatore: NSObject, NSTextViewDelegate {
+        var genitore: TestoSQL
+        weak var vista: VistaTestoSQL?
+        var dimensioneApplicata: CGFloat = 0
+        private var erroreSegnato: NSRange?
+
+        init(_ genitore: TestoSQL) { self.genitore = genitore }
+
+        func textDidChange(_ notification: Notification) {
+            guard let vista else { return }
+            // Durante la composizione di un carattere accentato non si tocca il testo.
+            guard !vista.hasMarkedText() else { return }
+            colora()
+            genitore.testo = vista.string
+            misura()
+        }
+
+        func textViewDidChangeSelection(_ notification: Notification) {
+            // La selezione si legge al momento di comunicarla: scrivendo sopra un testo selezionato
+            // cambia due volte di seguito e conta solo l'ultima.
+            DispatchQueue.main.async { self.comunicaSelezione() }
+        }
+
+        private func comunicaSelezione() {
+            guard let vista else { return }
+            let intervallo = vista.selectedRange()
+            let parte = intervallo.length > 0 ? (vista.string as NSString).substring(with: intervallo) : nil
+            let nuova = parte.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+            if nuova != genitore.selezione { genitore.selezione = nuova }
+        }
+
+        func textView(_ textView: NSTextView, completions parole: [String], forPartialWordRange intervallo: NSRange,
+                      indexOfSelectedItem indice: UnsafeMutablePointer<Int>?) -> [String] {
+            let parte = (textView.string as NSString).substring(with: intervallo).lowercased()
+            guard !parte.isEmpty else { return [] }
+            let chiavi = ["SELECT", "FROM", "WHERE", "GROUP BY", "ORDER BY", "HAVING", "LIMIT", "JOIN", "LEFT JOIN",
+                          "DISTINCT", "COUNT", "SUM", "AVG", "MIN", "MAX", "ROUND", "COALESCE", "CASE", "WHEN",
+                          "THEN", "ELSE", "END", "BETWEEN", "LIKE", "IS NULL", "IS NOT NULL", "EXISTS", "UNION",
+                          "EXCEPT", "INSERT INTO", "VALUES", "UPDATE", "SET", "DELETE FROM", "BEGIN", "COMMIT",
+                          "ROLLBACK", "CREATE TABLE", "CREATE VIEW", "CREATE INDEX", "PARTITION BY", "ROW_NUMBER"]
+            return genitore.nomi.filter { $0.hasPrefix(parte) } + chiavi.filter { $0.lowercased().hasPrefix(parte) }
+        }
+
+        func colora() {
+            guard let vista, let deposito = vista.textStorage else { return }
+            let selezione = vista.selectedRanges
+            EvidenziatoreSQL.colora(deposito, dimensione: genitore.dimensione)
+            vista.selectedRanges = selezione
+            dimensioneApplicata = genitore.dimensione
+            erroreSegnato = nil
+        }
+
+        func segna(_ intervallo: NSRange?) {
+            guard intervallo != erroreSegnato, let deposito = vista?.textStorage else { return }
+            let tutto = NSRange(location: 0, length: deposito.length)
+            deposito.removeAttribute(.underlineStyle, range: tutto)
+            deposito.removeAttribute(.underlineColor, range: tutto)
+            if let intervallo, NSMaxRange(intervallo) <= deposito.length {
+                let stile = NSUnderlineStyle.thick.rawValue | NSUnderlineStyle.patternDot.rawValue
+                deposito.addAttributes([.underlineStyle: stile, .underlineColor: Colori.Editor.sospetto], range: intervallo)
+            }
+            erroreSegnato = intervallo
+        }
+
+        func misura() {
+            guard let vista, let contenitore = vista.textContainer, let disposizione = vista.layoutManager else { return }
+            disposizione.ensureLayout(for: contenitore)
+            let nuova = ceil(disposizione.usedRect(for: contenitore).height) + vista.textContainerInset.height * 2
+            guard abs(nuova - genitore.altezza) > 0.5 else { return }
+            DispatchQueue.main.async { self.genitore.altezza = nuova }
+        }
+    }
+}
+
+/// Lascia scorrere la pagina quando il testo dell'editor è già tutto visibile.
+final class ScorrimentoEditor: NSScrollView {
+    override func scrollWheel(with event: NSEvent) {
+        let contenuto = documentView?.frame.height ?? 0
+        if contenuto <= contentView.bounds.height + 1 {
+            nextResponder?.scrollWheel(with: event)
+        } else {
+            super.scrollWheel(with: event)
+        }
+    }
+}
+
+final class VistaTestoSQL: NSTextView {
+    var esegui: () -> Void = {}
+    var verifica: (() -> Void)?
+    var quandoAttivo: () -> Void = {}
+    var nomi: [String] = []
+
+    override func becomeFirstResponder() -> Bool {
+        let accettato = super.becomeFirstResponder()
+        if accettato { DispatchQueue.main.async { self.quandoAttivo() } }
+        return accettato
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let invio = event.keyCode == 36 || event.keyCode == 76
+        guard window?.firstResponder === self, invio, event.modifierFlags.contains(.command) else {
+            return super.performKeyEquivalent(with: event)
+        }
+        if event.modifierFlags.contains(.shift) {
+            guard let verifica else { return true }
+            verifica()
+        } else {
+            esegui()
+        }
+        return true
+    }
+
+    /// Il tasto Tab rientra di due spazi. Con ⌃Tab si passa al controllo successivo.
+    override func insertTab(_ sender: Any?) { insertText("  ", replacementRange: selectedRange()) }
+
+    override func insertBacktab(_ sender: Any?) { window?.selectPreviousKeyView(self) }
+
+    /// La nuova riga riprende il rientro di quella precedente.
+    override func insertNewline(_ sender: Any?) {
+        let testo = string as NSString
+        let riga = testo.lineRange(for: NSRange(location: selectedRange().location, length: 0))
+        let rientro = testo.substring(with: riga).prefix { $0 == " " || $0 == "\t" }
+        insertText("\n" + rientro, replacementRange: selectedRange())
+    }
+
+    /// Da altri programmi arriva solo il testo, senza stili né virgolette sostituite.
+    override func paste(_ sender: Any?) { pasteAsPlainText(sender) }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Taglia", action: #selector(cut(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Copia", action: #selector(copy(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Incolla", action: #selector(paste(_:)), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Completa il nome", action: #selector(complete(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Seleziona tutto", action: #selector(selectAll(_:)), keyEquivalent: "")
+        return menu
+    }
+}

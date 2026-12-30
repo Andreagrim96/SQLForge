@@ -1,0 +1,6252 @@
+{
+  "X01": {
+    "id": "X01",
+    "database": "negozio",
+    "sql": "SELECT nome, scorte FROM prodotti;",
+    "spiegazione": "Leggi la riga della Penna. Ha 40 pezzi. L’ordine delle colonne segue la tua lista. Puoi provare SELECT * FROM prodotti; per scoprire anche i campi che avevi escluso. Entrambe le letture lasciano intatto il catalogo.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "scorte"
+          ],
+          "righe": [
+            [
+              "Penna",
+              40
+            ],
+            [
+              "Matita",
+              0
+            ],
+            [
+              "Quaderno",
+              12
+            ],
+            [
+              "Agenda",
+              5
+            ],
+            [
+              "Zaino",
+              2
+            ],
+            [
+              "Astuccio",
+              0
+            ],
+            [
+              "Blocco",
+              20
+            ],
+            [
+              "Righello",
+              9
+            ],
+            [
+              "Pennello",
+              5
+            ],
+            [
+              "Cartella",
+              6
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E01.1": {
+    "id": "E01.1",
+    "database": "negozio",
+    "sql": "SELECT nome FROM prodotti;",
+    "spiegazione": "Lo stesso campo viene letto una volta per ogni prodotto.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome"
+          ],
+          "righe": [
+            [
+              "Penna"
+            ],
+            [
+              "Matita"
+            ],
+            [
+              "Quaderno"
+            ],
+            [
+              "Agenda"
+            ],
+            [
+              "Zaino"
+            ],
+            [
+              "Astuccio"
+            ],
+            [
+              "Blocco"
+            ],
+            [
+              "Righello"
+            ],
+            [
+              "Pennello"
+            ],
+            [
+              "Cartella"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E01.2": {
+    "id": "E01.2",
+    "database": "negozio",
+    "sql": "SELECT id, nome, citta FROM clienti;",
+    "spiegazione": "L’id distingue anche due persone che si chiamano Ada.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome",
+            "citta"
+          ],
+          "righe": [
+            [
+              1,
+              "Ada",
+              "Roma"
+            ],
+            [
+              2,
+              "Bruno",
+              "Milano"
+            ],
+            [
+              3,
+              "Carla",
+              "Roma"
+            ],
+            [
+              4,
+              "Diego",
+              "Torino"
+            ],
+            [
+              5,
+              "Elisa",
+              "Genova"
+            ],
+            [
+              6,
+              "Ada",
+              "Bari"
+            ],
+            [
+              7,
+              "Fabio",
+              "Roma"
+            ],
+            [
+              8,
+              "Gaia",
+              "Bari"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E01.3": {
+    "id": "E01.3",
+    "database": "biblioteca",
+    "sql": "SELECT titolo, anno FROM libri;",
+    "spiegazione": "Il risultato contiene due colonne e una riga per libro.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "titolo",
+            "anno"
+          ],
+          "righe": [
+            [
+              "Vento del nord",
+              2018
+            ],
+            [
+              "Il ponte",
+              2020
+            ],
+            [
+              "Mappe",
+              2022
+            ],
+            [
+              "Orbite",
+              2024
+            ],
+            [
+              "Una stanza",
+              2020
+            ],
+            [
+              "Voci",
+              2010
+            ],
+            [
+              "Alba",
+              2023
+            ],
+            [
+              "La baia",
+              2025
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q1.1": {
+    "id": "Q1.1",
+    "corretta": "A",
+    "testo": "Un articolo",
+    "spiegazione": "Ogni id identifica un prodotto con le sue caratteristiche.",
+    "ripasso": "L01"
+  },
+  "X02": {
+    "id": "X02",
+    "database": "negozio",
+    "sql": "SELECT DISTINCT citta AS destinazione FROM clienti;",
+    "spiegazione": "Roma compare una sola volta. Aggiungendo id accanto a citta avresti una coppia diversa per ogni cliente. La tabella continua a chiamare il campo citta.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "destinazione"
+          ],
+          "righe": [
+            [
+              "Roma"
+            ],
+            [
+              "Milano"
+            ],
+            [
+              "Torino"
+            ],
+            [
+              "Genova"
+            ],
+            [
+              "Bari"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E02.1": {
+    "id": "E02.1",
+    "database": "negozio",
+    "sql": "SELECT nome, prezzo AS centesimi FROM prodotti;",
+    "spiegazione": "Cambia l’intestazione. Il numero rimane nell’unità originale.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "centesimi"
+          ],
+          "righe": [
+            [
+              "Penna",
+              150
+            ],
+            [
+              "Matita",
+              100
+            ],
+            [
+              "Quaderno",
+              350
+            ],
+            [
+              "Agenda",
+              1200
+            ],
+            [
+              "Zaino",
+              3500
+            ],
+            [
+              "Astuccio",
+              900
+            ],
+            [
+              "Blocco",
+              350
+            ],
+            [
+              "Righello",
+              200
+            ],
+            [
+              "Pennello",
+              500
+            ],
+            [
+              "Cartella",
+              1200
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E02.2": {
+    "id": "E02.2",
+    "database": "biblioteca",
+    "sql": "SELECT DISTINCT genere FROM libri;",
+    "spiegazione": "Due gialli danno una sola voce.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "genere"
+          ],
+          "righe": [
+            [
+              "Romanzo"
+            ],
+            [
+              "Giallo"
+            ],
+            [
+              "Saggio"
+            ],
+            [
+              "Poesia"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E02.3": {
+    "id": "E02.3",
+    "database": "assistenza",
+    "sql": "SELECT DISTINCT area, priorita FROM ticket;",
+    "spiegazione": "Una stessa area può avere più livelli di priorità.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "area",
+            "priorita"
+          ],
+          "righe": [
+            [
+              "Rete",
+              2
+            ],
+            [
+              "Hardware",
+              1
+            ],
+            [
+              "Hardware",
+              3
+            ],
+            [
+              "Software",
+              2
+            ],
+            [
+              "Rete",
+              1
+            ],
+            [
+              "Software",
+              3
+            ],
+            [
+              "Software",
+              1
+            ],
+            [
+              "Rete",
+              3
+            ],
+            [
+              "Hardware",
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q1.2": {
+    "id": "Q1.2",
+    "corretta": "B",
+    "testo": "Una sola voce",
+    "spiegazione": "La distinzione riguarda solo i campi selezionati.",
+    "ripasso": "L02"
+  },
+  "X03": {
+    "id": "X03",
+    "database": "negozio",
+    "sql": "SELECT id, nome, prezzo FROM prodotti ORDER BY prezzo DESC, id ASC LIMIT 3;",
+    "spiegazione": "Lo Zaino viene prima dell’Agenda. Agenda e Cartella costano entrambe 1200 centesimi. Fra loro decide l’id. Prova a invertire solo il verso del secondo criterio.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome",
+            "prezzo"
+          ],
+          "righe": [
+            [
+              5,
+              "Zaino",
+              3500
+            ],
+            [
+              4,
+              "Agenda",
+              1200
+            ],
+            [
+              10,
+              "Cartella",
+              1200
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E03.1": {
+    "id": "E03.1",
+    "database": "biblioteca",
+    "sql": "SELECT id, titolo FROM libri ORDER BY titolo, id;",
+    "spiegazione": "Il secondo criterio scioglie eventuali parità.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "titolo"
+          ],
+          "righe": [
+            [
+              7,
+              "Alba"
+            ],
+            [
+              2,
+              "Il ponte"
+            ],
+            [
+              8,
+              "La baia"
+            ],
+            [
+              3,
+              "Mappe"
+            ],
+            [
+              4,
+              "Orbite"
+            ],
+            [
+              5,
+              "Una stanza"
+            ],
+            [
+              1,
+              "Vento del nord"
+            ],
+            [
+              6,
+              "Voci"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E03.2": {
+    "id": "E03.2",
+    "database": "negozio",
+    "sql": "SELECT id, scorte FROM prodotti ORDER BY scorte, id LIMIT 4;",
+    "spiegazione": "Il limite si applica al risultato ordinato.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "scorte"
+          ],
+          "righe": [
+            [
+              2,
+              0
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E03.3": {
+    "id": "E03.3",
+    "database": "biblioteca",
+    "sql": "SELECT id, titolo, anno FROM libri ORDER BY anno DESC, id LIMIT 2;",
+    "spiegazione": "Ogni verso si applica al campo che lo precede.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "titolo",
+            "anno"
+          ],
+          "righe": [
+            [
+              8,
+              "La baia",
+              2025
+            ],
+            [
+              4,
+              "Orbite",
+              2024
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q1.3": {
+    "id": "Q1.3",
+    "corretta": "A",
+    "testo": "ORDER BY prezzo DESC, id ASC",
+    "spiegazione": "Il primo criterio decide la priorità e il secondo risolve le parità.",
+    "ripasso": "L03"
+  },
+  "X04": {
+    "id": "X04",
+    "database": "negozio",
+    "sql": "SELECT nome, scorte FROM prodotti WHERE scorte <= 5 ORDER BY scorte, id;",
+    "spiegazione": "Un prodotto con cinque pezzi entra nell’elenco. Cambia <= in < e verifica quali nomi spariscono. Puoi filtrare anche un campo che non mostri.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "scorte"
+          ],
+          "righe": [
+            [
+              "Matita",
+              0
+            ],
+            [
+              "Astuccio",
+              0
+            ],
+            [
+              "Zaino",
+              2
+            ],
+            [
+              "Agenda",
+              5
+            ],
+            [
+              "Pennello",
+              5
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E04.1": {
+    "id": "E04.1",
+    "database": "negozio",
+    "sql": "SELECT id, nome FROM clienti WHERE citta = 'Roma';",
+    "spiegazione": "Il testo deve coincidere con il valore registrato.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              1,
+              "Ada"
+            ],
+            [
+              3,
+              "Carla"
+            ],
+            [
+              7,
+              "Fabio"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E04.2": {
+    "id": "E04.2",
+    "database": "negozio",
+    "sql": "SELECT nome FROM prodotti WHERE prezzo < 500;",
+    "spiegazione": "Il Pennello a 500 è escluso dal confronto stretto.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome"
+          ],
+          "righe": [
+            [
+              "Penna"
+            ],
+            [
+              "Matita"
+            ],
+            [
+              "Quaderno"
+            ],
+            [
+              "Blocco"
+            ],
+            [
+              "Righello"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E04.3": {
+    "id": "E04.3",
+    "database": "assistenza",
+    "sql": "SELECT id, oggetto FROM ticket WHERE priorita <> 3 ORDER BY id;",
+    "spiegazione": "Restano i livelli 1 e 2.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "oggetto"
+          ],
+          "righe": [
+            [
+              1,
+              "Rete lenta"
+            ],
+            [
+              2,
+              "Schermo nero"
+            ],
+            [
+              4,
+              "Errore stampa"
+            ],
+            [
+              5,
+              "WiFi assente"
+            ],
+            [
+              7,
+              "Cavo rotto"
+            ],
+            [
+              8,
+              "Disco pieno"
+            ],
+            [
+              9,
+              "Errore avvio"
+            ],
+            [
+              11,
+              "Tastiera"
+            ],
+            [
+              12,
+              "Errore video"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q1.4": {
+    "id": "Q1.4",
+    "corretta": "C",
+    "testo": "scorte <= 5",
+    "spiegazione": "Il segno uguale comprende il confine.",
+    "ripasso": "L04"
+  },
+  "T1.1": {
+    "id": "T1.1",
+    "database": "biblioteca",
+    "sql": "SELECT id,titolo FROM libri WHERE anno>=2020 ORDER BY anno,id;",
+    "spiegazione": "I libri del 2020 restano entrambi.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "titolo"
+          ],
+          "righe": [
+            [
+              2,
+              "Il ponte"
+            ],
+            [
+              5,
+              "Una stanza"
+            ],
+            [
+              3,
+              "Mappe"
+            ],
+            [
+              7,
+              "Alba"
+            ],
+            [
+              4,
+              "Orbite"
+            ],
+            [
+              8,
+              "La baia"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "T1.2": {
+    "id": "T1.2",
+    "database": "negozio",
+    "sql": "SELECT id,nome FROM prodotti WHERE scorte>0 ORDER BY prezzo,id LIMIT 2;",
+    "spiegazione": "L’esaurito viene escluso prima della scelta dei due prodotti.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              1,
+              "Penna"
+            ],
+            [
+              8,
+              "Righello"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "X05": {
+    "id": "X05",
+    "database": "negozio",
+    "sql": "SELECT nome FROM prodotti WHERE (categoria = 'Carta' OR categoria = 'Scrittura') AND scorte > 0;",
+    "spiegazione": "La Matita ha la categoria giusta ma scorte zero. Prova a spostare Scrittura come prima alternativa e togliere le parentesi. Ora la Matita passa perché il vincolo sulle scorte vale solo per Carta.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome"
+          ],
+          "righe": [
+            [
+              "Penna"
+            ],
+            [
+              "Quaderno"
+            ],
+            [
+              "Agenda"
+            ],
+            [
+              "Blocco"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E05.1": {
+    "id": "E05.1",
+    "database": "negozio",
+    "sql": "SELECT nome, prezzo FROM prodotti WHERE categoria = 'Carta' AND prezzo > 300;",
+    "spiegazione": "Le righe devono superare entrambi i controlli.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "prezzo"
+          ],
+          "righe": [
+            [
+              "Quaderno",
+              350
+            ],
+            [
+              "Agenda",
+              1200
+            ],
+            [
+              "Blocco",
+              350
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E05.2": {
+    "id": "E05.2",
+    "database": "biblioteca",
+    "sql": "SELECT titolo FROM libri WHERE NOT (genere = 'Romanzo');",
+    "spiegazione": "Il genere è obbligatorio per ogni libro.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "titolo"
+          ],
+          "righe": [
+            [
+              "Il ponte"
+            ],
+            [
+              "Mappe"
+            ],
+            [
+              "Orbite"
+            ],
+            [
+              "Una stanza"
+            ],
+            [
+              "Alba"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E05.3": {
+    "id": "E05.3",
+    "database": "assistenza",
+    "sql": "SELECT id FROM ticket WHERE (area = 'Rete' OR area = 'Hardware') AND priorita = 1;",
+    "spiegazione": "Un ticket di Rete con priorità 2 deve restare fuori.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id"
+          ],
+          "righe": [
+            [
+              2
+            ],
+            [
+              5
+            ],
+            [
+              8
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q2.1": {
+    "id": "Q2.1",
+    "corretta": "C",
+    "testo": "B AND C",
+    "spiegazione": "AND ha precedenza su OR.",
+    "ripasso": "L05"
+  },
+  "X06": {
+    "id": "X06",
+    "database": "negozio",
+    "sql": "SELECT nome, prezzo FROM prodotti WHERE categoria IN ('Carta','Disegno') AND prezzo BETWEEN 200 AND 500;",
+    "spiegazione": "Il Righello da 200 e il Pennello da 500 sono entrambi ammessi. Prova a sostituire BETWEEN con IN (200,500). I prodotti da 350 ora scompaiono.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "prezzo"
+          ],
+          "righe": [
+            [
+              "Quaderno",
+              350
+            ],
+            [
+              "Blocco",
+              350
+            ],
+            [
+              "Righello",
+              200
+            ],
+            [
+              "Pennello",
+              500
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E06.1": {
+    "id": "E06.1",
+    "database": "negozio",
+    "sql": "SELECT nome, citta FROM clienti WHERE citta IN ('Bari','Torino');",
+    "spiegazione": "Ogni cliente compare una volta.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "citta"
+          ],
+          "righe": [
+            [
+              "Diego",
+              "Torino"
+            ],
+            [
+              "Ada",
+              "Bari"
+            ],
+            [
+              "Gaia",
+              "Bari"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E06.2": {
+    "id": "E06.2",
+    "database": "biblioteca",
+    "sql": "SELECT titolo, anno FROM libri WHERE anno BETWEEN 2018 AND 2022;",
+    "spiegazione": "Un libro del 2022 è incluso.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "titolo",
+            "anno"
+          ],
+          "righe": [
+            [
+              "Vento del nord",
+              2018
+            ],
+            [
+              "Il ponte",
+              2020
+            ],
+            [
+              "Mappe",
+              2022
+            ],
+            [
+              "Una stanza",
+              2020
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E06.3": {
+    "id": "E06.3",
+    "database": "negozio",
+    "sql": "SELECT id, nome FROM prodotti WHERE categoria NOT IN ('Carta','Disegno') AND scorte BETWEEN 1 AND 10 ORDER BY id;",
+    "spiegazione": "Lo zero resta fuori e le due categorie vengono escluse.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              5,
+              "Zaino"
+            ],
+            [
+              10,
+              "Cartella"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q2.2": {
+    "id": "Q2.2",
+    "corretta": "B",
+    "testo": "6",
+    "spiegazione": "Entrambi gli estremi sono ammessi.",
+    "ripasso": "L06"
+  },
+  "X07": {
+    "id": "X07",
+    "database": "assistenza",
+    "sql": "SELECT id, oggetto FROM ticket WHERE oggetto LIKE 'Errore%';",
+    "spiegazione": "Leggi le parole dopo Errore. Il modello trova stampa, avvio e video perché la parte finale è libera. Con = il simbolo % sarebbe un carattere del testo.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "oggetto"
+          ],
+          "righe": [
+            [
+              4,
+              "Errore stampa"
+            ],
+            [
+              9,
+              "Errore avvio"
+            ],
+            [
+              12,
+              "Errore video"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E07.1": {
+    "id": "E07.1",
+    "database": "negozio",
+    "sql": "SELECT nome FROM prodotti WHERE nome LIKE 'Pen%';",
+    "spiegazione": "Penna e Pennello condividono il prefisso.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome"
+          ],
+          "righe": [
+            [
+              "Penna"
+            ],
+            [
+              "Pennello"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E07.2": {
+    "id": "E07.2",
+    "database": "biblioteca",
+    "sql": "SELECT titolo FROM libri WHERE titolo LIKE '%on%';",
+    "spiegazione": "La posizione della sequenza può variare.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "titolo"
+          ],
+          "righe": [
+            [
+              "Il ponte"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E07.3": {
+    "id": "E07.3",
+    "database": "negozio",
+    "sql": "SELECT id, nome FROM clienti WHERE nome LIKE '__a';",
+    "spiegazione": "Le due Ada rimangono distinguibili.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              1,
+              "Ada"
+            ],
+            [
+              6,
+              "Ada"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q2.3": {
+    "id": "Q2.3",
+    "corretta": "B",
+    "testo": "__a",
+    "spiegazione": "Ogni trattino basso occupa un carattere.",
+    "ripasso": "L07"
+  },
+  "X08": {
+    "id": "X08",
+    "database": "biblioteca",
+    "sql": "SELECT id, COALESCE(reso,'in prestito') AS esito FROM prestiti WHERE reso IS NULL;",
+    "spiegazione": "Ogni riga selezionata ha la scritta in prestito. Togli WHERE e vedrai anche date reali. Il messaggio vive solo nel risultato.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "esito"
+          ],
+          "righe": [
+            [
+              3,
+              "in prestito"
+            ],
+            [
+              5,
+              "in prestito"
+            ],
+            [
+              6,
+              "in prestito"
+            ],
+            [
+              7,
+              "in prestito"
+            ],
+            [
+              8,
+              "in prestito"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E08.1": {
+    "id": "E08.1",
+    "database": "negozio",
+    "sql": "SELECT id, nome FROM clienti WHERE email IS NOT NULL;",
+    "spiegazione": "Si controlla la presenza del dato, senza giudicarne il formato.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              1,
+              "Ada"
+            ],
+            [
+              3,
+              "Carla"
+            ],
+            [
+              5,
+              "Elisa"
+            ],
+            [
+              7,
+              "Fabio"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E08.2": {
+    "id": "E08.2",
+    "database": "assistenza",
+    "sql": "SELECT id, oggetto FROM ticket WHERE chiusura IS NULL AND tecnico_id IS NULL;",
+    "spiegazione": "Un ticket può essere aperto e già assegnato.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "oggetto"
+          ],
+          "righe": [
+            [
+              4,
+              "Errore stampa"
+            ],
+            [
+              9,
+              "Errore avvio"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E08.3": {
+    "id": "E08.3",
+    "database": "negozio",
+    "sql": "SELECT id, COALESCE(email,'assente') AS contatto FROM clienti;",
+    "spiegazione": "Nessuna riga viene esclusa.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "contatto"
+          ],
+          "righe": [
+            [
+              2,
+              "assente"
+            ],
+            [
+              4,
+              "assente"
+            ],
+            [
+              6,
+              "assente"
+            ],
+            [
+              8,
+              "assente"
+            ],
+            [
+              1,
+              "ada@example.org"
+            ],
+            [
+              3,
+              "carla@example.org"
+            ],
+            [
+              5,
+              "elisa@example.org"
+            ],
+            [
+              7,
+              "fabio@example.org"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q2.4": {
+    "id": "Q2.4",
+    "corretta": "A",
+    "testo": "chiusura IS NULL",
+    "spiegazione": "Il test di assenza si esprime con IS NULL.",
+    "ripasso": "L08"
+  },
+  "T2.1": {
+    "id": "T2.1",
+    "database": "assistenza",
+    "sql": "SELECT id,oggetto FROM ticket WHERE chiusura IS NULL AND priorita IN (1,2) AND oggetto LIKE 'Errore%';",
+    "spiegazione": "Le tre condizioni valgono contemporaneamente.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "oggetto"
+          ],
+          "righe": [
+            [
+              4,
+              "Errore stampa"
+            ],
+            [
+              9,
+              "Errore avvio"
+            ],
+            [
+              12,
+              "Errore video"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "T2.2": {
+    "id": "T2.2",
+    "database": "negozio",
+    "sql": "SELECT id,nome FROM clienti WHERE email IS NULL AND citta IN ('Bari','Milano');",
+    "spiegazione": "La città scelta non rende facoltativo il controllo sull’email.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              2,
+              "Bruno"
+            ],
+            [
+              6,
+              "Ada"
+            ],
+            [
+              8,
+              "Gaia"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "X09": {
+    "id": "X09",
+    "database": "negozio",
+    "sql": "SELECT nome, prezzo * scorte AS valore_cent, prezzo / 100.0 AS euro FROM prodotti WHERE id = 1;",
+    "spiegazione": "Le quaranta penne valgono 6000 centesimi. La colonna euro mostra il prezzo di una sola penna. Un risultato come 1.5 equivale a 1,50 euro.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "valore_cent",
+            "euro"
+          ],
+          "righe": [
+            [
+              "Penna",
+              6000,
+              1.5
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E09.1": {
+    "id": "E09.1",
+    "database": "negozio",
+    "sql": "SELECT nome, prezzo / 100.0 AS euro FROM prodotti;",
+    "spiegazione": "Anche i cinquanta centesimi della Penna si conservano.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "euro"
+          ],
+          "righe": [
+            [
+              "Penna",
+              1.5
+            ],
+            [
+              "Matita",
+              1.0
+            ],
+            [
+              "Quaderno",
+              3.5
+            ],
+            [
+              "Agenda",
+              12.0
+            ],
+            [
+              "Zaino",
+              35.0
+            ],
+            [
+              "Astuccio",
+              9.0
+            ],
+            [
+              "Blocco",
+              3.5
+            ],
+            [
+              "Righello",
+              2.0
+            ],
+            [
+              "Pennello",
+              5.0
+            ],
+            [
+              "Cartella",
+              12.0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E09.2": {
+    "id": "E09.2",
+    "database": "assistenza",
+    "sql": "SELECT id, ROUND(minuti / 60.0,2) AS ore FROM interventi;",
+    "spiegazione": "Quindici minuti equivalgono a 0,25 ore.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "ore"
+          ],
+          "righe": [
+            [
+              1,
+              0.25
+            ],
+            [
+              2,
+              0.42
+            ],
+            [
+              3,
+              0.75
+            ],
+            [
+              4,
+              0.17
+            ],
+            [
+              5,
+              1.0
+            ],
+            [
+              6,
+              0.5
+            ],
+            [
+              7,
+              0.25
+            ],
+            [
+              8,
+              0.33
+            ],
+            [
+              9,
+              0.75
+            ],
+            [
+              10,
+              0.75
+            ],
+            [
+              11,
+              0.25
+            ],
+            [
+              12,
+              0.5
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E09.3": {
+    "id": "E09.3",
+    "database": "negozio",
+    "sql": "SELECT id, prezzo * scorte AS valore FROM prodotti ORDER BY valore DESC, id LIMIT 3;",
+    "spiegazione": "Il prezzo più alto da solo non basta a stabilire la classifica.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "valore"
+          ],
+          "righe": [
+            [
+              10,
+              7200
+            ],
+            [
+              5,
+              7000
+            ],
+            [
+              7,
+              7000
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q3.1": {
+    "id": "Q3.1",
+    "corretta": "C",
+    "testo": "3",
+    "spiegazione": "Con entrambi gli operandi interi la frazione viene troncata.",
+    "ripasso": "L09"
+  },
+  "X10": {
+    "id": "X10",
+    "database": "negozio",
+    "sql": "SELECT nome || ' - ' || UPPER(citta) AS etichetta FROM clienti WHERE id = 1;",
+    "spiegazione": "Vedrai Ada - ROMA. Le parole arrivano dalla tabella, mentre lo spazio e il trattino sono stati scritti nella query. Prova a togliere il separatore.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "etichetta"
+          ],
+          "righe": [
+            [
+              "Ada - ROMA"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E10.1": {
+    "id": "E10.1",
+    "database": "biblioteca",
+    "sql": "SELECT titolo, LENGTH(titolo) AS lunghezza FROM libri;",
+    "spiegazione": "Anche gli spazi interni fanno parte del titolo.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "titolo",
+            "lunghezza"
+          ],
+          "righe": [
+            [
+              "Vento del nord",
+              14
+            ],
+            [
+              "Il ponte",
+              8
+            ],
+            [
+              "Mappe",
+              5
+            ],
+            [
+              "Orbite",
+              6
+            ],
+            [
+              "Una stanza",
+              10
+            ],
+            [
+              "Voci",
+              4
+            ],
+            [
+              "Alba",
+              4
+            ],
+            [
+              "La baia",
+              7
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E10.2": {
+    "id": "E10.2",
+    "database": "assistenza",
+    "sql": "SELECT LOWER(oggetto) AS voce FROM ticket WHERE LENGTH(oggetto) > 11;",
+    "spiegazione": "Gli oggetti lunghi esattamente 11 restano fuori.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "voce"
+          ],
+          "righe": [
+            [
+              "schermo nero"
+            ],
+            [
+              "cambio mouse"
+            ],
+            [
+              "errore stampa"
+            ],
+            [
+              "wifi assente"
+            ],
+            [
+              "aggiornamento"
+            ],
+            [
+              "errore avvio"
+            ],
+            [
+              "errore video"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E10.3": {
+    "id": "E10.3",
+    "database": "negozio",
+    "sql": "SELECT nome || ' / ' || COALESCE(email,'n.d.') AS scheda FROM clienti;",
+    "spiegazione": "La sostituzione conserva il nome anche per chi è senza email.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "scheda"
+          ],
+          "righe": [
+            [
+              "Ada / ada@example.org"
+            ],
+            [
+              "Bruno / n.d."
+            ],
+            [
+              "Carla / carla@example.org"
+            ],
+            [
+              "Diego / n.d."
+            ],
+            [
+              "Elisa / elisa@example.org"
+            ],
+            [
+              "Ada / n.d."
+            ],
+            [
+              "Fabio / fabio@example.org"
+            ],
+            [
+              "Gaia / n.d."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q3.2": {
+    "id": "Q3.2",
+    "corretta": "B",
+    "testo": "3",
+    "spiegazione": "Lo spazio interno conta.",
+    "ripasso": "L10"
+  },
+  "X11": {
+    "id": "X11",
+    "database": "biblioteca",
+    "sql": "SELECT id, julianday('2026-03-10') - julianday(scadenza) AS ritardo FROM prestiti WHERE reso IS NULL AND scadenza < '2026-03-10';",
+    "spiegazione": "Il prestito 5 era dovuto il primo marzo. Il ritardo è di nove giorni. Quello che scade oggi è ancora nei termini.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "ritardo"
+          ],
+          "righe": [
+            [
+              3,
+              23.0
+            ],
+            [
+              5,
+              9.0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E11.1": {
+    "id": "E11.1",
+    "database": "negozio",
+    "sql": "SELECT id FROM ordini WHERE data >= '2026-02-01' AND data < '2026-03-01';",
+    "spiegazione": "Il 28 febbraio entra, il primo marzo resta fuori.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id"
+          ],
+          "righe": [
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E11.2": {
+    "id": "E11.2",
+    "database": "biblioteca",
+    "sql": "SELECT id, date(scadenza,'+7 days') AS proroga FROM prestiti WHERE reso IS NULL;",
+    "spiegazione": "La data calcolata non modifica quella salvata.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "proroga"
+          ],
+          "righe": [
+            [
+              3,
+              "2026-02-22"
+            ],
+            [
+              5,
+              "2026-03-08"
+            ],
+            [
+              6,
+              "2026-03-17"
+            ],
+            [
+              7,
+              "2026-03-22"
+            ],
+            [
+              8,
+              "2026-03-23"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E11.3": {
+    "id": "E11.3",
+    "database": "assistenza",
+    "sql": "SELECT id, julianday(chiusura) - julianday(apertura) AS giorni FROM ticket WHERE chiusura IS NOT NULL;",
+    "spiegazione": "Una chiusura in giornata vale zero.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "giorni"
+          ],
+          "righe": [
+            [
+              1,
+              2.0
+            ],
+            [
+              3,
+              0.0
+            ],
+            [
+              5,
+              4.0
+            ],
+            [
+              7,
+              2.0
+            ],
+            [
+              11,
+              1.0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q3.3": {
+    "id": "Q3.3",
+    "corretta": "C",
+    "testo": "data < '2026-03-01'",
+    "spiegazione": "L’estremo escluso evita di perdere il 28.",
+    "ripasso": "L11"
+  },
+  "X12": {
+    "id": "X12",
+    "database": "negozio",
+    "sql": "SELECT nome, CASE WHEN scorte = 0 THEN 'esaurito' WHEN scorte <= 5 THEN 'poco' ELSE 'ok' END AS livello FROM prodotti;",
+    "spiegazione": "La Matita è esaurita, l’Agenda ha livello poco e la Penna ha livello ok. Inverti i due WHEN e controlla la Matita.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "livello"
+          ],
+          "righe": [
+            [
+              "Penna",
+              "ok"
+            ],
+            [
+              "Matita",
+              "esaurito"
+            ],
+            [
+              "Quaderno",
+              "ok"
+            ],
+            [
+              "Agenda",
+              "poco"
+            ],
+            [
+              "Zaino",
+              "poco"
+            ],
+            [
+              "Astuccio",
+              "esaurito"
+            ],
+            [
+              "Blocco",
+              "ok"
+            ],
+            [
+              "Righello",
+              "ok"
+            ],
+            [
+              "Pennello",
+              "poco"
+            ],
+            [
+              "Cartella",
+              "ok"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E12.1": {
+    "id": "E12.1",
+    "database": "assistenza",
+    "sql": "SELECT id, CASE WHEN priorita = 1 THEN 'urgente' ELSE 'normale' END AS classe FROM ticket;",
+    "spiegazione": "L’etichetta sintetizza tre livelli in due classi.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "classe"
+          ],
+          "righe": [
+            [
+              1,
+              "normale"
+            ],
+            [
+              2,
+              "urgente"
+            ],
+            [
+              3,
+              "normale"
+            ],
+            [
+              4,
+              "normale"
+            ],
+            [
+              5,
+              "urgente"
+            ],
+            [
+              6,
+              "normale"
+            ],
+            [
+              7,
+              "normale"
+            ],
+            [
+              8,
+              "urgente"
+            ],
+            [
+              9,
+              "urgente"
+            ],
+            [
+              10,
+              "normale"
+            ],
+            [
+              11,
+              "normale"
+            ],
+            [
+              12,
+              "normale"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E12.2": {
+    "id": "E12.2",
+    "database": "biblioteca",
+    "sql": "SELECT id, CASE WHEN reso IS NOT NULL THEN 'reso' WHEN scadenza < '2026-03-10' THEN 'scaduto' ELSE 'attivo' END AS stato FROM prestiti;",
+    "spiegazione": "Il prestito 2 è reso anche se la scadenza è passata.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "stato"
+          ],
+          "righe": [
+            [
+              1,
+              "reso"
+            ],
+            [
+              2,
+              "reso"
+            ],
+            [
+              3,
+              "scaduto"
+            ],
+            [
+              4,
+              "reso"
+            ],
+            [
+              5,
+              "scaduto"
+            ],
+            [
+              6,
+              "attivo"
+            ],
+            [
+              7,
+              "attivo"
+            ],
+            [
+              8,
+              "attivo"
+            ],
+            [
+              9,
+              "reso"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E12.3": {
+    "id": "E12.3",
+    "database": "negozio",
+    "sql": "SELECT id, CASE WHEN prezzo < 300 THEN 'A' WHEN prezzo < 1000 THEN 'B' ELSE 'C' END AS fascia FROM prodotti;",
+    "spiegazione": "Al secondo confronto sono rimasti solo prezzi da 300 in su.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "fascia"
+          ],
+          "righe": [
+            [
+              1,
+              "A"
+            ],
+            [
+              2,
+              "A"
+            ],
+            [
+              3,
+              "B"
+            ],
+            [
+              4,
+              "C"
+            ],
+            [
+              5,
+              "C"
+            ],
+            [
+              6,
+              "B"
+            ],
+            [
+              7,
+              "B"
+            ],
+            [
+              8,
+              "A"
+            ],
+            [
+              9,
+              "B"
+            ],
+            [
+              10,
+              "C"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q3.4": {
+    "id": "Q3.4",
+    "corretta": "C",
+    "testo": "Il primo vero",
+    "spiegazione": "I rami vengono esaminati in sequenza.",
+    "ripasso": "L12"
+  },
+  "T3.1": {
+    "id": "T3.1",
+    "database": "biblioteca",
+    "sql": "SELECT id,CASE WHEN reso>scadenza THEN 'tardi' ELSE 'puntuale' END AS esito FROM prestiti WHERE reso IS NOT NULL;",
+    "spiegazione": "La restituzione nel giorno di scadenza è puntuale.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "esito"
+          ],
+          "righe": [
+            [
+              1,
+              "puntuale"
+            ],
+            [
+              2,
+              "tardi"
+            ],
+            [
+              4,
+              "puntuale"
+            ],
+            [
+              9,
+              "puntuale"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "T3.2": {
+    "id": "T3.2",
+    "database": "negozio",
+    "sql": "SELECT UPPER(nome) AS articolo,prezzo*scorte/100.0 AS euro FROM prodotti WHERE nome LIKE 'A%';",
+    "spiegazione": "Un articolo esaurito compare con valore zero.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "articolo",
+            "euro"
+          ],
+          "righe": [
+            [
+              "AGENDA",
+              60.0
+            ],
+            [
+              "ASTUCCIO",
+              0.0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "X13": {
+    "id": "X13",
+    "database": "negozio",
+    "sql": "SELECT COUNT(*) AS clienti, COUNT(email) AS contatti, COUNT(DISTINCT citta) AS luoghi FROM clienti;",
+    "spiegazione": "Su otto clienti hai quattro indirizzi e cinque città diverse. La differenza fra i primi due numeri misura quante email mancano.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "clienti",
+            "contatti",
+            "luoghi"
+          ],
+          "righe": [
+            [
+              8,
+              4,
+              5
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E13.1": {
+    "id": "E13.1",
+    "database": "biblioteca",
+    "sql": "SELECT COUNT(*) AS aperti FROM prestiti WHERE reso IS NULL;",
+    "spiegazione": "Si contano righe già selezionate.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "aperti"
+          ],
+          "righe": [
+            [
+              5
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E13.2": {
+    "id": "E13.2",
+    "database": "negozio",
+    "sql": "SELECT MIN(prezzo) AS minimo, MAX(prezzo) AS massimo, AVG(prezzo) AS media FROM prodotti;",
+    "spiegazione": "Ogni prodotto pesa una volta, indipendentemente dalle scorte.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "minimo",
+            "massimo",
+            "media"
+          ],
+          "righe": [
+            [
+              100,
+              3500,
+              845.0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E13.3": {
+    "id": "E13.3",
+    "database": "assistenza",
+    "sql": "SELECT SUM(minuti) AS totale, COUNT(DISTINCT ticket_id) AS serviti FROM interventi;",
+    "spiegazione": "Due interventi sullo stesso ticket contribuiscono due volte ai minuti e una al conteggio.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "totale",
+            "serviti"
+          ],
+          "righe": [
+            [
+              355,
+              9
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q4.1": {
+    "id": "Q4.1",
+    "corretta": "B",
+    "testo": "4",
+    "spiegazione": "Si contano solo i quattro valori presenti.",
+    "ripasso": "L13"
+  },
+  "X14": {
+    "id": "X14",
+    "database": "negozio",
+    "sql": "SELECT categoria, COUNT(*) AS articoli, SUM(scorte) AS pezzi FROM prodotti GROUP BY categoria ORDER BY categoria;",
+    "spiegazione": "Carta ha tre articoli. I pezzi sono 12 + 5 + 20, quindi 37. Contare le referenze e sommare le scorte risponde a due domande diverse.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "categoria",
+            "articoli",
+            "pezzi"
+          ],
+          "righe": [
+            [
+              "Accessori",
+              3,
+              8
+            ],
+            [
+              "Carta",
+              3,
+              37
+            ],
+            [
+              "Disegno",
+              2,
+              14
+            ],
+            [
+              "Scrittura",
+              2,
+              40
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E14.1": {
+    "id": "E14.1",
+    "database": "negozio",
+    "sql": "SELECT stato, COUNT(*) AS quanti FROM ordini GROUP BY stato ORDER BY stato;",
+    "spiegazione": "La somma dei conteggi è il numero di ordini.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "stato",
+            "quanti"
+          ],
+          "righe": [
+            [
+              "annullato",
+              2
+            ],
+            [
+              "aperto",
+              3
+            ],
+            [
+              "pagato",
+              7
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E14.2": {
+    "id": "E14.2",
+    "database": "assistenza",
+    "sql": "SELECT area, priorita, COUNT(*) AS n FROM ticket GROUP BY area, priorita;",
+    "spiegazione": "Un’area può produrre più righe.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "area",
+            "priorita",
+            "n"
+          ],
+          "righe": [
+            [
+              "Hardware",
+              1,
+              2
+            ],
+            [
+              "Hardware",
+              2,
+              1
+            ],
+            [
+              "Hardware",
+              3,
+              1
+            ],
+            [
+              "Rete",
+              1,
+              1
+            ],
+            [
+              "Rete",
+              2,
+              2
+            ],
+            [
+              "Rete",
+              3,
+              1
+            ],
+            [
+              "Software",
+              1,
+              1
+            ],
+            [
+              "Software",
+              2,
+              2
+            ],
+            [
+              "Software",
+              3,
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E14.3": {
+    "id": "E14.3",
+    "database": "negozio",
+    "sql": "SELECT strftime('%Y-%m',data) AS mese, COUNT(*) AS n FROM ordini WHERE stato = 'pagato' GROUP BY strftime('%Y-%m',data) ORDER BY mese;",
+    "spiegazione": "L’anno evita di fondere mesi omonimi di anni diversi.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "mese",
+            "n"
+          ],
+          "righe": [
+            [
+              "2025-12",
+              1
+            ],
+            [
+              "2026-01",
+              2
+            ],
+            [
+              "2026-02",
+              2
+            ],
+            [
+              "2026-03",
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q4.2": {
+    "id": "Q4.2",
+    "corretta": "C",
+    "testo": "Una per coppia presente",
+    "spiegazione": "Ogni combinazione presente forma un gruppo.",
+    "ripasso": "L14"
+  },
+  "X15": {
+    "id": "X15",
+    "database": "assistenza",
+    "sql": "SELECT ticket_id, SUM(minuti) AS tempo FROM interventi GROUP BY ticket_id HAVING SUM(minuti) >= 45 ORDER BY ticket_id;",
+    "spiegazione": "Il ticket 8 ha due interventi da 45 minuti e compare con 90. Prova con la soglia 80. Un filtro sui singoli interventi perderebbe quel ticket.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "ticket_id",
+            "tempo"
+          ],
+          "righe": [
+            [
+              2,
+              45
+            ],
+            [
+              5,
+              90
+            ],
+            [
+              8,
+              90
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E15.1": {
+    "id": "E15.1",
+    "database": "biblioteca",
+    "sql": "SELECT genere, COUNT(*) AS n FROM libri GROUP BY genere HAVING COUNT(*) >= 2;",
+    "spiegazione": "Un genere con un solo titolo non supera la soglia.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "genere",
+            "n"
+          ],
+          "righe": [
+            [
+              "Giallo",
+              2
+            ],
+            [
+              "Romanzo",
+              3
+            ],
+            [
+              "Saggio",
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E15.2": {
+    "id": "E15.2",
+    "database": "negozio",
+    "sql": "SELECT cliente_id, COUNT(*) AS n FROM ordini WHERE stato = 'pagato' GROUP BY cliente_id HAVING COUNT(*) >= 2;",
+    "spiegazione": "Solo i pagati contribuiscono al conteggio.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "cliente_id",
+            "n"
+          ],
+          "righe": [
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E15.3": {
+    "id": "E15.3",
+    "database": "negozio",
+    "sql": "SELECT categoria, SUM(scorte) AS pezzi FROM prodotti GROUP BY categoria HAVING SUM(scorte) < 20 ORDER BY pezzi, categoria;",
+    "spiegazione": "Un singolo prodotto sotto soglia non basta.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "categoria",
+            "pezzi"
+          ],
+          "righe": [
+            [
+              "Accessori",
+              8
+            ],
+            [
+              "Disegno",
+              14
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q4.3": {
+    "id": "Q4.3",
+    "corretta": "B",
+    "testo": "HAVING COUNT(*) >= 3",
+    "spiegazione": "La soglia riguarda un aggregato.",
+    "ripasso": "L15"
+  },
+  "X16": {
+    "id": "X16",
+    "database": "assistenza",
+    "sql": "SELECT COUNT(*) AS totali, SUM(CASE WHEN chiusura IS NULL THEN 1 ELSE 0 END) AS aperti FROM ticket;",
+    "spiegazione": "Su dodici richieste sette risultano aperte. La percentuale si ricava con 100.0 per sette diviso dodici, cioè circa 58,33 per cento.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "totali",
+            "aperti"
+          ],
+          "righe": [
+            [
+              12,
+              7
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E16.1": {
+    "id": "E16.1",
+    "database": "negozio",
+    "sql": "SELECT citta, SUM(CASE WHEN email IS NULL THEN 1 ELSE 0 END) AS mancanti FROM clienti GROUP BY citta;",
+    "spiegazione": "Con WHERE perderesti le città con tutte le email.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "citta",
+            "mancanti"
+          ],
+          "righe": [
+            [
+              "Bari",
+              2
+            ],
+            [
+              "Genova",
+              0
+            ],
+            [
+              "Milano",
+              1
+            ],
+            [
+              "Roma",
+              0
+            ],
+            [
+              "Torino",
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E16.2": {
+    "id": "E16.2",
+    "database": "biblioteca",
+    "sql": "SELECT ROUND(100.0 * COUNT(reso) / NULLIF(COUNT(*),0),1) AS percentuale FROM prestiti;",
+    "spiegazione": "Solo le date note entrano nel numeratore.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "percentuale"
+          ],
+          "righe": [
+            [
+              44.4
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E16.3": {
+    "id": "E16.3",
+    "database": "assistenza",
+    "sql": "SELECT area, COUNT(*) AS n, SUM(CASE WHEN priorita = 1 AND chiusura IS NULL THEN 1 ELSE 0 END) AS critici FROM ticket GROUP BY area;",
+    "spiegazione": "Il conteggio totale mantiene anche le richieste ordinarie.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "area",
+            "n",
+            "critici"
+          ],
+          "righe": [
+            [
+              "Hardware",
+              4,
+              2
+            ],
+            [
+              "Rete",
+              4,
+              0
+            ],
+            [
+              "Software",
+              4,
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q4.4": {
+    "id": "Q4.4",
+    "corretta": "B",
+    "testo": "SUM",
+    "spiegazione": "COUNT include anche i valori zero.",
+    "ripasso": "L16"
+  },
+  "T4.1": {
+    "id": "T4.1",
+    "database": "assistenza",
+    "sql": "SELECT area,COUNT(*) AS n FROM ticket WHERE chiusura IS NULL GROUP BY area HAVING COUNT(*)>=2 ORDER BY area;",
+    "spiegazione": "Filtra gli aperti prima di contare.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "area",
+            "n"
+          ],
+          "righe": [
+            [
+              "Hardware",
+              2
+            ],
+            [
+              "Software",
+              4
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "T4.2": {
+    "id": "T4.2",
+    "database": "negozio",
+    "sql": "SELECT categoria,ROUND(100.0*SUM(CASE WHEN scorte=0 THEN 1 ELSE 0 END)/COUNT(*),1) AS pct FROM prodotti GROUP BY categoria;",
+    "spiegazione": "Ogni gruppo presente contiene almeno un articolo.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "categoria",
+            "pct"
+          ],
+          "righe": [
+            [
+              "Accessori",
+              33.3
+            ],
+            [
+              "Carta",
+              0.0
+            ],
+            [
+              "Disegno",
+              0.0
+            ],
+            [
+              "Scrittura",
+              50.0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "X17": {
+    "id": "X17",
+    "database": "negozio",
+    "sql": "SELECT o.id, c.nome, o.data FROM ordini AS o JOIN clienti AS c ON c.id = o.cliente_id WHERE o.id = 3;",
+    "spiegazione": "L’ordine 3 appartiene alla cliente 1, Ada. La riga risultante mostra il nome perché la query ha cercato il cliente indicato dall’ordine.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome",
+            "data"
+          ],
+          "righe": [
+            [
+              3,
+              "Ada",
+              "2026-01-15"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E17.1": {
+    "id": "E17.1",
+    "database": "negozio",
+    "sql": "SELECT o.id, c.citta FROM ordini o JOIN clienti c ON c.id=o.cliente_id WHERE o.stato='pagato';",
+    "spiegazione": "Lo stato appartiene agli ordini, la città ai clienti.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "citta"
+          ],
+          "righe": [
+            [
+              1,
+              "Roma"
+            ],
+            [
+              2,
+              "Milano"
+            ],
+            [
+              4,
+              "Roma"
+            ],
+            [
+              6,
+              "Milano"
+            ],
+            [
+              7,
+              "Bari"
+            ],
+            [
+              9,
+              "Roma"
+            ],
+            [
+              12,
+              "Roma"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E17.2": {
+    "id": "E17.2",
+    "database": "biblioteca",
+    "sql": "SELECT p.id, l.titolo FROM prestiti p JOIN libri l ON l.id=p.libro_id WHERE p.reso IS NULL;",
+    "spiegazione": "Ogni prestito seleziona un solo libro.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "titolo"
+          ],
+          "righe": [
+            [
+              3,
+              "Una stanza"
+            ],
+            [
+              5,
+              "Il ponte"
+            ],
+            [
+              6,
+              "Orbite"
+            ],
+            [
+              7,
+              "Vento del nord"
+            ],
+            [
+              8,
+              "Alba"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E17.3": {
+    "id": "E17.3",
+    "database": "assistenza",
+    "sql": "SELECT t.id, t.oggetto, s.nome FROM ticket t JOIN tecnici s ON s.id=t.tecnico_id;",
+    "spiegazione": "I ticket privi di tecnico non trovano corrispondenza.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "oggetto",
+            "nome"
+          ],
+          "righe": [
+            [
+              1,
+              "Rete lenta",
+              "Anna"
+            ],
+            [
+              2,
+              "Schermo nero",
+              "Luca"
+            ],
+            [
+              3,
+              "Cambio mouse",
+              "Eva"
+            ],
+            [
+              5,
+              "WiFi assente",
+              "Anna"
+            ],
+            [
+              6,
+              "Aggiornamento",
+              "Marco"
+            ],
+            [
+              7,
+              "Cavo rotto",
+              "Luca"
+            ],
+            [
+              8,
+              "Disco pieno",
+              "Anna"
+            ],
+            [
+              10,
+              "Nuova presa",
+              "Eva"
+            ],
+            [
+              11,
+              "Tastiera",
+              "Luca"
+            ],
+            [
+              12,
+              "Errore video",
+              "Anna"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q5.1": {
+    "id": "Q5.1",
+    "corretta": "A",
+    "testo": "o.cliente_id=c.id",
+    "spiegazione": "La chiave esterna indica chi ha ordinato.",
+    "ripasso": "L17"
+  },
+  "X18": {
+    "id": "X18",
+    "database": "negozio",
+    "sql": "SELECT c.id, c.nome, COUNT(o.id) AS acquisti FROM clienti c LEFT JOIN ordini o ON o.cliente_id=c.id AND o.stato='pagato' GROUP BY c.id, c.nome ORDER BY c.id;",
+    "spiegazione": "Elisa ha un ordine annullato e Fabio non ha ordini. Entrambi compaiono con zero acquisti. COUNT(*) darebbe almeno uno a ogni cliente.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome",
+            "acquisti"
+          ],
+          "righe": [
+            [
+              1,
+              "Ada",
+              3
+            ],
+            [
+              2,
+              "Bruno",
+              2
+            ],
+            [
+              3,
+              "Carla",
+              1
+            ],
+            [
+              4,
+              "Diego",
+              0
+            ],
+            [
+              5,
+              "Elisa",
+              0
+            ],
+            [
+              6,
+              "Ada",
+              1
+            ],
+            [
+              7,
+              "Fabio",
+              0
+            ],
+            [
+              8,
+              "Gaia",
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E18.1": {
+    "id": "E18.1",
+    "database": "negozio",
+    "sql": "SELECT c.id, c.nome FROM clienti c LEFT JOIN ordini o ON o.cliente_id=c.id WHERE o.id IS NULL;",
+    "spiegazione": "Elisa è esclusa perché un ordine esiste.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              7,
+              "Fabio"
+            ],
+            [
+              8,
+              "Gaia"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E18.2": {
+    "id": "E18.2",
+    "database": "biblioteca",
+    "sql": "SELECT l.id, COUNT(p.id) AS n FROM lettori l LEFT JOIN prestiti p ON p.lettore_id=l.id GROUP BY l.id;",
+    "spiegazione": "Sara resta con zero.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "n"
+          ],
+          "righe": [
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E18.3": {
+    "id": "E18.3",
+    "database": "assistenza",
+    "sql": "SELECT s.id, COUNT(t.id) AS aperti FROM tecnici s LEFT JOIN ticket t ON t.tecnico_id=s.id AND t.chiusura IS NULL GROUP BY s.id;",
+    "spiegazione": "Ogni tecnico è conservato anche se avesse solo ticket chiusi.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "aperti"
+          ],
+          "righe": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q5.2": {
+    "id": "Q5.2",
+    "corretta": "A",
+    "testo": "COUNT(o.id)",
+    "spiegazione": "L’id di destra manca nelle righe senza corrispondenza.",
+    "ripasso": "L18"
+  },
+  "X19": {
+    "id": "X19",
+    "database": "biblioteca",
+    "sql": "SELECT p.id, l.nome, b.titolo FROM prestiti p JOIN lettori l ON l.id=p.lettore_id JOIN libri b ON b.id=p.libro_id WHERE p.reso IS NULL;",
+    "spiegazione": "Iris appare con più titoli. Le ripetizioni raccontano prestiti differenti. Una relazione molti a molti si può rappresentare con due relazioni uno a molti verso la tabella degli eventi.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome",
+            "titolo"
+          ],
+          "righe": [
+            [
+              3,
+              "Iris",
+              "Una stanza"
+            ],
+            [
+              5,
+              "Nico",
+              "Il ponte"
+            ],
+            [
+              6,
+              "Leo",
+              "Orbite"
+            ],
+            [
+              7,
+              "Iris",
+              "Vento del nord"
+            ],
+            [
+              8,
+              "Olga",
+              "Alba"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E19.1": {
+    "id": "E19.1",
+    "database": "biblioteca",
+    "sql": "SELECT p.id, l.nome, b.titolo FROM prestiti p JOIN lettori l ON l.id=p.lettore_id JOIN libri b ON b.id=p.libro_id WHERE b.genere='Giallo';",
+    "spiegazione": "Il filtro riguarda il libro, ogni riga resta un prestito.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome",
+            "titolo"
+          ],
+          "righe": [
+            [
+              1,
+              "Iris",
+              "Il ponte"
+            ],
+            [
+              3,
+              "Iris",
+              "Una stanza"
+            ],
+            [
+              5,
+              "Nico",
+              "Il ponte"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E19.2": {
+    "id": "E19.2",
+    "database": "negozio",
+    "sql": "SELECT o.id, p.nome, r.qta FROM righe r JOIN ordini o ON o.id=r.ordine_id JOIN prodotti p ON p.id=r.prodotto_id WHERE o.stato='pagato';",
+    "spiegazione": "Lo stesso id ordine può ripetersi.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome",
+            "qta"
+          ],
+          "righe": [
+            [
+              1,
+              "Penna",
+              3
+            ],
+            [
+              1,
+              "Quaderno",
+              2
+            ],
+            [
+              2,
+              "Zaino",
+              1
+            ],
+            [
+              2,
+              "Matita",
+              4
+            ],
+            [
+              4,
+              "Penna",
+              2
+            ],
+            [
+              4,
+              "Agenda",
+              1
+            ],
+            [
+              6,
+              "Quaderno",
+              3
+            ],
+            [
+              6,
+              "Blocco",
+              2
+            ],
+            [
+              7,
+              "Righello",
+              1
+            ],
+            [
+              7,
+              "Matita",
+              5
+            ],
+            [
+              9,
+              "Zaino",
+              1
+            ],
+            [
+              9,
+              "Penna",
+              1
+            ],
+            [
+              12,
+              "Agenda",
+              1
+            ],
+            [
+              12,
+              "Blocco",
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E19.3": {
+    "id": "E19.3",
+    "database": "assistenza",
+    "sql": "SELECT s.id, SUM(i.minuti) AS minuti FROM tecnici s JOIN ticket t ON t.tecnico_id=s.id JOIN interventi i ON i.ticket_id=t.id GROUP BY s.id;",
+    "spiegazione": "Si attribuisce il tempo al responsabile del ticket, senza dedurre chi abbia lavorato.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "minuti"
+          ],
+          "righe": [
+            [
+              1,
+              250
+            ],
+            [
+              2,
+              80
+            ],
+            [
+              3,
+              10
+            ],
+            [
+              4,
+              15
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q5.3": {
+    "id": "Q5.3",
+    "corretta": "C",
+    "testo": "4",
+    "spiegazione": "Ogni coppia compatibile dà una riga.",
+    "ripasso": "L19"
+  },
+  "X20": {
+    "id": "X20",
+    "database": "negozio",
+    "sql": "SELECT o.id, SUM(r.qta * r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id=o.id WHERE o.stato='pagato' GROUP BY o.id ORDER BY o.id;",
+    "spiegazione": "L’ordine 1 vale 3 × 120 + 2 × 300, cioè 960 centesimi. Ricalcolarlo con i prezzi del catalogo cambierebbe la storia della vendita.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "cent"
+          ],
+          "righe": [
+            [
+              1,
+              960
+            ],
+            [
+              2,
+              3700
+            ],
+            [
+              4,
+              1300
+            ],
+            [
+              6,
+              1750
+            ],
+            [
+              7,
+              650
+            ],
+            [
+              9,
+              3650
+            ],
+            [
+              12,
+              1900
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E20.1": {
+    "id": "E20.1",
+    "database": "negozio",
+    "sql": "SELECT SUM(r.qta*r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id=o.id WHERE o.stato='pagato';",
+    "spiegazione": "Tutte le righe pagate confluiscono in un totale.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "cent"
+          ],
+          "righe": [
+            [
+              13910
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E20.2": {
+    "id": "E20.2",
+    "database": "negozio",
+    "sql": "SELECT o.cliente_id, SUM(r.qta*r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id=o.id WHERE o.stato='pagato' GROUP BY o.cliente_id ORDER BY cent DESC, o.cliente_id;",
+    "spiegazione": "Due clienti omonimi conservano due totali.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "cliente_id",
+            "cent"
+          ],
+          "righe": [
+            [
+              1,
+              6510
+            ],
+            [
+              2,
+              5450
+            ],
+            [
+              3,
+              1300
+            ],
+            [
+              6,
+              650
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E20.3": {
+    "id": "E20.3",
+    "database": "negozio",
+    "sql": "SELECT p.categoria, COUNT(DISTINCT o.id) AS n, SUM(r.qta) AS pezzi FROM righe r JOIN ordini o ON o.id=r.ordine_id JOIN prodotti p ON p.id=r.prodotto_id WHERE o.stato='pagato' GROUP BY p.categoria;",
+    "spiegazione": "L’ordine 6 contiene due prodotti Carta e conta una volta per quella categoria.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "categoria",
+            "n",
+            "pezzi"
+          ],
+          "righe": [
+            [
+              "Accessori",
+              2,
+              2
+            ],
+            [
+              "Carta",
+              4,
+              11
+            ],
+            [
+              "Disegno",
+              1,
+              1
+            ],
+            [
+              "Scrittura",
+              5,
+              15
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q5.4": {
+    "id": "Q5.4",
+    "corretta": "B",
+    "testo": "righe.unitario",
+    "spiegazione": "Il prezzo storico appartiene alla vendita.",
+    "ripasso": "L20"
+  },
+  "T5.1": {
+    "id": "T5.1",
+    "database": "biblioteca",
+    "sql": "SELECT b.id,b.titolo,COUNT(p.id) AS n FROM libri b LEFT JOIN prestiti p ON p.libro_id=b.id AND p.reso IS NULL GROUP BY b.id,b.titolo;",
+    "spiegazione": "Un libro con soli prestiti conclusi rimane con zero.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "titolo",
+            "n"
+          ],
+          "righe": [
+            [
+              1,
+              "Vento del nord",
+              1
+            ],
+            [
+              2,
+              "Il ponte",
+              1
+            ],
+            [
+              3,
+              "Mappe",
+              0
+            ],
+            [
+              4,
+              "Orbite",
+              1
+            ],
+            [
+              5,
+              "Una stanza",
+              1
+            ],
+            [
+              6,
+              "Voci",
+              0
+            ],
+            [
+              7,
+              "Alba",
+              1
+            ],
+            [
+              8,
+              "La baia",
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "T5.2": {
+    "id": "T5.2",
+    "database": "negozio",
+    "sql": "SELECT c.citta,SUM(r.qta*r.unitario) AS cent FROM clienti c JOIN ordini o ON o.cliente_id=c.id JOIN righe r ON r.ordine_id=o.id WHERE o.stato='pagato' GROUP BY c.citta ORDER BY cent DESC,c.citta;",
+    "spiegazione": "I clienti della stessa città contribuiscono allo stesso totale.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "citta",
+            "cent"
+          ],
+          "righe": [
+            [
+              "Roma",
+              7810
+            ],
+            [
+              "Milano",
+              5450
+            ],
+            [
+              "Bari",
+              650
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "X21": {
+    "id": "X21",
+    "database": "negozio",
+    "sql": "SELECT nome, prezzo FROM prodotti WHERE prezzo > (SELECT AVG(prezzo) FROM prodotti);",
+    "spiegazione": "Inizia leggendo la parte interna. Restituisce la media dell’intero catalogo, compresi gli esauriti. Ogni prodotto viene confrontato con la stessa soglia.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome",
+            "prezzo"
+          ],
+          "righe": [
+            [
+              "Agenda",
+              1200
+            ],
+            [
+              "Zaino",
+              3500
+            ],
+            [
+              "Astuccio",
+              900
+            ],
+            [
+              "Cartella",
+              1200
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E21.1": {
+    "id": "E21.1",
+    "database": "biblioteca",
+    "sql": "SELECT titolo FROM libri WHERE anno=(SELECT MAX(anno) FROM libri);",
+    "spiegazione": "Due libri pubblicati nell’ultimo anno resterebbero entrambi.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "titolo"
+          ],
+          "righe": [
+            [
+              "La baia"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E21.2": {
+    "id": "E21.2",
+    "database": "assistenza",
+    "sql": "SELECT id, minuti FROM interventi WHERE minuti>(SELECT AVG(minuti) FROM interventi);",
+    "spiegazione": "Una durata pari alla media resta fuori.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "minuti"
+          ],
+          "righe": [
+            [
+              3,
+              45
+            ],
+            [
+              5,
+              60
+            ],
+            [
+              6,
+              30
+            ],
+            [
+              9,
+              45
+            ],
+            [
+              10,
+              45
+            ],
+            [
+              12,
+              30
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E21.3": {
+    "id": "E21.3",
+    "database": "negozio",
+    "sql": "SELECT id, nome FROM clienti WHERE id IN (SELECT cliente_id FROM ordini WHERE stato='aperto');",
+    "spiegazione": "La riga esterna compare una volta anche con più corrispondenze.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              1,
+              "Ada"
+            ],
+            [
+              2,
+              "Bruno"
+            ],
+            [
+              3,
+              "Carla"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q6.1": {
+    "id": "Q6.1",
+    "corretta": "A",
+    "testo": "SELECT AVG(prezzo) FROM prodotti",
+    "spiegazione": "Senza gruppi ottieni un unico valore.",
+    "ripasso": "L21"
+  },
+  "X22": {
+    "id": "X22",
+    "database": "biblioteca",
+    "sql": "SELECT l.id, l.nome FROM lettori l WHERE NOT EXISTS (SELECT 1 FROM prestiti p WHERE p.lettore_id=l.id);",
+    "spiegazione": "Sara non ha prestiti. Senza il legame con l.id basterebbe un prestito di qualunque persona per escludere tutti i lettori.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              6,
+              "Sara"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E22.1": {
+    "id": "E22.1",
+    "database": "biblioteca",
+    "sql": "SELECT b.id, b.titolo FROM libri b WHERE NOT EXISTS (SELECT 1 FROM prestiti p WHERE p.libro_id=b.id);",
+    "spiegazione": "Un prestito restituito è comunque un prestito.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "titolo"
+          ],
+          "righe": [
+            [
+              6,
+              "Voci"
+            ],
+            [
+              8,
+              "La baia"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E22.2": {
+    "id": "E22.2",
+    "database": "assistenza",
+    "sql": "SELECT s.id, s.nome FROM tecnici s WHERE NOT EXISTS (SELECT 1 FROM ticket t WHERE t.tecnico_id=s.id);",
+    "spiegazione": "Un ticket senza tecnico non esclude Sara.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              5,
+              "Sara"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E22.3": {
+    "id": "E22.3",
+    "database": "negozio",
+    "sql": "SELECT c.id, c.nome FROM clienti c WHERE EXISTS (SELECT 1 FROM ordini o WHERE o.cliente_id=c.id) AND NOT EXISTS (SELECT 1 FROM ordini o WHERE o.cliente_id=c.id AND o.stato='pagato');",
+    "spiegazione": "Il primo controllo esclude i clienti senza ordini.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "nome"
+          ],
+          "righe": [
+            [
+              4,
+              "Diego"
+            ],
+            [
+              5,
+              "Elisa"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q6.2": {
+    "id": "Q6.2",
+    "corretta": "A",
+    "testo": "La presenza di almeno una riga",
+    "spiegazione": "Anche una riga con valore NULL rende vero EXISTS.",
+    "ripasso": "L22"
+  },
+  "X23": {
+    "id": "X23",
+    "database": "negozio",
+    "sql": "SELECT cliente_id FROM ordini WHERE stato='pagato' INTERSECT SELECT cliente_id FROM ordini WHERE stato='aperto';",
+    "spiegazione": "Il cliente 1 compare in entrambi gli elenchi e quindi è incluso. JOIN affianca colonne correlate. Qui confrontiamo due elenchi con la stessa struttura.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "cliente_id"
+          ],
+          "righe": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E23.1": {
+    "id": "E23.1",
+    "database": "biblioteca",
+    "sql": "SELECT citta FROM lettori WHERE id<=3 UNION SELECT citta FROM lettori WHERE id>=4;",
+    "spiegazione": "Roma e Napoli ripetute vengono consolidate.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "citta"
+          ],
+          "righe": [
+            [
+              "Bari"
+            ],
+            [
+              "Napoli"
+            ],
+            [
+              "Pisa"
+            ],
+            [
+              "Roma"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E23.2": {
+    "id": "E23.2",
+    "database": "negozio",
+    "sql": "SELECT cliente_id FROM ordini WHERE stato='pagato' UNION ALL SELECT cliente_id FROM ordini WHERE stato='aperto';",
+    "spiegazione": "Più ordini dello stesso cliente danno più righe.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "cliente_id"
+          ],
+          "righe": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              2
+            ],
+            [
+              6
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              3
+            ],
+            [
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E23.3": {
+    "id": "E23.3",
+    "database": "assistenza",
+    "sql": "SELECT id FROM ticket EXCEPT SELECT ticket_id FROM interventi;",
+    "spiegazione": "L’ordine degli insiemi determina cosa viene sottratto.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id"
+          ],
+          "righe": [
+            [
+              4
+            ],
+            [
+              9
+            ],
+            [
+              10
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q6.3": {
+    "id": "Q6.3",
+    "corretta": "B",
+    "testo": "UNION ALL",
+    "spiegazione": "L’accodamento con ALL conserva le molteplicità.",
+    "ripasso": "L23"
+  },
+  "X24": {
+    "id": "X24",
+    "database": "assistenza",
+    "sql": "WITH tempi AS (SELECT ticket_id, SUM(minuti) AS totale FROM interventi GROUP BY ticket_id) SELECT AVG(totale) AS media FROM tempi;",
+    "spiegazione": "Il ticket 1 fornisce un solo valore, 40. Un ticket senza interventi resta escluso dalla media. Per includerlo con zero parti da ticket e usa LEFT JOIN e COALESCE.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "media"
+          ],
+          "righe": [
+            [
+              39.44444444444444
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E24.1": {
+    "id": "E24.1",
+    "database": "assistenza",
+    "sql": "WITH tempi AS (SELECT ticket_id, SUM(minuti) AS totale FROM interventi GROUP BY ticket_id) SELECT MAX(totale) AS massimo FROM tempi;",
+    "spiegazione": "Il massimo riguarda il tempo complessivo di un ticket.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "massimo"
+          ],
+          "righe": [
+            [
+              90
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E24.2": {
+    "id": "E24.2",
+    "database": "biblioteca",
+    "sql": "WITH usi AS (SELECT lettore_id, COUNT(*) AS n FROM prestiti GROUP BY lettore_id) SELECT lettore_id, n FROM usi WHERE n>(SELECT AVG(n) FROM usi);",
+    "spiegazione": "Ogni lettore attivo contribuisce una volta alla media.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "lettore_id",
+            "n"
+          ],
+          "righe": [
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E24.3": {
+    "id": "E24.3",
+    "database": "negozio",
+    "sql": "WITH vendite AS (SELECT o.id, SUM(r.qta*r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id=o.id WHERE o.stato='pagato' GROUP BY o.id) SELECT ROUND(AVG(cent),2) AS media FROM vendite;",
+    "spiegazione": "Ogni ordine pesa una volta anche se ha molte righe.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "media"
+          ],
+          "righe": [
+            [
+              1987.14
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q6.4": {
+    "id": "Q6.4",
+    "corretta": "A",
+    "testo": "Una istruzione",
+    "spiegazione": "Il nome è locale all’istruzione WITH.",
+    "ripasso": "L24"
+  },
+  "T6.1": {
+    "id": "T6.1",
+    "database": "assistenza",
+    "sql": "SELECT t.id,t.oggetto FROM ticket t WHERE t.chiusura IS NULL AND NOT EXISTS (SELECT 1 FROM interventi i WHERE i.ticket_id=t.id);",
+    "spiegazione": "La ricerca interna riguarda il ticket corrente.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "oggetto"
+          ],
+          "righe": [
+            [
+              4,
+              "Errore stampa"
+            ],
+            [
+              9,
+              "Errore avvio"
+            ],
+            [
+              10,
+              "Nuova presa"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "T6.2": {
+    "id": "T6.2",
+    "database": "negozio",
+    "sql": "WITH tot AS (SELECT categoria,SUM(scorte) AS pezzi FROM prodotti GROUP BY categoria) SELECT categoria,pezzi FROM tot WHERE pezzi>(SELECT AVG(pezzi) FROM tot);",
+    "spiegazione": "La media si calcola sui gruppi.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "categoria",
+            "pezzi"
+          ],
+          "righe": [
+            [
+              "Carta",
+              37
+            ],
+            [
+              "Scrittura",
+              40
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "X25": {
+    "id": "X25",
+    "database": "negozio",
+    "sql": "INSERT INTO clienti (id,nome,citta) VALUES (90,'Lea','Pisa');",
+    "spiegazione": "Cerca poi l’id 90. Troverai Lea con email mancante. Ripetendo lo stesso comando sulla stessa copia riceveresti un errore perché la chiave è già usata.",
+    "controllo": "SELECT * FROM clienti WHERE id=90;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "clienti": {
+          "prima": [],
+          "dopo": [
+            [
+              90,
+              "Lea",
+              "Pisa",
+              null
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "nome",
+          "citta",
+          "email"
+        ],
+        "righe": [
+          [
+            90,
+            "Lea",
+            "Pisa",
+            null
+          ]
+        ]
+      }
+    }
+  },
+  "E25.1": {
+    "id": "E25.1",
+    "database": "negozio",
+    "sql": "INSERT INTO clienti (id,nome,citta) VALUES (91,'Dario','Genova');",
+    "spiegazione": "La nuova chiave è libera e l’email rimane NULL.",
+    "controllo": "SELECT * FROM clienti WHERE id=91;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "clienti": {
+          "prima": [],
+          "dopo": [
+            [
+              91,
+              "Dario",
+              "Genova",
+              null
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "nome",
+          "citta",
+          "email"
+        ],
+        "righe": [
+          [
+            91,
+            "Dario",
+            "Genova",
+            null
+          ]
+        ]
+      }
+    }
+  },
+  "E25.2": {
+    "id": "E25.2",
+    "database": "biblioteca",
+    "sql": "INSERT INTO libri (id,titolo,genere,anno) VALUES (91,'L''isola','Romanzo',2026);",
+    "spiegazione": "Il titolo salvato contiene un unico apostrofo.",
+    "controllo": "SELECT * FROM libri WHERE id=91;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "libri": {
+          "prima": [],
+          "dopo": [
+            [
+              91,
+              "L'isola",
+              "Romanzo",
+              2026
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "titolo",
+          "genere",
+          "anno"
+        ],
+        "righe": [
+          [
+            91,
+            "L'isola",
+            "Romanzo",
+            2026
+          ]
+        ]
+      }
+    }
+  },
+  "E25.3": {
+    "id": "E25.3",
+    "database": "assistenza",
+    "sql": "INSERT INTO interventi (id,ticket_id,minuti) VALUES (91,4,25);",
+    "spiegazione": "La chiave esterna collega la nuova riga al ticket.",
+    "controllo": "SELECT * FROM interventi WHERE id=91;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "interventi": {
+          "prima": [],
+          "dopo": [
+            [
+              91,
+              4,
+              25
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "ticket_id",
+          "minuti"
+        ],
+        "righe": [
+          [
+            91,
+            4,
+            25
+          ]
+        ]
+      }
+    }
+  },
+  "Q7.1": {
+    "id": "Q7.1",
+    "corretta": "C",
+    "testo": "Il vincolo rifiuta il duplicato",
+    "spiegazione": "Una chiave primaria deve identificare una sola riga.",
+    "ripasso": "L25"
+  },
+  "X26": {
+    "id": "X26",
+    "database": "negozio",
+    "sql": "UPDATE prodotti SET scorte=scorte+5 WHERE id=1;",
+    "spiegazione": "Rileggendo la Penna vedrai 45 pezzi. Se esegui il comando una seconda volta sulla stessa copia arriverai a 50. Per esercitarti di nuovo riparti dall’originale.",
+    "controllo": "SELECT id,scorte FROM prodotti WHERE id=1;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "prodotti": {
+          "prima": [
+            [
+              1,
+              "Penna",
+              "Scrittura",
+              150,
+              40
+            ]
+          ],
+          "dopo": [
+            [
+              1,
+              "Penna",
+              "Scrittura",
+              150,
+              45
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "scorte"
+        ],
+        "righe": [
+          [
+            1,
+            45
+          ]
+        ]
+      }
+    }
+  },
+  "E26.1": {
+    "id": "E26.1",
+    "database": "negozio",
+    "sql": "UPDATE clienti SET email='bruno@example.org' WHERE id=2;",
+    "spiegazione": "Un id individua un solo cliente.",
+    "controllo": "SELECT * FROM clienti WHERE id=2;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "clienti": {
+          "prima": [
+            [
+              2,
+              "Bruno",
+              "Milano",
+              null
+            ]
+          ],
+          "dopo": [
+            [
+              2,
+              "Bruno",
+              "Milano",
+              "bruno@example.org"
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "nome",
+          "citta",
+          "email"
+        ],
+        "righe": [
+          [
+            2,
+            "Bruno",
+            "Milano",
+            "bruno@example.org"
+          ]
+        ]
+      }
+    }
+  },
+  "E26.2": {
+    "id": "E26.2",
+    "database": "negozio",
+    "sql": "UPDATE prodotti SET scorte=scorte+3 WHERE scorte=0;",
+    "spiegazione": "Si interviene sullo stato corrente delle scorte, indipendentemente dagli id.",
+    "controllo": "SELECT id, scorte FROM prodotti ORDER BY id;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "prodotti": {
+          "prima": [
+            [
+              2,
+              "Matita",
+              "Scrittura",
+              100,
+              0
+            ],
+            [
+              6,
+              "Astuccio",
+              "Accessori",
+              900,
+              0
+            ]
+          ],
+          "dopo": [
+            [
+              2,
+              "Matita",
+              "Scrittura",
+              100,
+              3
+            ],
+            [
+              6,
+              "Astuccio",
+              "Accessori",
+              900,
+              3
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "scorte"
+        ],
+        "righe": [
+          [
+            1,
+            40
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            12
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            7,
+            20
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            6
+          ]
+        ]
+      }
+    }
+  },
+  "E26.3": {
+    "id": "E26.3",
+    "database": "assistenza",
+    "sql": "UPDATE ticket SET tecnico_id=5 WHERE priorita=1 AND chiusura IS NULL AND tecnico_id IS NULL;",
+    "spiegazione": "I ticket urgenti già assegnati conservano il responsabile.",
+    "controllo": "SELECT id,tecnico_id FROM ticket ORDER BY id;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "ticket": {
+          "prima": [
+            [
+              9,
+              "Errore avvio",
+              "Software",
+              1,
+              "2026-03-01",
+              null,
+              null
+            ]
+          ],
+          "dopo": [
+            [
+              9,
+              "Errore avvio",
+              "Software",
+              1,
+              "2026-03-01",
+              null,
+              5
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "tecnico_id"
+        ],
+        "righe": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            null
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            12,
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "Q7.2": {
+    "id": "Q7.2",
+    "corretta": "C",
+    "testo": "Tutte",
+    "spiegazione": "Prima conta le righe con una lettura equivalente.",
+    "ripasso": "L26"
+  },
+  "X27": {
+    "id": "X27",
+    "database": "biblioteca",
+    "sql": "DELETE FROM libri WHERE id=8 AND NOT EXISTS (SELECT 1 FROM prestiti WHERE libro_id=8);",
+    "spiegazione": "La baia non ha prestiti nei dati iniziali e viene rimossa. Se avesse uno storico, la seconda condizione impedirebbe la cancellazione. Controlla l’elenco dei libri rimasti.",
+    "controllo": "SELECT id FROM libri ORDER BY id;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "libri": {
+          "prima": [
+            [
+              8,
+              "La baia",
+              "Romanzo",
+              2025
+            ]
+          ],
+          "dopo": []
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id"
+        ],
+        "righe": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ]
+        ]
+      }
+    }
+  },
+  "E27.1": {
+    "id": "E27.1",
+    "database": "negozio",
+    "sql": "DELETE FROM clienti WHERE id=8 AND NOT EXISTS (SELECT 1 FROM ordini WHERE cliente_id=8);",
+    "spiegazione": "Il controllo non coinvolge gli altri clienti.",
+    "controllo": "SELECT id FROM clienti ORDER BY id;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "clienti": {
+          "prima": [
+            [
+              8,
+              "Gaia",
+              "Bari",
+              null
+            ]
+          ],
+          "dopo": []
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id"
+        ],
+        "righe": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ]
+        ]
+      }
+    }
+  },
+  "E27.2": {
+    "id": "E27.2",
+    "database": "assistenza",
+    "sql": "DELETE FROM interventi WHERE id=3;",
+    "spiegazione": "La richiesta di assistenza resta registrata.",
+    "controllo": "SELECT id FROM interventi ORDER BY id;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "interventi": {
+          "prima": [
+            [
+              3,
+              2,
+              45
+            ]
+          ],
+          "dopo": []
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id"
+        ],
+        "righe": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ],
+          [
+            10
+          ],
+          [
+            11
+          ],
+          [
+            12
+          ]
+        ]
+      }
+    }
+  },
+  "E27.3": {
+    "id": "E27.3",
+    "database": "biblioteca",
+    "sql": "DELETE FROM libri WHERE NOT EXISTS (SELECT 1 FROM prestiti p WHERE p.libro_id=libri.id);",
+    "spiegazione": "La variante contiene nuovi prestiti e cambia l’insieme dei libri eliminabili.",
+    "controllo": "SELECT id FROM libri ORDER BY id;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "libri": {
+          "prima": [
+            [
+              6,
+              "Voci",
+              "Romanzo",
+              2010
+            ],
+            [
+              8,
+              "La baia",
+              "Romanzo",
+              2025
+            ]
+          ],
+          "dopo": []
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id"
+        ],
+        "righe": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            7
+          ]
+        ]
+      }
+    }
+  },
+  "Q7.3": {
+    "id": "Q7.3",
+    "corretta": "C",
+    "testo": "UPDATE con SET email=NULL e filtro id",
+    "spiegazione": "DELETE eliminerebbe l’intera riga.",
+    "ripasso": "L27"
+  },
+  "X28": {
+    "id": "X28",
+    "database": "negozio",
+    "sql": "BEGIN; UPDATE prodotti SET scorte=0 WHERE id=1; SELECT scorte FROM prodotti WHERE id=1; ROLLBACK;",
+    "spiegazione": "La lettura interna mostra zero. Dopo ROLLBACK la Penna torna a 40. Se il programma esegue un comando alla volta, inviali in ordine nella stessa sessione.",
+    "controllo": "SELECT scorte FROM prodotti WHERE id=1;",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "scorte"
+          ],
+          "righe": [
+            [
+              0
+            ]
+          ]
+        }
+      ],
+      "riscontro": {
+        "colonne": [
+          "scorte"
+        ],
+        "righe": [
+          [
+            40
+          ]
+        ]
+      }
+    }
+  },
+  "E28.1": {
+    "id": "E28.1",
+    "database": "negozio",
+    "sql": "BEGIN; UPDATE prodotti SET scorte=scorte+10 WHERE id=3; SELECT scorte FROM prodotti WHERE id=3; ROLLBACK;",
+    "spiegazione": "All’interno vedi 22, alla fine 12.",
+    "controllo": "SELECT scorte FROM prodotti WHERE id=3;",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "scorte"
+          ],
+          "righe": [
+            [
+              22
+            ]
+          ]
+        }
+      ],
+      "riscontro": {
+        "colonne": [
+          "scorte"
+        ],
+        "righe": [
+          [
+            12
+          ]
+        ]
+      }
+    }
+  },
+  "E28.2": {
+    "id": "E28.2",
+    "database": "biblioteca",
+    "sql": "BEGIN; UPDATE prestiti SET reso='2026-03-10' WHERE id=3; COMMIT;",
+    "spiegazione": "La data rimane sulla copia dopo la conferma.",
+    "controllo": "SELECT id,reso FROM prestiti WHERE id=3;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "prestiti": {
+          "prima": [
+            [
+              3,
+              1,
+              5,
+              "2026-02-01",
+              "2026-02-15",
+              null
+            ]
+          ],
+          "dopo": [
+            [
+              3,
+              1,
+              5,
+              "2026-02-01",
+              "2026-02-15",
+              "2026-03-10"
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "reso"
+        ],
+        "righe": [
+          [
+            3,
+            "2026-03-10"
+          ]
+        ]
+      }
+    }
+  },
+  "E28.3": {
+    "id": "E28.3",
+    "database": "negozio",
+    "sql": "BEGIN; INSERT INTO ordini (id,cliente_id,data,stato) VALUES(90,1,'2026-03-10','aperto'); INSERT INTO righe (ordine_id,prodotto_id,qta,unitario) VALUES(90,3,2,350); COMMIT;",
+    "spiegazione": "La chiave esterna richiede l’ordine prima della riga. La prova non prevede scarico di magazzino.",
+    "controllo": "SELECT * FROM righe WHERE ordine_id=90;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "ordini": {
+          "prima": [],
+          "dopo": [
+            [
+              90,
+              1,
+              "2026-03-10",
+              "aperto"
+            ]
+          ]
+        },
+        "righe": {
+          "prima": [],
+          "dopo": [
+            [
+              90,
+              3,
+              2,
+              350
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "ordine_id",
+          "prodotto_id",
+          "qta",
+          "unitario"
+        ],
+        "righe": [
+          [
+            90,
+            3,
+            2,
+            350
+          ]
+        ]
+      }
+    }
+  },
+  "Q7.4": {
+    "id": "Q7.4",
+    "corretta": "A",
+    "testo": "Mentre è ancora aperta",
+    "spiegazione": "COMMIT chiude e conferma.",
+    "ripasso": "L28"
+  },
+  "T7.1": {
+    "id": "T7.1",
+    "database": "biblioteca",
+    "sql": "BEGIN; INSERT INTO lettori (id,nome,citta) VALUES(92,'Tea','Bari'); SELECT nome FROM lettori WHERE id=92; ROLLBACK;",
+    "spiegazione": "La prima lettura restituisce Tea. La seconda è vuota.",
+    "controllo": "SELECT nome FROM lettori WHERE id=92;",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "nome"
+          ],
+          "righe": [
+            [
+              "Tea"
+            ]
+          ]
+        }
+      ],
+      "riscontro": {
+        "colonne": [
+          "nome"
+        ],
+        "righe": []
+      }
+    }
+  },
+  "T7.2": {
+    "id": "T7.2",
+    "database": "negozio",
+    "sql": "BEGIN; UPDATE prodotti SET scorte=scorte+2 WHERE categoria='Carta'; DELETE FROM clienti WHERE id=7 AND NOT EXISTS (SELECT 1 FROM ordini WHERE cliente_id=7); COMMIT;",
+    "spiegazione": "Controlla sia le scorte sia l’assenza del cliente 7.",
+    "controllo": "SELECT id,scorte FROM prodotti WHERE categoria='Carta' ORDER BY id;",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "clienti": {
+          "prima": [
+            [
+              7,
+              "Fabio",
+              "Roma",
+              "fabio@example.org"
+            ]
+          ],
+          "dopo": []
+        },
+        "prodotti": {
+          "prima": [
+            [
+              3,
+              "Quaderno",
+              "Carta",
+              350,
+              12
+            ],
+            [
+              4,
+              "Agenda",
+              "Carta",
+              1200,
+              5
+            ],
+            [
+              7,
+              "Blocco",
+              "Carta",
+              350,
+              20
+            ]
+          ],
+          "dopo": [
+            [
+              3,
+              "Quaderno",
+              "Carta",
+              350,
+              14
+            ],
+            [
+              4,
+              "Agenda",
+              "Carta",
+              1200,
+              7
+            ],
+            [
+              7,
+              "Blocco",
+              "Carta",
+              350,
+              22
+            ]
+          ]
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "scorte"
+        ],
+        "righe": [
+          [
+            3,
+            14
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            7,
+            22
+          ]
+        ]
+      }
+    }
+  },
+  "X29": {
+    "id": "X29",
+    "database": "negozio",
+    "sql": "CREATE TABLE categorie (id INTEGER PRIMARY KEY, nome TEXT NOT NULL UNIQUE);",
+    "spiegazione": "Inserisci mentalmente due categorie «Carta». La seconda fallirebbe il vincolo UNIQUE. Una colonna con solo CHECK può comunque ammettere NULL. Aggiungi NOT NULL quando il dato è obbligatorio.",
+    "controllo": "PRAGMA table_info(categorie);",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "categorie": {
+          "prima": [],
+          "dopo": []
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "cid",
+          "name",
+          "type",
+          "notnull",
+          "dflt_value",
+          "pk"
+        ],
+        "righe": [
+          [
+            0,
+            "id",
+            "INTEGER",
+            0,
+            null,
+            1
+          ],
+          [
+            1,
+            "nome",
+            "TEXT",
+            1,
+            null,
+            0
+          ]
+        ]
+      },
+      "prove_vincoli": [
+        {
+          "sql": "INSERT INTO categorie VALUES (1,'Est');",
+          "accettato": true
+        },
+        {
+          "sql": "INSERT INTO categorie VALUES (2,'Est');",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO categorie VALUES (3,NULL);",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO categorie VALUES (1,'Ovest');",
+          "accettato": false
+        }
+      ]
+    }
+  },
+  "E29.1": {
+    "id": "E29.1",
+    "database": "biblioteca",
+    "sql": "CREATE TABLE sedi (id INTEGER PRIMARY KEY, nome TEXT NOT NULL UNIQUE);",
+    "spiegazione": "Due sedi non possono condividere il nome. Il vincolo di unicità va provato anche con un duplicato.",
+    "controllo": "PRAGMA table_info(sedi);",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "sedi": {
+          "prima": [],
+          "dopo": []
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "cid",
+          "name",
+          "type",
+          "notnull",
+          "dflt_value",
+          "pk"
+        ],
+        "righe": [
+          [
+            0,
+            "id",
+            "INTEGER",
+            0,
+            null,
+            1
+          ],
+          [
+            1,
+            "nome",
+            "TEXT",
+            1,
+            null,
+            0
+          ]
+        ]
+      },
+      "prove_vincoli": [
+        {
+          "sql": "INSERT INTO sedi VALUES (1,'Est');",
+          "accettato": true
+        },
+        {
+          "sql": "INSERT INTO sedi VALUES (2,'Est');",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO sedi VALUES (3,NULL);",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO sedi VALUES (1,'Ovest');",
+          "accettato": false
+        }
+      ]
+    }
+  },
+  "E29.2": {
+    "id": "E29.2",
+    "database": "assistenza",
+    "sql": "CREATE TABLE note (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), testo TEXT NOT NULL);",
+    "spiegazione": "Un riferimento a un ticket inesistente viene rifiutato con i controlli attivi.",
+    "controllo": "PRAGMA foreign_key_list(note);",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "note": {
+          "prima": [],
+          "dopo": []
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "id",
+          "seq",
+          "table",
+          "from",
+          "to",
+          "on_update",
+          "on_delete",
+          "match"
+        ],
+        "righe": [
+          [
+            0,
+            0,
+            "ticket",
+            "ticket_id",
+            "id",
+            "NO ACTION",
+            "NO ACTION",
+            "NONE"
+          ]
+        ]
+      },
+      "prove_vincoli": [
+        {
+          "sql": "INSERT INTO note VALUES (1,2,'ok');",
+          "accettato": true
+        },
+        {
+          "sql": "INSERT INTO note VALUES (2,500,'ok');",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO note VALUES (3,2,NULL);",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO note VALUES (4,NULL,'a');",
+          "accettato": false
+        }
+      ]
+    }
+  },
+  "E29.3": {
+    "id": "E29.3",
+    "database": "negozio",
+    "sql": "CREATE TABLE soglie (prodotto_id INTEGER PRIMARY KEY REFERENCES prodotti(id), minimo INTEGER NOT NULL CHECK(minimo>=0));",
+    "spiegazione": "La chiave consente una soglia per prodotto. Un valore negativo viola il controllo.",
+    "controllo": "PRAGMA table_info(soglie);",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "soglie": {
+          "prima": [],
+          "dopo": []
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "cid",
+          "name",
+          "type",
+          "notnull",
+          "dflt_value",
+          "pk"
+        ],
+        "righe": [
+          [
+            0,
+            "prodotto_id",
+            "INTEGER",
+            0,
+            null,
+            1
+          ],
+          [
+            1,
+            "minimo",
+            "INTEGER",
+            1,
+            null,
+            0
+          ]
+        ]
+      },
+      "prove_vincoli": [
+        {
+          "sql": "INSERT INTO soglie VALUES (1,0);",
+          "accettato": true
+        },
+        {
+          "sql": "INSERT INTO soglie VALUES (2,-1);",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO soglie VALUES (3,NULL);",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO soglie VALUES (900,1);",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO soglie VALUES (1,2);",
+          "accettato": false
+        }
+      ]
+    }
+  },
+  "Q8.1": {
+    "id": "Q8.1",
+    "corretta": "B",
+    "testo": "NOT NULL",
+    "spiegazione": "Una verifica numerica da sola può accettare NULL.",
+    "ripasso": "L29"
+  },
+  "X30": {
+    "id": "X30",
+    "database": "assistenza",
+    "sql": "CREATE VIEW aperti AS SELECT id, oggetto, priorita FROM ticket WHERE chiusura IS NULL;",
+    "spiegazione": "Dopo la creazione esegui SELECT * FROM aperti ORDER BY priorita,id; per leggere prima gli urgenti. I dati iniziali danno sette righe.",
+    "controllo": "SELECT * FROM aperti ORDER BY priorita,id;",
+    "atteso": {
+      "letture": [],
+      "riscontro": {
+        "colonne": [
+          "id",
+          "oggetto",
+          "priorita"
+        ],
+        "righe": [
+          [
+            2,
+            "Schermo nero",
+            1
+          ],
+          [
+            8,
+            "Disco pieno",
+            1
+          ],
+          [
+            9,
+            "Errore avvio",
+            1
+          ],
+          [
+            4,
+            "Errore stampa",
+            2
+          ],
+          [
+            12,
+            "Errore video",
+            2
+          ],
+          [
+            6,
+            "Aggiornamento",
+            3
+          ],
+          [
+            10,
+            "Nuova presa",
+            3
+          ]
+        ]
+      }
+    }
+  },
+  "E30.1": {
+    "id": "E30.1",
+    "database": "biblioteca",
+    "sql": "CREATE VIEW in_corso AS SELECT id, libro_id, scadenza FROM prestiti WHERE reso IS NULL;",
+    "spiegazione": "I prestiti restituiti non compaiono.",
+    "controllo": "SELECT * FROM in_corso ORDER BY id;",
+    "atteso": {
+      "letture": [],
+      "riscontro": {
+        "colonne": [
+          "id",
+          "libro_id",
+          "scadenza"
+        ],
+        "righe": [
+          [
+            3,
+            5,
+            "2026-02-15"
+          ],
+          [
+            5,
+            2,
+            "2026-03-01"
+          ],
+          [
+            6,
+            4,
+            "2026-03-10"
+          ],
+          [
+            7,
+            1,
+            "2026-03-15"
+          ],
+          [
+            8,
+            7,
+            "2026-03-16"
+          ]
+        ]
+      }
+    }
+  },
+  "E30.2": {
+    "id": "E30.2",
+    "database": "negozio",
+    "sql": "CREATE VIEW disponibili AS SELECT id,nome,prezzo FROM prodotti WHERE scorte>0;",
+    "spiegazione": "Il filtro usa scorte anche se la vista non le mostra.",
+    "controllo": "SELECT * FROM disponibili ORDER BY id;",
+    "atteso": {
+      "letture": [],
+      "riscontro": {
+        "colonne": [
+          "id",
+          "nome",
+          "prezzo"
+        ],
+        "righe": [
+          [
+            1,
+            "Penna",
+            150
+          ],
+          [
+            3,
+            "Quaderno",
+            350
+          ],
+          [
+            4,
+            "Agenda",
+            1200
+          ],
+          [
+            5,
+            "Zaino",
+            3500
+          ],
+          [
+            7,
+            "Blocco",
+            350
+          ],
+          [
+            8,
+            "Righello",
+            200
+          ],
+          [
+            9,
+            "Pennello",
+            500
+          ],
+          [
+            10,
+            "Cartella",
+            1200
+          ]
+        ]
+      }
+    }
+  },
+  "E30.3": {
+    "id": "E30.3",
+    "database": "assistenza",
+    "sql": "CREATE VIEW carico AS SELECT tecnico_id, COUNT(*) AS n FROM ticket WHERE chiusura IS NULL AND tecnico_id IS NOT NULL GROUP BY tecnico_id;",
+    "spiegazione": "Ogni tecnico presente ha almeno un ticket aperto.",
+    "controllo": "SELECT * FROM carico ORDER BY tecnico_id;",
+    "atteso": {
+      "letture": [],
+      "riscontro": {
+        "colonne": [
+          "tecnico_id",
+          "n"
+        ],
+        "righe": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "Q8.2": {
+    "id": "Q8.2",
+    "corretta": "B",
+    "testo": "Vista",
+    "spiegazione": "Una vista ordinaria fa parte dello schema.",
+    "ripasso": "L30"
+  },
+  "X31": {
+    "id": "X31",
+    "database": "negozio",
+    "sql": "CREATE INDEX idx_ordini_cliente_data ON ordini(cliente_id,data);",
+    "spiegazione": "Prova EXPLAIN QUERY PLAN SELECT data FROM ordini WHERE cliente_id=1 ORDER BY data; prima e dopo la creazione. Cerca il nome dell’indice e osserva se serve un ordinamento separato.",
+    "controllo": "EXPLAIN QUERY PLAN SELECT data FROM ordini WHERE cliente_id=1 ORDER BY data;",
+    "atteso": {
+      "letture": [],
+      "controllo_stabile": "PRAGMA index_info(idx_ordini_cliente_data)",
+      "riscontro": {
+        "colonne": [
+          "seqno",
+          "cid",
+          "name"
+        ],
+        "righe": [
+          [
+            0,
+            1,
+            "cliente_id"
+          ],
+          [
+            1,
+            2,
+            "data"
+          ]
+        ]
+      },
+      "indici": {
+        "idx_ordini_cliente_data": [
+          "cliente_id",
+          "data"
+        ]
+      }
+    }
+  },
+  "E31.1": {
+    "id": "E31.1",
+    "database": "biblioteca",
+    "sql": "CREATE INDEX idx_prestiti_libro ON prestiti(libro_id);",
+    "spiegazione": "Un libro può avere più prestiti. L’indice consente ripetizioni.",
+    "controllo": "PRAGMA index_info(idx_prestiti_libro);",
+    "atteso": {
+      "letture": [],
+      "riscontro": {
+        "colonne": [
+          "seqno",
+          "cid",
+          "name"
+        ],
+        "righe": [
+          [
+            0,
+            2,
+            "libro_id"
+          ]
+        ]
+      },
+      "indici": {
+        "idx_prestiti_libro": [
+          "libro_id"
+        ]
+      }
+    }
+  },
+  "E31.2": {
+    "id": "E31.2",
+    "database": "assistenza",
+    "sql": "CREATE INDEX idx_ticket_area_p ON ticket(area,priorita);",
+    "spiegazione": "L’area è il primo campo dell’indice composto.",
+    "controllo": "PRAGMA index_info(idx_ticket_area_p);",
+    "atteso": {
+      "letture": [],
+      "riscontro": {
+        "colonne": [
+          "seqno",
+          "cid",
+          "name"
+        ],
+        "righe": [
+          [
+            0,
+            2,
+            "area"
+          ],
+          [
+            1,
+            3,
+            "priorita"
+          ]
+        ]
+      },
+      "indici": {
+        "idx_ticket_area_p": [
+          "area",
+          "priorita"
+        ]
+      }
+    }
+  },
+  "E31.3": {
+    "id": "E31.3",
+    "database": "negozio",
+    "sql": "CREATE INDEX idx_prodotti_cat_p ON prodotti(categoria,prezzo);",
+    "spiegazione": "Valuta le colonne dell’indice. Annota se il piano lo usa, senza imporre un testo fisso.",
+    "controllo": "EXPLAIN QUERY PLAN SELECT prezzo FROM prodotti WHERE categoria='Carta' ORDER BY prezzo;",
+    "atteso": {
+      "letture": [],
+      "controllo_stabile": "PRAGMA index_info(idx_prodotti_cat_p)",
+      "riscontro": {
+        "colonne": [
+          "seqno",
+          "cid",
+          "name"
+        ],
+        "righe": [
+          [
+            0,
+            2,
+            "categoria"
+          ],
+          [
+            1,
+            3,
+            "prezzo"
+          ]
+        ]
+      },
+      "indici": {
+        "idx_prodotti_cat_p": [
+          "categoria",
+          "prezzo"
+        ]
+      }
+    }
+  },
+  "Q8.3": {
+    "id": "Q8.3",
+    "corretta": "B",
+    "testo": "È stata scelta una scansione",
+    "spiegazione": "Il piano indica una strategia e non misura da solo il tempo.",
+    "ripasso": "L31"
+  },
+  "X32": {
+    "id": "X32",
+    "database": "negozio",
+    "sql": "SELECT categoria, nome, ROW_NUMBER() OVER (PARTITION BY categoria ORDER BY prezzo DESC, id) AS posto FROM prodotti ORDER BY categoria, posto;",
+    "spiegazione": "Ogni categoria ricomincia da 1. A parità di prezzo decide l’id crescente. Per selezionare solo i primi crea una CTE con la posizione e applica WHERE posto=1 all’esterno.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "categoria",
+            "nome",
+            "posto"
+          ],
+          "righe": [
+            [
+              "Accessori",
+              "Zaino",
+              1
+            ],
+            [
+              "Accessori",
+              "Cartella",
+              2
+            ],
+            [
+              "Accessori",
+              "Astuccio",
+              3
+            ],
+            [
+              "Carta",
+              "Agenda",
+              1
+            ],
+            [
+              "Carta",
+              "Quaderno",
+              2
+            ],
+            [
+              "Carta",
+              "Blocco",
+              3
+            ],
+            [
+              "Disegno",
+              "Pennello",
+              1
+            ],
+            [
+              "Disegno",
+              "Righello",
+              2
+            ],
+            [
+              "Scrittura",
+              "Penna",
+              1
+            ],
+            [
+              "Scrittura",
+              "Matita",
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E32.1": {
+    "id": "E32.1",
+    "database": "assistenza",
+    "sql": "SELECT area,id,ROW_NUMBER() OVER (PARTITION BY area ORDER BY apertura,id) AS pos FROM ticket ORDER BY area,pos;",
+    "spiegazione": "La numerazione riparte per ciascuna area.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "area",
+            "id",
+            "pos"
+          ],
+          "righe": [
+            [
+              "Hardware",
+              2,
+              1
+            ],
+            [
+              "Hardware",
+              3,
+              2
+            ],
+            [
+              "Hardware",
+              8,
+              3
+            ],
+            [
+              "Hardware",
+              11,
+              4
+            ],
+            [
+              "Rete",
+              1,
+              1
+            ],
+            [
+              "Rete",
+              5,
+              2
+            ],
+            [
+              "Rete",
+              7,
+              3
+            ],
+            [
+              "Rete",
+              10,
+              4
+            ],
+            [
+              "Software",
+              4,
+              1
+            ],
+            [
+              "Software",
+              6,
+              2
+            ],
+            [
+              "Software",
+              9,
+              3
+            ],
+            [
+              "Software",
+              12,
+              4
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E32.2": {
+    "id": "E32.2",
+    "database": "negozio",
+    "sql": "SELECT id,SUM(scorte) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulata FROM prodotti ORDER BY id;",
+    "spiegazione": "L’ultimo valore coincide con la somma di tutte le scorte.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "cumulata"
+          ],
+          "righe": [
+            [
+              1,
+              40
+            ],
+            [
+              2,
+              40
+            ],
+            [
+              3,
+              52
+            ],
+            [
+              4,
+              57
+            ],
+            [
+              5,
+              59
+            ],
+            [
+              6,
+              59
+            ],
+            [
+              7,
+              79
+            ],
+            [
+              8,
+              88
+            ],
+            [
+              9,
+              93
+            ],
+            [
+              10,
+              99
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "E32.3": {
+    "id": "E32.3",
+    "database": "biblioteca",
+    "sql": "WITH classifica AS (SELECT genere,id,titolo,ROW_NUMBER() OVER (PARTITION BY genere ORDER BY anno DESC,id) AS pos FROM libri) SELECT genere,id,titolo FROM classifica WHERE pos=1 ORDER BY genere;",
+    "spiegazione": "Per Giallo i due anni coincidono. Vince il libro 2.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "genere",
+            "id",
+            "titolo"
+          ],
+          "righe": [
+            [
+              "Giallo",
+              2,
+              "Il ponte"
+            ],
+            [
+              "Poesia",
+              7,
+              "Alba"
+            ],
+            [
+              "Romanzo",
+              8,
+              "La baia"
+            ],
+            [
+              "Saggio",
+              4,
+              "Orbite"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "Q8.4": {
+    "id": "Q8.4",
+    "corretta": "C",
+    "testo": "PARTITION BY categoria",
+    "spiegazione": "La partizione separa le sequenze.",
+    "ripasso": "L32"
+  },
+  "T8.1": {
+    "id": "T8.1",
+    "database": "negozio",
+    "sql": "CREATE VIEW pagamenti AS SELECT o.id AS ordine_id,SUM(r.qta*r.unitario) AS cent FROM ordini o JOIN righe r ON r.ordine_id=o.id WHERE o.stato='pagato' GROUP BY o.id;",
+    "spiegazione": "Controlla il totale dell’ordine 1, pari a 960.",
+    "controllo": "SELECT * FROM pagamenti ORDER BY ordine_id;",
+    "atteso": {
+      "letture": [],
+      "riscontro": {
+        "colonne": [
+          "ordine_id",
+          "cent"
+        ],
+        "righe": [
+          [
+            1,
+            960
+          ],
+          [
+            2,
+            3700
+          ],
+          [
+            4,
+            1300
+          ],
+          [
+            6,
+            1750
+          ],
+          [
+            7,
+            650
+          ],
+          [
+            9,
+            3650
+          ],
+          [
+            12,
+            1900
+          ]
+        ]
+      }
+    }
+  },
+  "T8.2": {
+    "id": "T8.2",
+    "database": "assistenza",
+    "sql": "WITH c AS (SELECT area,id,oggetto,ROW_NUMBER() OVER (PARTITION BY area ORDER BY apertura,id) AS pos FROM ticket WHERE chiusura IS NULL) SELECT area,id,oggetto FROM c WHERE pos=1 ORDER BY area;",
+    "spiegazione": "La selezione degli aperti precede la numerazione.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "area",
+            "id",
+            "oggetto"
+          ],
+          "righe": [
+            [
+              "Hardware",
+              2,
+              "Schermo nero"
+            ],
+            [
+              "Rete",
+              10,
+              "Nuova presa"
+            ],
+            [
+              "Software",
+              4,
+              "Errore stampa"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F1": {
+    "id": "F1",
+    "database": "assistenza",
+    "sql": "SELECT id,oggetto,apertura FROM ticket WHERE priorita=1 AND chiusura IS NULL ORDER BY apertura,id;",
+    "spiegazione": "Un ticket urgente già chiuso non richiede intervento.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "oggetto",
+            "apertura"
+          ],
+          "righe": [
+            [
+              2,
+              "Schermo nero",
+              "2026-02-01"
+            ],
+            [
+              8,
+              "Disco pieno",
+              "2026-03-01"
+            ],
+            [
+              9,
+              "Errore avvio",
+              "2026-03-01"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F2": {
+    "id": "F2",
+    "database": "assistenza",
+    "sql": "SELECT t.id,COALESCE(s.nome,'da assegnare') AS referente,julianday('2026-03-10')-julianday(t.apertura) AS giorni FROM ticket t LEFT JOIN tecnici s ON s.id=t.tecnico_id WHERE t.chiusura IS NULL ORDER BY t.id;",
+    "spiegazione": "La scelta della tabella di partenza conserva i ticket senza tecnico.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "referente",
+            "giorni"
+          ],
+          "righe": [
+            [
+              2,
+              "Luca",
+              37.0
+            ],
+            [
+              4,
+              "da assegnare",
+              27.0
+            ],
+            [
+              6,
+              "Marco",
+              13.0
+            ],
+            [
+              8,
+              "Anna",
+              9.0
+            ],
+            [
+              9,
+              "da assegnare",
+              9.0
+            ],
+            [
+              10,
+              "Eva",
+              6.0
+            ],
+            [
+              12,
+              "Anna",
+              3.0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F3": {
+    "id": "F3",
+    "database": "assistenza",
+    "sql": "SELECT area,COUNT(*) AS n,COUNT(*)-COUNT(chiusura) AS aperte,ROUND(100.0*(COUNT(*)-COUNT(chiusura))/COUNT(*),1) AS pct FROM ticket WHERE apertura>='2026-02-01' AND apertura<'2026-03-01' GROUP BY area;",
+    "spiegazione": "Si sceglie il mese di apertura. Le date di chiusura note contano i casi risolti.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "area",
+            "n",
+            "aperte",
+            "pct"
+          ],
+          "righe": [
+            [
+              "Hardware",
+              2,
+              1,
+              50.0
+            ],
+            [
+              "Rete",
+              2,
+              0,
+              0.0
+            ],
+            [
+              "Software",
+              2,
+              2,
+              100.0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F4": {
+    "id": "F4",
+    "database": "assistenza",
+    "sql": "SELECT s.id,COUNT(DISTINCT t.id) AS n,COALESCE(SUM(i.minuti),0) AS minuti FROM tecnici s LEFT JOIN ticket t ON t.tecnico_id=s.id LEFT JOIN interventi i ON i.ticket_id=t.id GROUP BY s.id ORDER BY s.id;",
+    "spiegazione": "L’id del ticket si conta una volta. I due interventi da 45 sul ticket 8 si sommano entrambi.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "n",
+            "minuti"
+          ],
+          "righe": [
+            [
+              1,
+              4,
+              250
+            ],
+            [
+              2,
+              3,
+              80
+            ],
+            [
+              3,
+              2,
+              10
+            ],
+            [
+              4,
+              1,
+              15
+            ],
+            [
+              5,
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F5": {
+    "id": "F5",
+    "database": "assistenza",
+    "sql": "WITH v AS (SELECT t.id,t.oggetto,COALESCE(SUM(i.minuti),0) AS m FROM ticket t LEFT JOIN interventi i ON i.ticket_id=t.id WHERE t.chiusura IS NULL GROUP BY t.id,t.oggetto) SELECT id,oggetto FROM v WHERE m>(SELECT AVG(m) FROM v);",
+    "spiegazione": "La media ha come denominatore i ticket aperti, anche se mai lavorati.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "oggetto"
+          ],
+          "righe": [
+            [
+              2,
+              "Schermo nero"
+            ],
+            [
+              8,
+              "Disco pieno"
+            ],
+            [
+              12,
+              "Errore video"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F6": {
+    "id": "F6",
+    "database": "assistenza",
+    "sql": "BEGIN; UPDATE ticket SET tecnico_id=5 WHERE id=9 AND chiusura IS NULL AND tecnico_id IS NULL; SELECT id,tecnico_id FROM ticket WHERE id=9; ROLLBACK;",
+    "spiegazione": "Prima di annullare si legge 5, dopo si legge NULL. Il solo stato finale non prova l’esecuzione.",
+    "controllo": "SELECT id,tecnico_id FROM ticket WHERE id=9;",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "id",
+            "tecnico_id"
+          ],
+          "righe": [
+            [
+              9,
+              5
+            ]
+          ]
+        }
+      ],
+      "riscontro": {
+        "colonne": [
+          "id",
+          "tecnico_id"
+        ],
+        "righe": [
+          [
+            9,
+            null
+          ]
+        ]
+      }
+    }
+  },
+  "F7": {
+    "id": "F7",
+    "database": "assistenza",
+    "sql": "CREATE TABLE controlli (id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id), esito TEXT NOT NULL CHECK(esito IN ('ok','ko'))); CREATE INDEX idx_controlli_ticket ON controlli(ticket_id);",
+    "spiegazione": "Prova una riga valida e verifica separatamente il rifiuto di un esito diverso e di un riferimento inesistente.",
+    "controllo": "PRAGMA index_info(idx_controlli_ticket);",
+    "atteso": {
+      "letture": [],
+      "variazioni": {
+        "controlli": {
+          "prima": [],
+          "dopo": []
+        }
+      },
+      "riscontro": {
+        "colonne": [
+          "seqno",
+          "cid",
+          "name"
+        ],
+        "righe": [
+          [
+            0,
+            1,
+            "ticket_id"
+          ]
+        ]
+      },
+      "indici": {
+        "idx_controlli_ticket": [
+          "ticket_id"
+        ]
+      },
+      "prove_vincoli": [
+        {
+          "sql": "INSERT INTO controlli VALUES (1,1,'ok');",
+          "accettato": true
+        },
+        {
+          "sql": "INSERT INTO controlli VALUES (2,1,'forse');",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO controlli VALUES (3,999,'ok');",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO controlli VALUES (4,1,NULL);",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO controlli VALUES (5,NULL,'ok');",
+          "accettato": false
+        },
+        {
+          "sql": "INSERT INTO controlli VALUES (1,1,'ko');",
+          "accettato": false
+        }
+      ]
+    }
+  },
+  "F8": {
+    "id": "F8",
+    "database": "assistenza",
+    "sql": "WITH tempi AS (SELECT t.tecnico_id,t.id,COALESCE(SUM(i.minuti),0) AS minuti FROM ticket t LEFT JOIN interventi i ON i.ticket_id=t.id WHERE t.tecnico_id IS NOT NULL GROUP BY t.tecnico_id,t.id), pos AS (SELECT tecnico_id,id,minuti,ROW_NUMBER() OVER (PARTITION BY tecnico_id ORDER BY minuti DESC,id) AS rn FROM tempi) SELECT tecnico_id,id,minuti FROM pos WHERE rn=1 ORDER BY tecnico_id;",
+    "spiegazione": "Prima forma un totale per ticket e poi confronta i ticket dello stesso tecnico. I non assegnati non costituiscono un tecnico.",
+    "atteso": {
+      "letture": [
+        {
+          "colonne": [
+            "tecnico_id",
+            "id",
+            "minuti"
+          ],
+          "righe": [
+            [
+              1,
+              5,
+              90
+            ],
+            [
+              2,
+              2,
+              45
+            ],
+            [
+              3,
+              3,
+              10
+            ],
+            [
+              4,
+              6,
+              15
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

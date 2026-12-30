@@ -1,0 +1,41 @@
+name: Prova su altri Mac
+
+# Prova l'ultima versione pubblicata su un Mac diverso, per esempio uno con processore Intel.
+# Si avvia a mano dalla pagina Actions, perché i minuti dei Mac di GitHub sono limitati.
+on:
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: Tipo di Mac
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-26-intel, macos-15, macos-26]
+
+permissions:
+  contents: read
+
+jobs:
+  prova:
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # I Mac di GitHub sono lenti: si aspetta di più. Lo schermo è acceso, quindi le foto sono vere.
+      COLLAUDO_LENTEZZA: 4
+      COLLAUDO_SCHERMO: 1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scarica il DMG pubblicato
+        run: mkdir -p dist && gh release download --pattern '*.dmg' --dir dist
+      - name: Compila il programma di collaudo
+        run: scripts/prova.sh --senza-interfaccia
+      - name: Prova l'app del DMG
+        run: scripts/prova-dmg.sh dist/*.dmg
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: schermate-${{ inputs.mac }}
+          path: |
+            .build/foto-dmg/*.png
+            .build/foto-dmg/*.log
+          retention-days: 7

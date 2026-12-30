@@ -1,0 +1,50 @@
+{
+  "lezione": {
+    "esercizi": 3,
+    "autonomi_minimi": 2,
+    "recupero": "Correggi gli altri e riprova su dati diversi."
+  },
+  "modulo": {
+    "quiz": 4,
+    "punti_per_quiz": 1,
+    "prove": 2,
+    "punti_per_prova": 3,
+    "minimo_per_prova": 2,
+    "soglia": 8,
+    "massimo": 10,
+    "criteri": "Per ogni prova assegna 1 punto per la scelta delle tabelle e dei legami, 1 per la logica della richiesta, 1 per il risultato completo sui due insiemi di dati. Per le scritture verifica anche i passaggi. Una modifica estranea alla consegna azzera la prova."
+  },
+  "esame": {
+    "compiti": 8,
+    "punti_per_compito": 5,
+    "minimi": {
+      "F4": 3,
+      "F6": 3
+    },
+    "rollback_obbligatorio": "F6",
+    "massimo": 40,
+    "soglia": 32,
+    "criteri": "Ogni compito vale 5 punti. Assegna 1 punto per tabelle e collegamenti, 1 per le condizioni, 1 per la tecnica richiesta, 1 per il risultato sui dati base e 1 per il risultato sulla variante. Una modifica fuori richiesta azzera il compito."
+  },
+  "modifica_estranea": "Zero punti per il singolo compito.",
+  "ripasso": {
+    "M1": "Scrivi a mano le colonne del risultato. Aggiungi un filtro e controlla i due casi al confine. Ripeti E03.2 ed E04.2.",
+    "M2": "Prova le condizioni separatamente. Cerca un esempio con NULL e un caso che soddisfa solo una delle alternative. Ripeti E05.3 ed E08.2.",
+    "M3": "Scrivi a lato di ogni numero la sua unità. Confronta la scadenza con il 10 marzo. Ripeti E09.2 ed E12.2.",
+    "M4": "Definisci prima il denominatore. Conta tutte le righe e poi quelle selezionate. Ripeti E15.2 ed E16.1.",
+    "M5": "Prendi il cliente 1 e segui le chiavi fino alle righe. Conta separatamente persone, ordini e pezzi. Ripeti E18.2 ed E20.3.",
+    "M6": "Esegui la query interna da sola e identifica se produce un numero o un elenco. Per la correlazione prova un id fisso. Ripeti E22.2 ed E24.2.",
+    "M7": "Su una copia annota gli id prima di scrivere. Controlla prima, durante e dopo la transazione. Ripeti E26.3 ed E28.1.",
+    "M8": "Prova prima una riga valida e poi una non ammessa. Nelle classifiche crea una parità e specifica uno spareggio. Ripeti E29.3 ed E32.3."
+  },
+  "controlli_esame": {
+    "F1": "Priorità uguale a 1 e chiusura assente. Gli id 8 e 9 hanno la stessa data di apertura. Verifica lo spareggio.",
+    "F2": "I ticket senza tecnico restano. Il 10 marzo meno il primo marzo dà 9 giorni. Evita la data del sistema.",
+    "F3": "Considera il mese di apertura. Rete ha due ticket di febbraio e nessun aperto residuo nei dati base.",
+    "F4": "Conserva i tecnici senza ticket e i ticket senza interventi. Conta una volta ogni ticket e somma tutte le durate. Controlla la somma di 355 minuti sui dati iniziali.",
+    "F5": "Calcola una riga per aperto prima della media. Nei dati iniziali i 180 minuti sono ripartiti su sette ticket, inclusi gli zeri. Verifica la CTE.",
+    "F6": "Richiedi la lettura interna e il ripristino. Nella variante il ticket è già assegnato al tecnico 1, che deve rimanere invariato anche prima del ROLLBACK.",
+    "F7": "Verifica chiave, obbligatorietà, valori ammessi, riferimento a ticket e indice. Le prove negative vanno eseguite dopo la prova valida.",
+    "F8": "Raggruppa prima per ticket. Preserva gli zeri, escludi il gruppo senza tecnico e verifica i pari merito. Il tecnico 1 ha due ticket da 90 minuti sui dati iniziali."
+  }
+}

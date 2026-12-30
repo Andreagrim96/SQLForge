@@ -1,0 +1,3 @@
+INSERT INTO lettori VALUES(12,'Leo','Pisa');
+INSERT INTO libri VALUES(11,'Versi','Poesia',2025);
+INSERT INTO prestiti VALUES(11,4,6,'2026-01-29','2026-02-12',NULL),(12,3,8,'2026-02-20','2026-03-06','2026-03-07');

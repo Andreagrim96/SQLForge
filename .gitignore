@@ -1,0 +1,14 @@
+# Prodotti della compilazione
+.build/
+.swiftpm/
+build/
+dist/
+*.dmg
+*.app
+DerivedData/
+
+# macOS e editor
+.DS_Store
+xcuserdata/
+.vscode/
+.claude/settings.local.json

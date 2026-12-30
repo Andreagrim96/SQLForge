@@ -1,0 +1,57 @@
+name: DMG di ogni commit
+
+# Ogni commit su main ha la sua versione con il DMG. Di solito la pubblica scripts/pubblica.sh dal Mac
+# di chi sviluppa: qui si controlla che ci sia e la si costruisce solo se manca.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      versione: ${{ steps.cerca.outputs.versione }}
+      manca: ${{ steps.cerca.outputs.manca }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: cerca
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . scripts/ambiente.sh
+          versione=$(versione)
+          manca=si
+          # Una pubblicazione dal Mac può essere ancora in corso.
+          for tentativo in 1 2 3 4 5 6; do
+            if gh release view "v$versione" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.dmg$'; then
+              manca=no
+              break
+            fi
+            sleep 15
+          done
+          echo "Versione $versione, da costruire: $manca"
+          echo "versione=$versione" >> "$GITHUB_OUTPUT"
+          echo "manca=$manca" >> "$GITHUB_OUTPUT"
+
+  costruisci:
+    needs: controlla
+    if: needs.controlla.outputs.manca == 'si'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      VERSIONE: ${{ needs.controlla.outputs.versione }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: scripts/prova.sh --senza-interfaccia
+      - run: scripts/costruisci.sh "$VERSIONE"
+      - run: rm -rf .build/collaudo && scripts/prova-dmg.sh "dist/SQLForge-$VERSIONE.dmg"
+      - run: scripts/rilascia.sh "$VERSIONE" "dist/SQLForge-$VERSIONE.dmg"

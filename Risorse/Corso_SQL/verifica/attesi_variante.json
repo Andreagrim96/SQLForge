@@ -1,0 +1,5445 @@
+{
+  "X01": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "scorte"
+        ],
+        "righe": [
+          [
+            "Penna",
+            40
+          ],
+          [
+            "Matita",
+            8
+          ],
+          [
+            "Quaderno",
+            12
+          ],
+          [
+            "Agenda",
+            5
+          ],
+          [
+            "Zaino",
+            2
+          ],
+          [
+            "Astuccio",
+            0
+          ],
+          [
+            "Blocco",
+            20
+          ],
+          [
+            "Righello",
+            9
+          ],
+          [
+            "Pennello",
+            5
+          ],
+          [
+            "Cartella",
+            6
+          ],
+          [
+            "Penna blu",
+            0
+          ],
+          [
+            "Portapenne",
+            3
+          ]
+        ]
+      }
+    ]
+  },
+  "E01.1": {
+    "letture": [
+      {
+        "colonne": [
+          "nome"
+        ],
+        "righe": [
+          [
+            "Penna"
+          ],
+          [
+            "Matita"
+          ],
+          [
+            "Quaderno"
+          ],
+          [
+            "Agenda"
+          ],
+          [
+            "Zaino"
+          ],
+          [
+            "Astuccio"
+          ],
+          [
+            "Blocco"
+          ],
+          [
+            "Righello"
+          ],
+          [
+            "Pennello"
+          ],
+          [
+            "Cartella"
+          ],
+          [
+            "Penna blu"
+          ],
+          [
+            "Portapenne"
+          ]
+        ]
+      }
+    ]
+  },
+  "E01.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome",
+          "citta"
+        ],
+        "righe": [
+          [
+            1,
+            "Ada",
+            "Roma"
+          ],
+          [
+            2,
+            "Bruno",
+            "Milano"
+          ],
+          [
+            3,
+            "Carla",
+            "Roma"
+          ],
+          [
+            4,
+            "Diego",
+            "Torino"
+          ],
+          [
+            5,
+            "Elisa",
+            "Genova"
+          ],
+          [
+            6,
+            "Ada",
+            "Bari"
+          ],
+          [
+            7,
+            "Fabio",
+            "Roma"
+          ],
+          [
+            8,
+            "Gaia",
+            "Bari"
+          ],
+          [
+            19,
+            "Ada",
+            "Roma"
+          ],
+          [
+            20,
+            "Rino",
+            "Pisa"
+          ]
+        ]
+      }
+    ]
+  },
+  "E01.3": {
+    "letture": [
+      {
+        "colonne": [
+          "titolo",
+          "anno"
+        ],
+        "righe": [
+          [
+            "Vento del nord",
+            2018
+          ],
+          [
+            "Il ponte",
+            2020
+          ],
+          [
+            "Mappe",
+            2022
+          ],
+          [
+            "Orbite",
+            2024
+          ],
+          [
+            "Una stanza",
+            2020
+          ],
+          [
+            "Voci",
+            2010
+          ],
+          [
+            "Alba",
+            2023
+          ],
+          [
+            "La baia",
+            2025
+          ],
+          [
+            "Versi",
+            2025
+          ]
+        ]
+      }
+    ]
+  },
+  "X02": {
+    "letture": [
+      {
+        "colonne": [
+          "destinazione"
+        ],
+        "righe": [
+          [
+            "Roma"
+          ],
+          [
+            "Milano"
+          ],
+          [
+            "Torino"
+          ],
+          [
+            "Genova"
+          ],
+          [
+            "Bari"
+          ],
+          [
+            "Pisa"
+          ]
+        ]
+      }
+    ]
+  },
+  "E02.1": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "centesimi"
+        ],
+        "righe": [
+          [
+            "Penna",
+            150
+          ],
+          [
+            "Matita",
+            100
+          ],
+          [
+            "Quaderno",
+            350
+          ],
+          [
+            "Agenda",
+            1200
+          ],
+          [
+            "Zaino",
+            3500
+          ],
+          [
+            "Astuccio",
+            900
+          ],
+          [
+            "Blocco",
+            350
+          ],
+          [
+            "Righello",
+            200
+          ],
+          [
+            "Pennello",
+            500
+          ],
+          [
+            "Cartella",
+            1200
+          ],
+          [
+            "Penna blu",
+            350
+          ],
+          [
+            "Portapenne",
+            4200
+          ]
+        ]
+      }
+    ]
+  },
+  "E02.2": {
+    "letture": [
+      {
+        "colonne": [
+          "genere"
+        ],
+        "righe": [
+          [
+            "Romanzo"
+          ],
+          [
+            "Giallo"
+          ],
+          [
+            "Saggio"
+          ],
+          [
+            "Poesia"
+          ]
+        ]
+      }
+    ]
+  },
+  "E02.3": {
+    "letture": [
+      {
+        "colonne": [
+          "area",
+          "priorita"
+        ],
+        "righe": [
+          [
+            "Rete",
+            2
+          ],
+          [
+            "Hardware",
+            1
+          ],
+          [
+            "Hardware",
+            3
+          ],
+          [
+            "Software",
+            2
+          ],
+          [
+            "Rete",
+            1
+          ],
+          [
+            "Software",
+            3
+          ],
+          [
+            "Software",
+            1
+          ],
+          [
+            "Rete",
+            3
+          ],
+          [
+            "Hardware",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  "X03": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome",
+          "prezzo"
+        ],
+        "righe": [
+          [
+            22,
+            "Portapenne",
+            4200
+          ],
+          [
+            5,
+            "Zaino",
+            3500
+          ],
+          [
+            4,
+            "Agenda",
+            1200
+          ]
+        ]
+      }
+    ]
+  },
+  "E03.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "titolo"
+        ],
+        "righe": [
+          [
+            7,
+            "Alba"
+          ],
+          [
+            2,
+            "Il ponte"
+          ],
+          [
+            8,
+            "La baia"
+          ],
+          [
+            3,
+            "Mappe"
+          ],
+          [
+            4,
+            "Orbite"
+          ],
+          [
+            5,
+            "Una stanza"
+          ],
+          [
+            1,
+            "Vento del nord"
+          ],
+          [
+            11,
+            "Versi"
+          ],
+          [
+            6,
+            "Voci"
+          ]
+        ]
+      }
+    ]
+  },
+  "E03.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "scorte"
+        ],
+        "righe": [
+          [
+            6,
+            0
+          ],
+          [
+            14,
+            0
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            22,
+            3
+          ]
+        ]
+      }
+    ]
+  },
+  "E03.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "titolo",
+          "anno"
+        ],
+        "righe": [
+          [
+            8,
+            "La baia",
+            2025
+          ],
+          [
+            11,
+            "Versi",
+            2025
+          ]
+        ]
+      }
+    ]
+  },
+  "X04": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "scorte"
+        ],
+        "righe": [
+          [
+            "Astuccio",
+            0
+          ],
+          [
+            "Penna blu",
+            0
+          ],
+          [
+            "Zaino",
+            2
+          ],
+          [
+            "Portapenne",
+            3
+          ],
+          [
+            "Agenda",
+            5
+          ],
+          [
+            "Pennello",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  "E04.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            1,
+            "Ada"
+          ],
+          [
+            3,
+            "Carla"
+          ],
+          [
+            7,
+            "Fabio"
+          ],
+          [
+            19,
+            "Ada"
+          ]
+        ]
+      }
+    ]
+  },
+  "E04.2": {
+    "letture": [
+      {
+        "colonne": [
+          "nome"
+        ],
+        "righe": [
+          [
+            "Penna"
+          ],
+          [
+            "Matita"
+          ],
+          [
+            "Quaderno"
+          ],
+          [
+            "Blocco"
+          ],
+          [
+            "Righello"
+          ],
+          [
+            "Penna blu"
+          ]
+        ]
+      }
+    ]
+  },
+  "E04.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "oggetto"
+        ],
+        "righe": [
+          [
+            1,
+            "Rete lenta"
+          ],
+          [
+            2,
+            "Schermo nero"
+          ],
+          [
+            4,
+            "Errore stampa"
+          ],
+          [
+            5,
+            "WiFi assente"
+          ],
+          [
+            7,
+            "Cavo rotto"
+          ],
+          [
+            8,
+            "Disco pieno"
+          ],
+          [
+            9,
+            "Errore avvio"
+          ],
+          [
+            11,
+            "Tastiera"
+          ],
+          [
+            12,
+            "Errore video"
+          ],
+          [
+            18,
+            "Errore rete"
+          ]
+        ]
+      }
+    ]
+  },
+  "T1.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "titolo"
+        ],
+        "righe": [
+          [
+            2,
+            "Il ponte"
+          ],
+          [
+            5,
+            "Una stanza"
+          ],
+          [
+            3,
+            "Mappe"
+          ],
+          [
+            7,
+            "Alba"
+          ],
+          [
+            4,
+            "Orbite"
+          ],
+          [
+            8,
+            "La baia"
+          ],
+          [
+            11,
+            "Versi"
+          ]
+        ]
+      }
+    ]
+  },
+  "T1.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            2,
+            "Matita"
+          ],
+          [
+            1,
+            "Penna"
+          ]
+        ]
+      }
+    ]
+  },
+  "X05": {
+    "letture": [
+      {
+        "colonne": [
+          "nome"
+        ],
+        "righe": [
+          [
+            "Penna"
+          ],
+          [
+            "Matita"
+          ],
+          [
+            "Quaderno"
+          ],
+          [
+            "Agenda"
+          ],
+          [
+            "Blocco"
+          ]
+        ]
+      }
+    ]
+  },
+  "E05.1": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "prezzo"
+        ],
+        "righe": [
+          [
+            "Quaderno",
+            350
+          ],
+          [
+            "Agenda",
+            1200
+          ],
+          [
+            "Blocco",
+            350
+          ]
+        ]
+      }
+    ]
+  },
+  "E05.2": {
+    "letture": [
+      {
+        "colonne": [
+          "titolo"
+        ],
+        "righe": [
+          [
+            "Il ponte"
+          ],
+          [
+            "Mappe"
+          ],
+          [
+            "Orbite"
+          ],
+          [
+            "Una stanza"
+          ],
+          [
+            "Alba"
+          ],
+          [
+            "Versi"
+          ]
+        ]
+      }
+    ]
+  },
+  "E05.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id"
+        ],
+        "righe": [
+          [
+            2
+          ],
+          [
+            5
+          ],
+          [
+            8
+          ],
+          [
+            18
+          ]
+        ]
+      }
+    ]
+  },
+  "X06": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "prezzo"
+        ],
+        "righe": [
+          [
+            "Quaderno",
+            350
+          ],
+          [
+            "Blocco",
+            350
+          ],
+          [
+            "Righello",
+            200
+          ],
+          [
+            "Pennello",
+            500
+          ]
+        ]
+      }
+    ]
+  },
+  "E06.1": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "citta"
+        ],
+        "righe": [
+          [
+            "Diego",
+            "Torino"
+          ],
+          [
+            "Ada",
+            "Bari"
+          ],
+          [
+            "Gaia",
+            "Bari"
+          ]
+        ]
+      }
+    ]
+  },
+  "E06.2": {
+    "letture": [
+      {
+        "colonne": [
+          "titolo",
+          "anno"
+        ],
+        "righe": [
+          [
+            "Vento del nord",
+            2018
+          ],
+          [
+            "Il ponte",
+            2020
+          ],
+          [
+            "Mappe",
+            2022
+          ],
+          [
+            "Una stanza",
+            2020
+          ]
+        ]
+      }
+    ]
+  },
+  "E06.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            2,
+            "Matita"
+          ],
+          [
+            5,
+            "Zaino"
+          ],
+          [
+            10,
+            "Cartella"
+          ],
+          [
+            22,
+            "Portapenne"
+          ]
+        ]
+      }
+    ]
+  },
+  "X07": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "oggetto"
+        ],
+        "righe": [
+          [
+            4,
+            "Errore stampa"
+          ],
+          [
+            9,
+            "Errore avvio"
+          ],
+          [
+            12,
+            "Errore video"
+          ],
+          [
+            18,
+            "Errore rete"
+          ]
+        ]
+      }
+    ]
+  },
+  "E07.1": {
+    "letture": [
+      {
+        "colonne": [
+          "nome"
+        ],
+        "righe": [
+          [
+            "Penna"
+          ],
+          [
+            "Pennello"
+          ],
+          [
+            "Penna blu"
+          ]
+        ]
+      }
+    ]
+  },
+  "E07.2": {
+    "letture": [
+      {
+        "colonne": [
+          "titolo"
+        ],
+        "righe": [
+          [
+            "Il ponte"
+          ]
+        ]
+      }
+    ]
+  },
+  "E07.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            1,
+            "Ada"
+          ],
+          [
+            6,
+            "Ada"
+          ],
+          [
+            19,
+            "Ada"
+          ]
+        ]
+      }
+    ]
+  },
+  "X08": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "esito"
+        ],
+        "righe": [
+          [
+            3,
+            "in prestito"
+          ],
+          [
+            5,
+            "in prestito"
+          ],
+          [
+            6,
+            "in prestito"
+          ],
+          [
+            7,
+            "in prestito"
+          ],
+          [
+            8,
+            "in prestito"
+          ],
+          [
+            11,
+            "in prestito"
+          ]
+        ]
+      }
+    ]
+  },
+  "E08.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            1,
+            "Ada"
+          ],
+          [
+            3,
+            "Carla"
+          ],
+          [
+            5,
+            "Elisa"
+          ],
+          [
+            7,
+            "Fabio"
+          ],
+          [
+            20,
+            "Rino"
+          ]
+        ]
+      }
+    ]
+  },
+  "E08.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "oggetto"
+        ],
+        "righe": [
+          [
+            4,
+            "Errore stampa"
+          ]
+        ]
+      }
+    ]
+  },
+  "E08.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "contatto"
+        ],
+        "righe": [
+          [
+            2,
+            "assente"
+          ],
+          [
+            4,
+            "assente"
+          ],
+          [
+            6,
+            "assente"
+          ],
+          [
+            8,
+            "assente"
+          ],
+          [
+            19,
+            "assente"
+          ],
+          [
+            1,
+            "ada@example.org"
+          ],
+          [
+            3,
+            "carla@example.org"
+          ],
+          [
+            5,
+            "elisa@example.org"
+          ],
+          [
+            7,
+            "fabio@example.org"
+          ],
+          [
+            20,
+            "r@example.org"
+          ]
+        ]
+      }
+    ]
+  },
+  "T2.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "oggetto"
+        ],
+        "righe": [
+          [
+            4,
+            "Errore stampa"
+          ],
+          [
+            9,
+            "Errore avvio"
+          ],
+          [
+            12,
+            "Errore video"
+          ],
+          [
+            18,
+            "Errore rete"
+          ]
+        ]
+      }
+    ]
+  },
+  "T2.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            2,
+            "Bruno"
+          ],
+          [
+            6,
+            "Ada"
+          ],
+          [
+            8,
+            "Gaia"
+          ]
+        ]
+      }
+    ]
+  },
+  "X09": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "valore_cent",
+          "euro"
+        ],
+        "righe": [
+          [
+            "Penna",
+            6000,
+            1.5
+          ]
+        ]
+      }
+    ]
+  },
+  "E09.1": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "euro"
+        ],
+        "righe": [
+          [
+            "Penna",
+            1.5
+          ],
+          [
+            "Matita",
+            1.0
+          ],
+          [
+            "Quaderno",
+            3.5
+          ],
+          [
+            "Agenda",
+            12.0
+          ],
+          [
+            "Zaino",
+            35.0
+          ],
+          [
+            "Astuccio",
+            9.0
+          ],
+          [
+            "Blocco",
+            3.5
+          ],
+          [
+            "Righello",
+            2.0
+          ],
+          [
+            "Pennello",
+            5.0
+          ],
+          [
+            "Cartella",
+            12.0
+          ],
+          [
+            "Penna blu",
+            3.5
+          ],
+          [
+            "Portapenne",
+            42.0
+          ]
+        ]
+      }
+    ]
+  },
+  "E09.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "ore"
+        ],
+        "righe": [
+          [
+            1,
+            0.25
+          ],
+          [
+            2,
+            0.42
+          ],
+          [
+            3,
+            0.75
+          ],
+          [
+            4,
+            0.17
+          ],
+          [
+            5,
+            1.0
+          ],
+          [
+            6,
+            0.5
+          ],
+          [
+            7,
+            0.25
+          ],
+          [
+            8,
+            0.33
+          ],
+          [
+            9,
+            0.75
+          ],
+          [
+            10,
+            0.75
+          ],
+          [
+            11,
+            0.25
+          ],
+          [
+            12,
+            0.5
+          ],
+          [
+            18,
+            0.67
+          ],
+          [
+            19,
+            0.08
+          ],
+          [
+            20,
+            0.17
+          ]
+        ]
+      }
+    ]
+  },
+  "E09.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "valore"
+        ],
+        "righe": [
+          [
+            22,
+            12600
+          ],
+          [
+            10,
+            7200
+          ],
+          [
+            5,
+            7000
+          ]
+        ]
+      }
+    ]
+  },
+  "X10": {
+    "letture": [
+      {
+        "colonne": [
+          "etichetta"
+        ],
+        "righe": [
+          [
+            "Ada - ROMA"
+          ]
+        ]
+      }
+    ]
+  },
+  "E10.1": {
+    "letture": [
+      {
+        "colonne": [
+          "titolo",
+          "lunghezza"
+        ],
+        "righe": [
+          [
+            "Vento del nord",
+            14
+          ],
+          [
+            "Il ponte",
+            8
+          ],
+          [
+            "Mappe",
+            5
+          ],
+          [
+            "Orbite",
+            6
+          ],
+          [
+            "Una stanza",
+            10
+          ],
+          [
+            "Voci",
+            4
+          ],
+          [
+            "Alba",
+            4
+          ],
+          [
+            "La baia",
+            7
+          ],
+          [
+            "Versi",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  "E10.2": {
+    "letture": [
+      {
+        "colonne": [
+          "voce"
+        ],
+        "righe": [
+          [
+            "schermo nero"
+          ],
+          [
+            "cambio mouse"
+          ],
+          [
+            "errore stampa"
+          ],
+          [
+            "wifi assente"
+          ],
+          [
+            "aggiornamento"
+          ],
+          [
+            "errore avvio"
+          ],
+          [
+            "errore video"
+          ]
+        ]
+      }
+    ]
+  },
+  "E10.3": {
+    "letture": [
+      {
+        "colonne": [
+          "scheda"
+        ],
+        "righe": [
+          [
+            "Ada / ada@example.org"
+          ],
+          [
+            "Bruno / n.d."
+          ],
+          [
+            "Carla / carla@example.org"
+          ],
+          [
+            "Diego / n.d."
+          ],
+          [
+            "Elisa / elisa@example.org"
+          ],
+          [
+            "Ada / n.d."
+          ],
+          [
+            "Fabio / fabio@example.org"
+          ],
+          [
+            "Gaia / n.d."
+          ],
+          [
+            "Ada / n.d."
+          ],
+          [
+            "Rino / r@example.org"
+          ]
+        ]
+      }
+    ]
+  },
+  "X11": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "ritardo"
+        ],
+        "righe": [
+          [
+            3,
+            23.0
+          ],
+          [
+            5,
+            9.0
+          ],
+          [
+            11,
+            26.0
+          ]
+        ]
+      }
+    ]
+  },
+  "E11.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id"
+        ],
+        "righe": [
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      }
+    ]
+  },
+  "E11.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "proroga"
+        ],
+        "righe": [
+          [
+            3,
+            "2026-02-22"
+          ],
+          [
+            5,
+            "2026-03-08"
+          ],
+          [
+            6,
+            "2026-03-17"
+          ],
+          [
+            7,
+            "2026-03-22"
+          ],
+          [
+            8,
+            "2026-03-23"
+          ],
+          [
+            11,
+            "2026-02-19"
+          ]
+        ]
+      }
+    ]
+  },
+  "E11.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "giorni"
+        ],
+        "righe": [
+          [
+            1,
+            2.0
+          ],
+          [
+            3,
+            0.0
+          ],
+          [
+            5,
+            4.0
+          ],
+          [
+            7,
+            2.0
+          ],
+          [
+            11,
+            1.0
+          ],
+          [
+            19,
+            1.0
+          ]
+        ]
+      }
+    ]
+  },
+  "X12": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "livello"
+        ],
+        "righe": [
+          [
+            "Penna",
+            "ok"
+          ],
+          [
+            "Matita",
+            "ok"
+          ],
+          [
+            "Quaderno",
+            "ok"
+          ],
+          [
+            "Agenda",
+            "poco"
+          ],
+          [
+            "Zaino",
+            "poco"
+          ],
+          [
+            "Astuccio",
+            "esaurito"
+          ],
+          [
+            "Blocco",
+            "ok"
+          ],
+          [
+            "Righello",
+            "ok"
+          ],
+          [
+            "Pennello",
+            "poco"
+          ],
+          [
+            "Cartella",
+            "ok"
+          ],
+          [
+            "Penna blu",
+            "esaurito"
+          ],
+          [
+            "Portapenne",
+            "poco"
+          ]
+        ]
+      }
+    ]
+  },
+  "E12.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "classe"
+        ],
+        "righe": [
+          [
+            1,
+            "normale"
+          ],
+          [
+            2,
+            "urgente"
+          ],
+          [
+            3,
+            "normale"
+          ],
+          [
+            4,
+            "normale"
+          ],
+          [
+            5,
+            "urgente"
+          ],
+          [
+            6,
+            "normale"
+          ],
+          [
+            7,
+            "normale"
+          ],
+          [
+            8,
+            "urgente"
+          ],
+          [
+            9,
+            "urgente"
+          ],
+          [
+            10,
+            "normale"
+          ],
+          [
+            11,
+            "normale"
+          ],
+          [
+            12,
+            "normale"
+          ],
+          [
+            18,
+            "urgente"
+          ],
+          [
+            19,
+            "normale"
+          ]
+        ]
+      }
+    ]
+  },
+  "E12.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "stato"
+        ],
+        "righe": [
+          [
+            1,
+            "reso"
+          ],
+          [
+            2,
+            "reso"
+          ],
+          [
+            3,
+            "scaduto"
+          ],
+          [
+            4,
+            "reso"
+          ],
+          [
+            5,
+            "scaduto"
+          ],
+          [
+            6,
+            "attivo"
+          ],
+          [
+            7,
+            "attivo"
+          ],
+          [
+            8,
+            "attivo"
+          ],
+          [
+            9,
+            "reso"
+          ],
+          [
+            11,
+            "scaduto"
+          ],
+          [
+            12,
+            "reso"
+          ]
+        ]
+      }
+    ]
+  },
+  "E12.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "fascia"
+        ],
+        "righe": [
+          [
+            1,
+            "A"
+          ],
+          [
+            2,
+            "A"
+          ],
+          [
+            3,
+            "B"
+          ],
+          [
+            4,
+            "C"
+          ],
+          [
+            5,
+            "C"
+          ],
+          [
+            6,
+            "B"
+          ],
+          [
+            7,
+            "B"
+          ],
+          [
+            8,
+            "A"
+          ],
+          [
+            9,
+            "B"
+          ],
+          [
+            10,
+            "C"
+          ],
+          [
+            14,
+            "B"
+          ],
+          [
+            22,
+            "C"
+          ]
+        ]
+      }
+    ]
+  },
+  "T3.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "esito"
+        ],
+        "righe": [
+          [
+            1,
+            "puntuale"
+          ],
+          [
+            2,
+            "tardi"
+          ],
+          [
+            4,
+            "puntuale"
+          ],
+          [
+            9,
+            "puntuale"
+          ],
+          [
+            12,
+            "tardi"
+          ]
+        ]
+      }
+    ]
+  },
+  "T3.2": {
+    "letture": [
+      {
+        "colonne": [
+          "articolo",
+          "euro"
+        ],
+        "righe": [
+          [
+            "AGENDA",
+            60.0
+          ],
+          [
+            "ASTUCCIO",
+            0.0
+          ]
+        ]
+      }
+    ]
+  },
+  "X13": {
+    "letture": [
+      {
+        "colonne": [
+          "clienti",
+          "contatti",
+          "luoghi"
+        ],
+        "righe": [
+          [
+            10,
+            5,
+            6
+          ]
+        ]
+      }
+    ]
+  },
+  "E13.1": {
+    "letture": [
+      {
+        "colonne": [
+          "aperti"
+        ],
+        "righe": [
+          [
+            6
+          ]
+        ]
+      }
+    ]
+  },
+  "E13.2": {
+    "letture": [
+      {
+        "colonne": [
+          "minimo",
+          "massimo",
+          "media"
+        ],
+        "righe": [
+          [
+            100,
+            4200,
+            1083.3333333333333
+          ]
+        ]
+      }
+    ]
+  },
+  "E13.3": {
+    "letture": [
+      {
+        "colonne": [
+          "totale",
+          "serviti"
+        ],
+        "righe": [
+          [
+            410,
+            11
+          ]
+        ]
+      }
+    ]
+  },
+  "X14": {
+    "letture": [
+      {
+        "colonne": [
+          "categoria",
+          "articoli",
+          "pezzi"
+        ],
+        "righe": [
+          [
+            "Accessori",
+            4,
+            11
+          ],
+          [
+            "Carta",
+            3,
+            37
+          ],
+          [
+            "Disegno",
+            2,
+            14
+          ],
+          [
+            "Scrittura",
+            3,
+            48
+          ]
+        ]
+      }
+    ]
+  },
+  "E14.1": {
+    "letture": [
+      {
+        "colonne": [
+          "stato",
+          "quanti"
+        ],
+        "righe": [
+          [
+            "annullato",
+            3
+          ],
+          [
+            "aperto",
+            4
+          ],
+          [
+            "pagato",
+            9
+          ]
+        ]
+      }
+    ]
+  },
+  "E14.2": {
+    "letture": [
+      {
+        "colonne": [
+          "area",
+          "priorita",
+          "n"
+        ],
+        "righe": [
+          [
+            "Hardware",
+            1,
+            2
+          ],
+          [
+            "Hardware",
+            2,
+            1
+          ],
+          [
+            "Hardware",
+            3,
+            2
+          ],
+          [
+            "Rete",
+            1,
+            2
+          ],
+          [
+            "Rete",
+            2,
+            2
+          ],
+          [
+            "Rete",
+            3,
+            1
+          ],
+          [
+            "Software",
+            1,
+            1
+          ],
+          [
+            "Software",
+            2,
+            2
+          ],
+          [
+            "Software",
+            3,
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "E14.3": {
+    "letture": [
+      {
+        "colonne": [
+          "mese",
+          "n"
+        ],
+        "righe": [
+          [
+            "2025-12",
+            1
+          ],
+          [
+            "2026-01",
+            3
+          ],
+          [
+            "2026-02",
+            2
+          ],
+          [
+            "2026-03",
+            3
+          ]
+        ]
+      }
+    ]
+  },
+  "X15": {
+    "letture": [
+      {
+        "colonne": [
+          "ticket_id",
+          "tempo"
+        ],
+        "righe": [
+          [
+            2,
+            45
+          ],
+          [
+            5,
+            90
+          ],
+          [
+            8,
+            90
+          ],
+          [
+            18,
+            45
+          ]
+        ]
+      }
+    ]
+  },
+  "E15.1": {
+    "letture": [
+      {
+        "colonne": [
+          "genere",
+          "n"
+        ],
+        "righe": [
+          [
+            "Giallo",
+            2
+          ],
+          [
+            "Poesia",
+            2
+          ],
+          [
+            "Romanzo",
+            3
+          ],
+          [
+            "Saggio",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  "E15.2": {
+    "letture": [
+      {
+        "colonne": [
+          "cliente_id",
+          "n"
+        ],
+        "righe": [
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  "E15.3": {
+    "letture": [
+      {
+        "colonne": [
+          "categoria",
+          "pezzi"
+        ],
+        "righe": [
+          [
+            "Accessori",
+            11
+          ],
+          [
+            "Disegno",
+            14
+          ]
+        ]
+      }
+    ]
+  },
+  "X16": {
+    "letture": [
+      {
+        "colonne": [
+          "totali",
+          "aperti"
+        ],
+        "righe": [
+          [
+            14,
+            8
+          ]
+        ]
+      }
+    ]
+  },
+  "E16.1": {
+    "letture": [
+      {
+        "colonne": [
+          "citta",
+          "mancanti"
+        ],
+        "righe": [
+          [
+            "Bari",
+            2
+          ],
+          [
+            "Genova",
+            0
+          ],
+          [
+            "Milano",
+            1
+          ],
+          [
+            "Pisa",
+            0
+          ],
+          [
+            "Roma",
+            1
+          ],
+          [
+            "Torino",
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "E16.2": {
+    "letture": [
+      {
+        "colonne": [
+          "percentuale"
+        ],
+        "righe": [
+          [
+            45.5
+          ]
+        ]
+      }
+    ]
+  },
+  "E16.3": {
+    "letture": [
+      {
+        "colonne": [
+          "area",
+          "n",
+          "critici"
+        ],
+        "righe": [
+          [
+            "Hardware",
+            5,
+            2
+          ],
+          [
+            "Rete",
+            5,
+            1
+          ],
+          [
+            "Software",
+            4,
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "T4.1": {
+    "letture": [
+      {
+        "colonne": [
+          "area",
+          "n"
+        ],
+        "righe": [
+          [
+            "Hardware",
+            2
+          ],
+          [
+            "Rete",
+            2
+          ],
+          [
+            "Software",
+            4
+          ]
+        ]
+      }
+    ]
+  },
+  "T4.2": {
+    "letture": [
+      {
+        "colonne": [
+          "categoria",
+          "pct"
+        ],
+        "righe": [
+          [
+            "Accessori",
+            25.0
+          ],
+          [
+            "Carta",
+            0.0
+          ],
+          [
+            "Disegno",
+            0.0
+          ],
+          [
+            "Scrittura",
+            33.3
+          ]
+        ]
+      }
+    ]
+  },
+  "X17": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome",
+          "data"
+        ],
+        "righe": [
+          [
+            3,
+            "Ada",
+            "2026-01-15"
+          ]
+        ]
+      }
+    ]
+  },
+  "E17.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "citta"
+        ],
+        "righe": [
+          [
+            1,
+            "Roma"
+          ],
+          [
+            2,
+            "Milano"
+          ],
+          [
+            4,
+            "Roma"
+          ],
+          [
+            6,
+            "Milano"
+          ],
+          [
+            7,
+            "Bari"
+          ],
+          [
+            9,
+            "Roma"
+          ],
+          [
+            12,
+            "Roma"
+          ],
+          [
+            20,
+            "Roma"
+          ],
+          [
+            21,
+            "Roma"
+          ]
+        ]
+      }
+    ]
+  },
+  "E17.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "titolo"
+        ],
+        "righe": [
+          [
+            3,
+            "Una stanza"
+          ],
+          [
+            5,
+            "Il ponte"
+          ],
+          [
+            6,
+            "Orbite"
+          ],
+          [
+            7,
+            "Vento del nord"
+          ],
+          [
+            8,
+            "Alba"
+          ],
+          [
+            11,
+            "Voci"
+          ]
+        ]
+      }
+    ]
+  },
+  "E17.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "oggetto",
+          "nome"
+        ],
+        "righe": [
+          [
+            1,
+            "Rete lenta",
+            "Anna"
+          ],
+          [
+            2,
+            "Schermo nero",
+            "Luca"
+          ],
+          [
+            3,
+            "Cambio mouse",
+            "Eva"
+          ],
+          [
+            5,
+            "WiFi assente",
+            "Anna"
+          ],
+          [
+            6,
+            "Aggiornamento",
+            "Marco"
+          ],
+          [
+            7,
+            "Cavo rotto",
+            "Luca"
+          ],
+          [
+            8,
+            "Disco pieno",
+            "Anna"
+          ],
+          [
+            9,
+            "Errore avvio",
+            "Anna"
+          ],
+          [
+            10,
+            "Nuova presa",
+            "Eva"
+          ],
+          [
+            11,
+            "Tastiera",
+            "Luca"
+          ],
+          [
+            12,
+            "Errore video",
+            "Anna"
+          ],
+          [
+            18,
+            "Errore rete",
+            "Anna"
+          ],
+          [
+            19,
+            "Mouse",
+            "Luca"
+          ]
+        ]
+      }
+    ]
+  },
+  "X18": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome",
+          "acquisti"
+        ],
+        "righe": [
+          [
+            1,
+            "Ada",
+            4
+          ],
+          [
+            2,
+            "Bruno",
+            2
+          ],
+          [
+            3,
+            "Carla",
+            1
+          ],
+          [
+            4,
+            "Diego",
+            0
+          ],
+          [
+            5,
+            "Elisa",
+            0
+          ],
+          [
+            6,
+            "Ada",
+            1
+          ],
+          [
+            7,
+            "Fabio",
+            0
+          ],
+          [
+            8,
+            "Gaia",
+            0
+          ],
+          [
+            19,
+            "Ada",
+            1
+          ],
+          [
+            20,
+            "Rino",
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  "E18.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            20,
+            "Rino"
+          ]
+        ]
+      }
+    ]
+  },
+  "E18.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "n"
+        ],
+        "righe": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  "E18.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "aperti"
+        ],
+        "righe": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            8,
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "X19": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome",
+          "titolo"
+        ],
+        "righe": [
+          [
+            3,
+            "Iris",
+            "Una stanza"
+          ],
+          [
+            5,
+            "Nico",
+            "Il ponte"
+          ],
+          [
+            6,
+            "Leo",
+            "Orbite"
+          ],
+          [
+            7,
+            "Iris",
+            "Vento del nord"
+          ],
+          [
+            8,
+            "Olga",
+            "Alba"
+          ],
+          [
+            11,
+            "Nico",
+            "Voci"
+          ]
+        ]
+      }
+    ]
+  },
+  "E19.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome",
+          "titolo"
+        ],
+        "righe": [
+          [
+            1,
+            "Iris",
+            "Il ponte"
+          ],
+          [
+            3,
+            "Iris",
+            "Una stanza"
+          ],
+          [
+            5,
+            "Nico",
+            "Il ponte"
+          ]
+        ]
+      }
+    ]
+  },
+  "E19.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome",
+          "qta"
+        ],
+        "righe": [
+          [
+            1,
+            "Penna",
+            3
+          ],
+          [
+            1,
+            "Quaderno",
+            2
+          ],
+          [
+            2,
+            "Zaino",
+            1
+          ],
+          [
+            2,
+            "Matita",
+            4
+          ],
+          [
+            4,
+            "Penna",
+            2
+          ],
+          [
+            4,
+            "Agenda",
+            1
+          ],
+          [
+            6,
+            "Quaderno",
+            3
+          ],
+          [
+            6,
+            "Blocco",
+            2
+          ],
+          [
+            7,
+            "Righello",
+            1
+          ],
+          [
+            7,
+            "Matita",
+            5
+          ],
+          [
+            9,
+            "Zaino",
+            1
+          ],
+          [
+            9,
+            "Penna",
+            1
+          ],
+          [
+            12,
+            "Agenda",
+            1
+          ],
+          [
+            12,
+            "Blocco",
+            2
+          ],
+          [
+            20,
+            "Penna blu",
+            2
+          ],
+          [
+            21,
+            "Agenda",
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "E19.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "minuti"
+        ],
+        "righe": [
+          [
+            1,
+            250
+          ],
+          [
+            2,
+            90
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            4,
+            15
+          ],
+          [
+            8,
+            45
+          ]
+        ]
+      }
+    ]
+  },
+  "X20": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "cent"
+        ],
+        "righe": [
+          [
+            1,
+            960
+          ],
+          [
+            2,
+            3700
+          ],
+          [
+            4,
+            1300
+          ],
+          [
+            6,
+            1750
+          ],
+          [
+            7,
+            650
+          ],
+          [
+            9,
+            3650
+          ],
+          [
+            12,
+            1900
+          ],
+          [
+            20,
+            600
+          ],
+          [
+            21,
+            1200
+          ]
+        ]
+      }
+    ]
+  },
+  "E20.1": {
+    "letture": [
+      {
+        "colonne": [
+          "cent"
+        ],
+        "righe": [
+          [
+            15710
+          ]
+        ]
+      }
+    ]
+  },
+  "E20.2": {
+    "letture": [
+      {
+        "colonne": [
+          "cliente_id",
+          "cent"
+        ],
+        "righe": [
+          [
+            1,
+            7710
+          ],
+          [
+            2,
+            5450
+          ],
+          [
+            3,
+            1300
+          ],
+          [
+            6,
+            650
+          ],
+          [
+            19,
+            600
+          ]
+        ]
+      }
+    ]
+  },
+  "E20.3": {
+    "letture": [
+      {
+        "colonne": [
+          "categoria",
+          "n",
+          "pezzi"
+        ],
+        "righe": [
+          [
+            "Accessori",
+            2,
+            2
+          ],
+          [
+            "Carta",
+            5,
+            12
+          ],
+          [
+            "Disegno",
+            1,
+            1
+          ],
+          [
+            "Scrittura",
+            6,
+            17
+          ]
+        ]
+      }
+    ]
+  },
+  "T5.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "titolo",
+          "n"
+        ],
+        "righe": [
+          [
+            1,
+            "Vento del nord",
+            1
+          ],
+          [
+            2,
+            "Il ponte",
+            1
+          ],
+          [
+            3,
+            "Mappe",
+            0
+          ],
+          [
+            4,
+            "Orbite",
+            1
+          ],
+          [
+            5,
+            "Una stanza",
+            1
+          ],
+          [
+            6,
+            "Voci",
+            1
+          ],
+          [
+            7,
+            "Alba",
+            1
+          ],
+          [
+            8,
+            "La baia",
+            0
+          ],
+          [
+            11,
+            "Versi",
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  "T5.2": {
+    "letture": [
+      {
+        "colonne": [
+          "citta",
+          "cent"
+        ],
+        "righe": [
+          [
+            "Roma",
+            9610
+          ],
+          [
+            "Milano",
+            5450
+          ],
+          [
+            "Bari",
+            650
+          ]
+        ]
+      }
+    ]
+  },
+  "X21": {
+    "letture": [
+      {
+        "colonne": [
+          "nome",
+          "prezzo"
+        ],
+        "righe": [
+          [
+            "Agenda",
+            1200
+          ],
+          [
+            "Zaino",
+            3500
+          ],
+          [
+            "Cartella",
+            1200
+          ],
+          [
+            "Portapenne",
+            4200
+          ]
+        ]
+      }
+    ]
+  },
+  "E21.1": {
+    "letture": [
+      {
+        "colonne": [
+          "titolo"
+        ],
+        "righe": [
+          [
+            "La baia"
+          ],
+          [
+            "Versi"
+          ]
+        ]
+      }
+    ]
+  },
+  "E21.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "minuti"
+        ],
+        "righe": [
+          [
+            3,
+            45
+          ],
+          [
+            5,
+            60
+          ],
+          [
+            6,
+            30
+          ],
+          [
+            9,
+            45
+          ],
+          [
+            10,
+            45
+          ],
+          [
+            12,
+            30
+          ],
+          [
+            18,
+            40
+          ]
+        ]
+      }
+    ]
+  },
+  "E21.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            1,
+            "Ada"
+          ],
+          [
+            2,
+            "Bruno"
+          ],
+          [
+            3,
+            "Carla"
+          ],
+          [
+            7,
+            "Fabio"
+          ]
+        ]
+      }
+    ]
+  },
+  "X22": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            6,
+            "Sara"
+          ],
+          [
+            12,
+            "Leo"
+          ]
+        ]
+      }
+    ]
+  },
+  "E22.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "titolo"
+        ],
+        "righe": [
+          [
+            11,
+            "Versi"
+          ]
+        ]
+      }
+    ]
+  },
+  "E22.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            5,
+            "Sara"
+          ]
+        ]
+      }
+    ]
+  },
+  "E22.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "nome"
+        ],
+        "righe": [
+          [
+            4,
+            "Diego"
+          ],
+          [
+            5,
+            "Elisa"
+          ],
+          [
+            7,
+            "Fabio"
+          ],
+          [
+            8,
+            "Gaia"
+          ]
+        ]
+      }
+    ]
+  },
+  "X23": {
+    "letture": [
+      {
+        "colonne": [
+          "cliente_id"
+        ],
+        "righe": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      }
+    ]
+  },
+  "E23.1": {
+    "letture": [
+      {
+        "colonne": [
+          "citta"
+        ],
+        "righe": [
+          [
+            "Bari"
+          ],
+          [
+            "Napoli"
+          ],
+          [
+            "Pisa"
+          ],
+          [
+            "Roma"
+          ]
+        ]
+      }
+    ]
+  },
+  "E23.2": {
+    "letture": [
+      {
+        "colonne": [
+          "cliente_id"
+        ],
+        "righe": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            2
+          ],
+          [
+            6
+          ],
+          [
+            1
+          ],
+          [
+            1
+          ],
+          [
+            19
+          ],
+          [
+            1
+          ],
+          [
+            1
+          ],
+          [
+            3
+          ],
+          [
+            2
+          ],
+          [
+            7
+          ]
+        ]
+      }
+    ]
+  },
+  "E23.3": {
+    "letture": [
+      {
+        "colonne": [
+          "id"
+        ],
+        "righe": [
+          [
+            4
+          ],
+          [
+            9
+          ],
+          [
+            10
+          ]
+        ]
+      }
+    ]
+  },
+  "X24": {
+    "letture": [
+      {
+        "colonne": [
+          "media"
+        ],
+        "righe": [
+          [
+            37.27272727272727
+          ]
+        ]
+      }
+    ]
+  },
+  "E24.1": {
+    "letture": [
+      {
+        "colonne": [
+          "massimo"
+        ],
+        "righe": [
+          [
+            90
+          ]
+        ]
+      }
+    ]
+  },
+  "E24.2": {
+    "letture": [
+      {
+        "colonne": [
+          "lettore_id",
+          "n"
+        ],
+        "righe": [
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            3
+          ]
+        ]
+      }
+    ]
+  },
+  "E24.3": {
+    "letture": [
+      {
+        "colonne": [
+          "media"
+        ],
+        "righe": [
+          [
+            1745.56
+          ]
+        ]
+      }
+    ]
+  },
+  "T6.1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "oggetto"
+        ],
+        "righe": [
+          [
+            4,
+            "Errore stampa"
+          ],
+          [
+            9,
+            "Errore avvio"
+          ],
+          [
+            10,
+            "Nuova presa"
+          ]
+        ]
+      }
+    ]
+  },
+  "T6.2": {
+    "letture": [
+      {
+        "colonne": [
+          "categoria",
+          "pezzi"
+        ],
+        "righe": [
+          [
+            "Carta",
+            37
+          ],
+          [
+            "Scrittura",
+            48
+          ]
+        ]
+      }
+    ]
+  },
+  "X25": {
+    "letture": [],
+    "variazioni": {
+      "clienti": {
+        "prima": [],
+        "dopo": [
+          [
+            90,
+            "Lea",
+            "Pisa",
+            null
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "nome",
+        "citta",
+        "email"
+      ],
+      "righe": [
+        [
+          90,
+          "Lea",
+          "Pisa",
+          null
+        ]
+      ]
+    }
+  },
+  "E25.1": {
+    "letture": [],
+    "variazioni": {
+      "clienti": {
+        "prima": [],
+        "dopo": [
+          [
+            91,
+            "Dario",
+            "Genova",
+            null
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "nome",
+        "citta",
+        "email"
+      ],
+      "righe": [
+        [
+          91,
+          "Dario",
+          "Genova",
+          null
+        ]
+      ]
+    }
+  },
+  "E25.2": {
+    "letture": [],
+    "variazioni": {
+      "libri": {
+        "prima": [],
+        "dopo": [
+          [
+            91,
+            "L'isola",
+            "Romanzo",
+            2026
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "titolo",
+        "genere",
+        "anno"
+      ],
+      "righe": [
+        [
+          91,
+          "L'isola",
+          "Romanzo",
+          2026
+        ]
+      ]
+    }
+  },
+  "E25.3": {
+    "letture": [],
+    "variazioni": {
+      "interventi": {
+        "prima": [],
+        "dopo": [
+          [
+            91,
+            4,
+            25
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "ticket_id",
+        "minuti"
+      ],
+      "righe": [
+        [
+          91,
+          4,
+          25
+        ]
+      ]
+    }
+  },
+  "X26": {
+    "letture": [],
+    "variazioni": {
+      "prodotti": {
+        "prima": [
+          [
+            1,
+            "Penna",
+            "Scrittura",
+            150,
+            40
+          ]
+        ],
+        "dopo": [
+          [
+            1,
+            "Penna",
+            "Scrittura",
+            150,
+            45
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "scorte"
+      ],
+      "righe": [
+        [
+          1,
+          45
+        ]
+      ]
+    }
+  },
+  "E26.1": {
+    "letture": [],
+    "variazioni": {
+      "clienti": {
+        "prima": [
+          [
+            2,
+            "Bruno",
+            "Milano",
+            null
+          ]
+        ],
+        "dopo": [
+          [
+            2,
+            "Bruno",
+            "Milano",
+            "bruno@example.org"
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "nome",
+        "citta",
+        "email"
+      ],
+      "righe": [
+        [
+          2,
+          "Bruno",
+          "Milano",
+          "bruno@example.org"
+        ]
+      ]
+    }
+  },
+  "E26.2": {
+    "letture": [],
+    "variazioni": {
+      "prodotti": {
+        "prima": [
+          [
+            6,
+            "Astuccio",
+            "Accessori",
+            900,
+            0
+          ],
+          [
+            14,
+            "Penna blu",
+            "Scrittura",
+            350,
+            0
+          ]
+        ],
+        "dopo": [
+          [
+            6,
+            "Astuccio",
+            "Accessori",
+            900,
+            3
+          ],
+          [
+            14,
+            "Penna blu",
+            "Scrittura",
+            350,
+            3
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "scorte"
+      ],
+      "righe": [
+        [
+          1,
+          40
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          7,
+          20
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          9,
+          5
+        ],
+        [
+          10,
+          6
+        ],
+        [
+          14,
+          3
+        ],
+        [
+          22,
+          3
+        ]
+      ]
+    }
+  },
+  "E26.3": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "id",
+        "tecnico_id"
+      ],
+      "righe": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          null
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          10,
+          3
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          12,
+          1
+        ],
+        [
+          18,
+          8
+        ],
+        [
+          19,
+          2
+        ]
+      ]
+    }
+  },
+  "X27": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "id"
+      ],
+      "righe": [
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          11
+        ]
+      ]
+    }
+  },
+  "E27.1": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "id"
+      ],
+      "righe": [
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          19
+        ],
+        [
+          20
+        ]
+      ]
+    }
+  },
+  "E27.2": {
+    "letture": [],
+    "variazioni": {
+      "interventi": {
+        "prima": [
+          [
+            3,
+            2,
+            45
+          ]
+        ],
+        "dopo": []
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id"
+      ],
+      "righe": [
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ],
+        [
+          18
+        ],
+        [
+          19
+        ],
+        [
+          20
+        ]
+      ]
+    }
+  },
+  "E27.3": {
+    "letture": [],
+    "variazioni": {
+      "libri": {
+        "prima": [
+          [
+            11,
+            "Versi",
+            "Poesia",
+            2025
+          ]
+        ],
+        "dopo": []
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id"
+      ],
+      "righe": [
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ]
+      ]
+    }
+  },
+  "X28": {
+    "letture": [
+      {
+        "colonne": [
+          "scorte"
+        ],
+        "righe": [
+          [
+            0
+          ]
+        ]
+      }
+    ],
+    "riscontro": {
+      "colonne": [
+        "scorte"
+      ],
+      "righe": [
+        [
+          40
+        ]
+      ]
+    }
+  },
+  "E28.1": {
+    "letture": [
+      {
+        "colonne": [
+          "scorte"
+        ],
+        "righe": [
+          [
+            22
+          ]
+        ]
+      }
+    ],
+    "riscontro": {
+      "colonne": [
+        "scorte"
+      ],
+      "righe": [
+        [
+          12
+        ]
+      ]
+    }
+  },
+  "E28.2": {
+    "letture": [],
+    "variazioni": {
+      "prestiti": {
+        "prima": [
+          [
+            3,
+            1,
+            5,
+            "2026-02-01",
+            "2026-02-15",
+            null
+          ]
+        ],
+        "dopo": [
+          [
+            3,
+            1,
+            5,
+            "2026-02-01",
+            "2026-02-15",
+            "2026-03-10"
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "reso"
+      ],
+      "righe": [
+        [
+          3,
+          "2026-03-10"
+        ]
+      ]
+    }
+  },
+  "E28.3": {
+    "letture": [],
+    "variazioni": {
+      "ordini": {
+        "prima": [],
+        "dopo": [
+          [
+            90,
+            1,
+            "2026-03-10",
+            "aperto"
+          ]
+        ]
+      },
+      "righe": {
+        "prima": [],
+        "dopo": [
+          [
+            90,
+            3,
+            2,
+            350
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "ordine_id",
+        "prodotto_id",
+        "qta",
+        "unitario"
+      ],
+      "righe": [
+        [
+          90,
+          3,
+          2,
+          350
+        ]
+      ]
+    }
+  },
+  "T7.1": {
+    "letture": [
+      {
+        "colonne": [
+          "nome"
+        ],
+        "righe": [
+          [
+            "Tea"
+          ]
+        ]
+      }
+    ],
+    "riscontro": {
+      "colonne": [
+        "nome"
+      ],
+      "righe": []
+    }
+  },
+  "T7.2": {
+    "letture": [],
+    "variazioni": {
+      "prodotti": {
+        "prima": [
+          [
+            3,
+            "Quaderno",
+            "Carta",
+            350,
+            12
+          ],
+          [
+            4,
+            "Agenda",
+            "Carta",
+            1200,
+            5
+          ],
+          [
+            7,
+            "Blocco",
+            "Carta",
+            350,
+            20
+          ]
+        ],
+        "dopo": [
+          [
+            3,
+            "Quaderno",
+            "Carta",
+            350,
+            14
+          ],
+          [
+            4,
+            "Agenda",
+            "Carta",
+            1200,
+            7
+          ],
+          [
+            7,
+            "Blocco",
+            "Carta",
+            350,
+            22
+          ]
+        ]
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "scorte"
+      ],
+      "righe": [
+        [
+          3,
+          14
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          7,
+          22
+        ]
+      ]
+    }
+  },
+  "X29": {
+    "letture": [],
+    "variazioni": {
+      "categorie": {
+        "prima": [],
+        "dopo": []
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "cid",
+        "name",
+        "type",
+        "notnull",
+        "dflt_value",
+        "pk"
+      ],
+      "righe": [
+        [
+          0,
+          "id",
+          "INTEGER",
+          0,
+          null,
+          1
+        ],
+        [
+          1,
+          "nome",
+          "TEXT",
+          1,
+          null,
+          0
+        ]
+      ]
+    },
+    "prove_vincoli": [
+      {
+        "sql": "INSERT INTO categorie VALUES (1,'Est');",
+        "accettato": true
+      },
+      {
+        "sql": "INSERT INTO categorie VALUES (2,'Est');",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO categorie VALUES (3,NULL);",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO categorie VALUES (1,'Ovest');",
+        "accettato": false
+      }
+    ]
+  },
+  "E29.1": {
+    "letture": [],
+    "variazioni": {
+      "sedi": {
+        "prima": [],
+        "dopo": []
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "cid",
+        "name",
+        "type",
+        "notnull",
+        "dflt_value",
+        "pk"
+      ],
+      "righe": [
+        [
+          0,
+          "id",
+          "INTEGER",
+          0,
+          null,
+          1
+        ],
+        [
+          1,
+          "nome",
+          "TEXT",
+          1,
+          null,
+          0
+        ]
+      ]
+    },
+    "prove_vincoli": [
+      {
+        "sql": "INSERT INTO sedi VALUES (1,'Est');",
+        "accettato": true
+      },
+      {
+        "sql": "INSERT INTO sedi VALUES (2,'Est');",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO sedi VALUES (3,NULL);",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO sedi VALUES (1,'Ovest');",
+        "accettato": false
+      }
+    ]
+  },
+  "E29.2": {
+    "letture": [],
+    "variazioni": {
+      "note": {
+        "prima": [],
+        "dopo": []
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "id",
+        "seq",
+        "table",
+        "from",
+        "to",
+        "on_update",
+        "on_delete",
+        "match"
+      ],
+      "righe": [
+        [
+          0,
+          0,
+          "ticket",
+          "ticket_id",
+          "id",
+          "NO ACTION",
+          "NO ACTION",
+          "NONE"
+        ]
+      ]
+    },
+    "prove_vincoli": [
+      {
+        "sql": "INSERT INTO note VALUES (1,2,'ok');",
+        "accettato": true
+      },
+      {
+        "sql": "INSERT INTO note VALUES (2,500,'ok');",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO note VALUES (3,2,NULL);",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO note VALUES (4,NULL,'a');",
+        "accettato": false
+      }
+    ]
+  },
+  "E29.3": {
+    "letture": [],
+    "variazioni": {
+      "soglie": {
+        "prima": [],
+        "dopo": []
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "cid",
+        "name",
+        "type",
+        "notnull",
+        "dflt_value",
+        "pk"
+      ],
+      "righe": [
+        [
+          0,
+          "prodotto_id",
+          "INTEGER",
+          0,
+          null,
+          1
+        ],
+        [
+          1,
+          "minimo",
+          "INTEGER",
+          1,
+          null,
+          0
+        ]
+      ]
+    },
+    "prove_vincoli": [
+      {
+        "sql": "INSERT INTO soglie VALUES (1,0);",
+        "accettato": true
+      },
+      {
+        "sql": "INSERT INTO soglie VALUES (2,-1);",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO soglie VALUES (3,NULL);",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO soglie VALUES (900,1);",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO soglie VALUES (1,2);",
+        "accettato": false
+      }
+    ]
+  },
+  "X30": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "id",
+        "oggetto",
+        "priorita"
+      ],
+      "righe": [
+        [
+          2,
+          "Schermo nero",
+          1
+        ],
+        [
+          8,
+          "Disco pieno",
+          1
+        ],
+        [
+          9,
+          "Errore avvio",
+          1
+        ],
+        [
+          18,
+          "Errore rete",
+          1
+        ],
+        [
+          4,
+          "Errore stampa",
+          2
+        ],
+        [
+          12,
+          "Errore video",
+          2
+        ],
+        [
+          6,
+          "Aggiornamento",
+          3
+        ],
+        [
+          10,
+          "Nuova presa",
+          3
+        ]
+      ]
+    }
+  },
+  "E30.1": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "id",
+        "libro_id",
+        "scadenza"
+      ],
+      "righe": [
+        [
+          3,
+          5,
+          "2026-02-15"
+        ],
+        [
+          5,
+          2,
+          "2026-03-01"
+        ],
+        [
+          6,
+          4,
+          "2026-03-10"
+        ],
+        [
+          7,
+          1,
+          "2026-03-15"
+        ],
+        [
+          8,
+          7,
+          "2026-03-16"
+        ],
+        [
+          11,
+          6,
+          "2026-02-12"
+        ]
+      ]
+    }
+  },
+  "E30.2": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "id",
+        "nome",
+        "prezzo"
+      ],
+      "righe": [
+        [
+          1,
+          "Penna",
+          150
+        ],
+        [
+          2,
+          "Matita",
+          100
+        ],
+        [
+          3,
+          "Quaderno",
+          350
+        ],
+        [
+          4,
+          "Agenda",
+          1200
+        ],
+        [
+          5,
+          "Zaino",
+          3500
+        ],
+        [
+          7,
+          "Blocco",
+          350
+        ],
+        [
+          8,
+          "Righello",
+          200
+        ],
+        [
+          9,
+          "Pennello",
+          500
+        ],
+        [
+          10,
+          "Cartella",
+          1200
+        ],
+        [
+          22,
+          "Portapenne",
+          4200
+        ]
+      ]
+    }
+  },
+  "E30.3": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "tecnico_id",
+        "n"
+      ],
+      "righe": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          8,
+          1
+        ]
+      ]
+    }
+  },
+  "X31": {
+    "letture": [],
+    "controllo_stabile": "PRAGMA index_info(idx_ordini_cliente_data)",
+    "riscontro": {
+      "colonne": [
+        "seqno",
+        "cid",
+        "name"
+      ],
+      "righe": [
+        [
+          0,
+          1,
+          "cliente_id"
+        ],
+        [
+          1,
+          2,
+          "data"
+        ]
+      ]
+    },
+    "indici": {
+      "idx_ordini_cliente_data": [
+        "cliente_id",
+        "data"
+      ]
+    }
+  },
+  "E31.1": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "seqno",
+        "cid",
+        "name"
+      ],
+      "righe": [
+        [
+          0,
+          2,
+          "libro_id"
+        ]
+      ]
+    },
+    "indici": {
+      "idx_prestiti_libro": [
+        "libro_id"
+      ]
+    }
+  },
+  "E31.2": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "seqno",
+        "cid",
+        "name"
+      ],
+      "righe": [
+        [
+          0,
+          2,
+          "area"
+        ],
+        [
+          1,
+          3,
+          "priorita"
+        ]
+      ]
+    },
+    "indici": {
+      "idx_ticket_area_p": [
+        "area",
+        "priorita"
+      ]
+    }
+  },
+  "E31.3": {
+    "letture": [],
+    "controllo_stabile": "PRAGMA index_info(idx_prodotti_cat_p)",
+    "riscontro": {
+      "colonne": [
+        "seqno",
+        "cid",
+        "name"
+      ],
+      "righe": [
+        [
+          0,
+          2,
+          "categoria"
+        ],
+        [
+          1,
+          3,
+          "prezzo"
+        ]
+      ]
+    },
+    "indici": {
+      "idx_prodotti_cat_p": [
+        "categoria",
+        "prezzo"
+      ]
+    }
+  },
+  "X32": {
+    "letture": [
+      {
+        "colonne": [
+          "categoria",
+          "nome",
+          "posto"
+        ],
+        "righe": [
+          [
+            "Accessori",
+            "Portapenne",
+            1
+          ],
+          [
+            "Accessori",
+            "Zaino",
+            2
+          ],
+          [
+            "Accessori",
+            "Cartella",
+            3
+          ],
+          [
+            "Accessori",
+            "Astuccio",
+            4
+          ],
+          [
+            "Carta",
+            "Agenda",
+            1
+          ],
+          [
+            "Carta",
+            "Quaderno",
+            2
+          ],
+          [
+            "Carta",
+            "Blocco",
+            3
+          ],
+          [
+            "Disegno",
+            "Pennello",
+            1
+          ],
+          [
+            "Disegno",
+            "Righello",
+            2
+          ],
+          [
+            "Scrittura",
+            "Penna blu",
+            1
+          ],
+          [
+            "Scrittura",
+            "Penna",
+            2
+          ],
+          [
+            "Scrittura",
+            "Matita",
+            3
+          ]
+        ]
+      }
+    ]
+  },
+  "E32.1": {
+    "letture": [
+      {
+        "colonne": [
+          "area",
+          "id",
+          "pos"
+        ],
+        "righe": [
+          [
+            "Hardware",
+            2,
+            1
+          ],
+          [
+            "Hardware",
+            19,
+            2
+          ],
+          [
+            "Hardware",
+            3,
+            3
+          ],
+          [
+            "Hardware",
+            8,
+            4
+          ],
+          [
+            "Hardware",
+            11,
+            5
+          ],
+          [
+            "Rete",
+            1,
+            1
+          ],
+          [
+            "Rete",
+            5,
+            2
+          ],
+          [
+            "Rete",
+            7,
+            3
+          ],
+          [
+            "Rete",
+            18,
+            4
+          ],
+          [
+            "Rete",
+            10,
+            5
+          ],
+          [
+            "Software",
+            4,
+            1
+          ],
+          [
+            "Software",
+            6,
+            2
+          ],
+          [
+            "Software",
+            9,
+            3
+          ],
+          [
+            "Software",
+            12,
+            4
+          ]
+        ]
+      }
+    ]
+  },
+  "E32.2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "cumulata"
+        ],
+        "righe": [
+          [
+            1,
+            40
+          ],
+          [
+            2,
+            48
+          ],
+          [
+            3,
+            60
+          ],
+          [
+            4,
+            65
+          ],
+          [
+            5,
+            67
+          ],
+          [
+            6,
+            67
+          ],
+          [
+            7,
+            87
+          ],
+          [
+            8,
+            96
+          ],
+          [
+            9,
+            101
+          ],
+          [
+            10,
+            107
+          ],
+          [
+            14,
+            107
+          ],
+          [
+            22,
+            110
+          ]
+        ]
+      }
+    ]
+  },
+  "E32.3": {
+    "letture": [
+      {
+        "colonne": [
+          "genere",
+          "id",
+          "titolo"
+        ],
+        "righe": [
+          [
+            "Giallo",
+            2,
+            "Il ponte"
+          ],
+          [
+            "Poesia",
+            11,
+            "Versi"
+          ],
+          [
+            "Romanzo",
+            8,
+            "La baia"
+          ],
+          [
+            "Saggio",
+            4,
+            "Orbite"
+          ]
+        ]
+      }
+    ]
+  },
+  "T8.1": {
+    "letture": [],
+    "riscontro": {
+      "colonne": [
+        "ordine_id",
+        "cent"
+      ],
+      "righe": [
+        [
+          1,
+          960
+        ],
+        [
+          2,
+          3700
+        ],
+        [
+          4,
+          1300
+        ],
+        [
+          6,
+          1750
+        ],
+        [
+          7,
+          650
+        ],
+        [
+          9,
+          3650
+        ],
+        [
+          12,
+          1900
+        ],
+        [
+          20,
+          600
+        ],
+        [
+          21,
+          1200
+        ]
+      ]
+    }
+  },
+  "T8.2": {
+    "letture": [
+      {
+        "colonne": [
+          "area",
+          "id",
+          "oggetto"
+        ],
+        "righe": [
+          [
+            "Hardware",
+            2,
+            "Schermo nero"
+          ],
+          [
+            "Rete",
+            18,
+            "Errore rete"
+          ],
+          [
+            "Software",
+            4,
+            "Errore stampa"
+          ]
+        ]
+      }
+    ]
+  },
+  "F1": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "oggetto",
+          "apertura"
+        ],
+        "righe": [
+          [
+            2,
+            "Schermo nero",
+            "2026-02-01"
+          ],
+          [
+            8,
+            "Disco pieno",
+            "2026-03-01"
+          ],
+          [
+            9,
+            "Errore avvio",
+            "2026-03-01"
+          ],
+          [
+            18,
+            "Errore rete",
+            "2026-03-03"
+          ]
+        ]
+      }
+    ]
+  },
+  "F2": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "referente",
+          "giorni"
+        ],
+        "righe": [
+          [
+            2,
+            "Luca",
+            37.0
+          ],
+          [
+            4,
+            "da assegnare",
+            27.0
+          ],
+          [
+            6,
+            "Marco",
+            13.0
+          ],
+          [
+            8,
+            "Anna",
+            9.0
+          ],
+          [
+            9,
+            "Anna",
+            9.0
+          ],
+          [
+            10,
+            "Eva",
+            6.0
+          ],
+          [
+            12,
+            "Anna",
+            3.0
+          ],
+          [
+            18,
+            "Anna",
+            7.0
+          ]
+        ]
+      }
+    ]
+  },
+  "F3": {
+    "letture": [
+      {
+        "colonne": [
+          "area",
+          "n",
+          "aperte",
+          "pct"
+        ],
+        "righe": [
+          [
+            "Hardware",
+            3,
+            1,
+            33.3
+          ],
+          [
+            "Rete",
+            2,
+            0,
+            0.0
+          ],
+          [
+            "Software",
+            2,
+            2,
+            100.0
+          ]
+        ]
+      }
+    ]
+  },
+  "F4": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "n",
+          "minuti"
+        ],
+        "righe": [
+          [
+            1,
+            5,
+            250
+          ],
+          [
+            2,
+            4,
+            90
+          ],
+          [
+            3,
+            2,
+            10
+          ],
+          [
+            4,
+            1,
+            15
+          ],
+          [
+            5,
+            0,
+            0
+          ],
+          [
+            8,
+            1,
+            45
+          ]
+        ]
+      }
+    ]
+  },
+  "F5": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "oggetto"
+        ],
+        "righe": [
+          [
+            2,
+            "Schermo nero"
+          ],
+          [
+            8,
+            "Disco pieno"
+          ],
+          [
+            12,
+            "Errore video"
+          ],
+          [
+            18,
+            "Errore rete"
+          ]
+        ]
+      }
+    ]
+  },
+  "F6": {
+    "letture": [
+      {
+        "colonne": [
+          "id",
+          "tecnico_id"
+        ],
+        "righe": [
+          [
+            9,
+            1
+          ]
+        ]
+      }
+    ],
+    "riscontro": {
+      "colonne": [
+        "id",
+        "tecnico_id"
+      ],
+      "righe": [
+        [
+          9,
+          1
+        ]
+      ]
+    }
+  },
+  "F7": {
+    "letture": [],
+    "variazioni": {
+      "controlli": {
+        "prima": [],
+        "dopo": []
+      }
+    },
+    "riscontro": {
+      "colonne": [
+        "seqno",
+        "cid",
+        "name"
+      ],
+      "righe": [
+        [
+          0,
+          1,
+          "ticket_id"
+        ]
+      ]
+    },
+    "indici": {
+      "idx_controlli_ticket": [
+        "ticket_id"
+      ]
+    },
+    "prove_vincoli": [
+      {
+        "sql": "INSERT INTO controlli VALUES (1,1,'ok');",
+        "accettato": true
+      },
+      {
+        "sql": "INSERT INTO controlli VALUES (2,1,'forse');",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO controlli VALUES (3,999,'ok');",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO controlli VALUES (4,1,NULL);",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO controlli VALUES (5,NULL,'ok');",
+        "accettato": false
+      },
+      {
+        "sql": "INSERT INTO controlli VALUES (1,1,'ko');",
+        "accettato": false
+      }
+    ]
+  },
+  "F8": {
+    "letture": [
+      {
+        "colonne": [
+          "tecnico_id",
+          "id",
+          "minuti"
+        ],
+        "righe": [
+          [
+            1,
+            5,
+            90
+          ],
+          [
+            2,
+            2,
+            45
+          ],
+          [
+            3,
+            3,
+            10
+          ],
+          [
+            4,
+            6,
+            15
+          ],
+          [
+            8,
+            18,
+            45
+          ]
+        ]
+      }
+    ]
+  }
+}
