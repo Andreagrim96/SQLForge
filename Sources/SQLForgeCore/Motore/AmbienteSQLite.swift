@@ -76,11 +76,11 @@ enum AmbienteSQLite {
 public struct ErroreMotore: Error, LocalizedError, Sendable {
     public let messaggio: String
     public var errorDescription: String? { messaggio }
+
+    public init(messaggio: String) { self.messaggio = messaggio }
 }
 
 /// Informazioni sul motore usato dall'app.
 public enum MotoreSQL {
     public static var versione: String { AmbienteSQLite.versione }
-    /// La versione minima dichiarata dal corso è la 3.35.
-    public static var compatibile: Bool { sqlite3_libversion_number() >= 3_035_000 }
 }

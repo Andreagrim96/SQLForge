@@ -100,6 +100,23 @@ public struct ProgressoEsercizio: Codable, Hashable, Sendable {
         return risposte.reversed()
     }
 
+    /// L'ultima verifica chiesta proprio su questo testo.
+    public func ultimoTentativo(con sql: String) -> Tentativo? {
+        cicli.reversed().lazy.compactMap { $0.tentativi.last { $0.sql == sql } }.first
+    }
+
+    /// Vero se l'esercizio è svolto solo grazie all'autovalutazione, senza una risposta che il
+    /// programma abbia riconosciuto corretta.
+    public var soloDichiarato: Bool { stato == .autonomo && !cicli.contains { $0.autonomo && !$0.dichiarato } }
+
+    /// Vero se l'utente ha confermato con l'autovalutazione proprio questa risposta.
+    public func confermata(_ sql: String) -> Bool {
+        cicli.contains { ciclo in
+            guard ciclo.dichiarato, let superato = ciclo.superato else { return false }
+            return ciclo.tentativi.last { $0.data <= superato }?.sql == sql
+        }
+    }
+
     public var stato: Stato {
         if cicli.contains(where: \.autonomo) { return .autonomo }
         if cicli.contains(where: { $0.superato != nil }) { return .conSoluzione }
@@ -181,7 +198,14 @@ public struct ProgressoVerifica: Codable, Hashable, Sendable {
 
     public var superata: Bool { consegne.contains { $0.esito.stato.raggiunta } }
     public var ultima: Consegna? { consegne.last }
-    public var migliore: Consegna? { consegne.max { $0.esito.totale < $1.esito.totale } }
+    /// La consegna che rappresenta la prova. Averla superata conta più dei punti: all'esame si può
+    /// arrivare a 38 su 40 e non superarlo, perché manca un requisito.
+    public var migliore: Consegna? {
+        consegne.max {
+            $0.esito.stato.raggiunta == $1.esito.stato.raggiunta
+                ? $0.esito.totale < $1.esito.totale : $1.esito.stato.raggiunta
+        }
+    }
 }
 
 public struct ComandoEseguito: Codable, Hashable, Sendable, Identifiable {
@@ -201,6 +225,9 @@ public struct ComandoEseguito: Codable, Hashable, Sendable, Identifiable {
 }
 
 public struct ProgressoSimulatore: Codable, Hashable, Sendable {
+    /// Il nome con cui si ricorda l'archivio vuoto, che non è fra quelli del corso.
+    public static let vuoto = "vuoto"
+
     public var archivio = "negozio"
     public var serie: SerieDati = .iniziale
     /// Un testo per ogni archivio, così cambiando scenario non si perde nulla.
@@ -208,6 +235,9 @@ public struct ProgressoSimulatore: Codable, Hashable, Sendable {
     public var cronologia: [ComandoEseguito] = []
 
     public init() {}
+
+    /// Il database da aprire. Assente per l'archivio vuoto.
+    public var database: String? { archivio == Self.vuoto ? nil : archivio }
 
     public mutating func registra(_ comando: ComandoEseguito) {
         if let ultimo = cronologia.last, ultimo.sql == comando.sql, ultimo.archivio == comando.archivio {
@@ -293,6 +323,11 @@ public struct Progressi: Codable, Hashable, Sendable {
         return prossimaLezione(corso, regole: regole)
     }
 
-    /// Vero finché l'utente non ha fatto nulla: gli si propongono l'introduzione e poi L01.
+    /// Vero finché il percorso non è cominciato: si propongono l'introduzione e poi L01.
     public var primaVolta: Bool { introduzioneLetta == nil && lezioniAperte.isEmpty }
+
+    /// Vero se non c'è ancora niente da conservare.
+    public var vuoti: Bool {
+        primaVolta && esempi.isEmpty && esercizi.isEmpty && verifiche.isEmpty && simulatore == ProgressoSimulatore()
+    }
 }

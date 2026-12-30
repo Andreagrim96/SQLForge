@@ -112,7 +112,7 @@ struct EditorAppunti: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let vista = VistaAppunti(frame: .zero)
-        vista.delegate = context.coordinator
+        context.coordinator.segui(vista)
         vista.comandi = comandi
         vista.isRichText = true
         vista.importsGraphics = false
@@ -150,37 +150,53 @@ struct EditorAppunti: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinatore: NSObject, NSTextViewDelegate {
+    final class Coordinatore: NSObject, NSTextViewDelegate, NSTextStorageDelegate {
         var genitore: EditorAppunti
         private(set) var id: UUID?
         private(set) var scritto = Data()
+        private weak var vista: NSTextView?
+        /// Solo di questo appunto: annullare qui non tocca gli altri testi della finestra, e viceversa.
+        private let annullamenti = UndoManager()
 
         init(_ genitore: EditorAppunti) { self.genitore = genitore }
+
+        func segui(_ vista: NSTextView) {
+            self.vista = vista
+            vista.delegate = self
+            vista.textStorage?.delegate = self
+            // Quando si annulla o si ripristina la vista non chiama `textDidChange`, ma ciò che torna a
+            // video va salvato lo stesso.
+            for avviso in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+                NotificationCenter.default.addObserver(self, selector: #selector(registra), name: avviso, object: annullamenti)
+            }
+        }
 
         func carica(_ appunto: Appunto, in vista: NSTextView) {
             id = appunto.id
             scritto = appunto.rtf
-            let testo = NSMutableAttributedString(attributedString: appunto.contenuto)
-            Self.adatta(testo)
+            let testo = appunto.contenuto
             vista.textStorage?.setAttributedString(testo)
             vista.typingAttributes = testo.length > 0
-                ? testo.attributes(at: testo.length - 1, effectiveRange: nil) : FormatoAppunti.corpo
-            vista.undoManager?.removeAllActions()
+                ? vista.textStorage?.attributes(at: testo.length - 1, effectiveRange: nil) ?? [:] : FormatoAppunti.corpo
+            annullamenti.removeAllActions()
         }
 
-        /// I colori seguono l'aspetto chiaro o scuro: quelli incollati da altri programmi si perdono.
-        static func adatta(_ testo: NSMutableAttributedString) {
-            let tutto = NSRange(location: 0, length: testo.length)
-            testo.addAttribute(.foregroundColor, value: NSColor.textColor, range: tutto)
-            testo.removeAttribute(.backgroundColor, range: tutto)
-        }
+        func undoManager(for vista: NSTextView) -> UndoManager? { annullamenti }
 
-        func textDidChange(_ notification: Notification) {
-            guard let vista = notification.object as? NSTextView, !vista.hasMarkedText(),
-                  let deposito = vista.textStorage else { return }
-            let rtf = deposito.rtf ?? Data()
+        func textDidChange(_ notification: Notification) { registra() }
+
+        @objc private func registra() {
+            // Durante la composizione di un carattere accentato il testo non è ancora quello definitivo.
+            guard let vista, !vista.hasMarkedText(), let deposito = vista.textStorage,
+                  let rtf = deposito.rtf, rtf != scritto else { return }
             scritto = rtf
             genitore.cambia(rtf, deposito.string)
+        }
+
+        /// Ciò che entra da altri programmi, comunque arrivi, prende i colori dell'app.
+        nonisolated func textStorage(_ deposito: NSTextStorage, willProcessEditing modifiche: NSTextStorageEditActions,
+                                     range: NSRange, changeInLength: Int) {
+            FormatoAppunti.adatta(deposito, in: range)
         }
     }
 }
@@ -204,13 +220,16 @@ final class VistaAppunti: NSTextView {
     }
 
     override func paste(_ sender: Any?) {
-        let inizio = selectedRange().location
-        super.paste(sender)
-        guard let deposito = textStorage, deposito.length > 0 else { return }
-        let incollato = NSRange(location: min(inizio, deposito.length), length: max(0, selectedRange().location - inizio))
-        deposito.addAttribute(.foregroundColor, value: NSColor.textColor, range: incollato)
-        deposito.removeAttribute(.backgroundColor, range: incollato)
-        didChangeText()
+        if !incollaFormattato(da: .general) { super.paste(sender) }
+    }
+
+    /// Il testo formattato entra con gli elenchi già riscritti come quelli dell'app.
+    /// - Returns: falso se c'è solo testo semplice, che prende lo stile del punto in cui si incolla.
+    func incollaFormattato(da banco: NSPasteboard) -> Bool {
+        guard banco.availableType(from: [.rtfd, .rtf, .html]) != nil,
+              let testo = banco.readObjects(forClasses: [NSAttributedString.self])?.first as? NSAttributedString else { return false }
+        insertText(FormatoAppunti.pulito(testo), replacementRange: selectedRange())
+        return true
     }
 
     /// Negli elenchi la riga nuova riceve il suo punto. Una riga vuota chiude l'elenco.
@@ -218,11 +237,12 @@ final class VistaAppunti: NSTextView {
         let testo = string as NSString
         let riga = testo.paragraphRange(for: selectedRange())
         let contenuto = testo.substring(with: riga).trimmingCharacters(in: .newlines)
-        guard contenuto.hasPrefix(Self.punto) else { return super.insertNewline(sender) }
-        if contenuto == Self.punto {
+        let punto = contenuto.prefix { $0 == " " } + Self.punto
+        guard contenuto.hasPrefix(punto) else { return super.insertNewline(sender) }
+        if contenuto == punto {
             insertText("", replacementRange: NSRange(location: riga.location, length: (contenuto as NSString).length))
         } else {
-            insertText("\n" + Self.punto, replacementRange: selectedRange())
+            insertText("\n" + punto, replacementRange: selectedRange())
         }
     }
 }

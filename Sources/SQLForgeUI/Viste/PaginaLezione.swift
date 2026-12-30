@@ -20,35 +20,10 @@ struct PaginaLezione: View {
             VStack(spacing: 0) {
                 indice(scorri)
                 Divider()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 34) {
-                        intestazione.id("inizio")
-                        teoria.modifier(PuntoLezione(id: "teoria"))
-                        VStack(alignment: .leading, spacing: 14) {
-                            TitoloSezione("Esempio guidato")
-                            SchedaEsempio(lezione: lezione, modello: modello)
-                        }
-                        .modifier(PuntoLezione(id: "esempio"))
-                        Avviso(.attenzione, "Attenzione", lezione.attenzione)
-                            .modifier(PuntoLezione(id: "attenzione"))
-                        VStack(alignment: .leading, spacing: 8) {
-                            TitoloSezione("Esercizi")
-                            Text("Tre prove, ciascuna su una propria copia dei dati. «Esegui» mostra il risultato, «Verifica» lo corregge.")
-                                .font(.system(size: 14)).foregroundStyle(Colori.secondario)
-                        }
-                        .padding(.bottom, -14)
-                        ForEach(lezione.esercizi) { esercizio in
-                            SchedaEsercizio(lezione: lezione, esercizio: esercizio, modello: modello)
-                                .modifier(PuntoLezione(id: esercizio.id))
-                        }
-                        conclusione
-                    }
-                    .frame(maxWidth: Misure.colonna, alignment: .leading)
-                    .padding(.horizontal, 36)
-                    .padding(.vertical, 30)
-                    .frame(maxWidth: .infinity)
+                GeometryReader { finestra in
+                    ScrollView { contenuto(finestra.size.height) }
+                        .coordinateSpace(name: PuntoLezione.spazio)
                 }
-                .coordinateSpace(name: PuntoLezione.spazio)
                 .onPreferenceChange(PosizioniSezioni.self) { posizioni in
                     let attuale = sezioni.last { (posizioni[$0.id] ?? .infinity) < 140 }?.id ?? "teoria"
                     guard attuale != sezione else { return }
@@ -61,6 +36,8 @@ struct PaginaLezione: View {
                 modello.archivioInVista = lezione.esempio.database
                 guard let punto = modello.puntoRichiesto else { return }
                 modello.puntoRichiesto = nil
+                // All'inizio della teoria la pagina è già dove serve, con il titolo in vista.
+                guard punto != "teoria" else { return }
                 // La posizione è nota solo dopo la prima disposizione della pagina.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { scorri.scrollTo(PuntoLezione.ancora(punto), anchor: .top) }
             }
@@ -68,6 +45,38 @@ struct PaginaLezione: View {
     }
 
     // MARK: Parti
+
+    /// - Parameter visibile: l'altezza della parte di pagina che si vede.
+    private func contenuto(_ visibile: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 34) {
+            intestazione.id("inizio")
+            teoria.modifier(PuntoLezione(id: "teoria"))
+            VStack(alignment: .leading, spacing: 14) {
+                TitoloSezione("Esempio guidato")
+                SchedaEsempio(lezione: lezione, modello: modello)
+            }
+            .modifier(PuntoLezione(id: "esempio"))
+            Avviso(.attenzione, "Attenzione", lezione.attenzione)
+                .modifier(PuntoLezione(id: "attenzione"))
+            VStack(alignment: .leading, spacing: 8) {
+                TitoloSezione("Esercizi")
+                Text("Tre prove, ciascuna su una propria copia dei dati. «Esegui» mostra il risultato, «Verifica» lo corregge.")
+                    .font(.system(size: 14)).foregroundStyle(Colori.secondario)
+            }
+            .padding(.bottom, -14)
+            ForEach(lezione.esercizi) { esercizio in
+                SchedaEsercizio(lezione: lezione, esercizio: esercizio, modello: modello)
+                    .modifier(PuntoLezione(id: esercizio.id))
+            }
+            conclusione
+        }
+        .frame(maxWidth: Misure.colonna, alignment: .leading)
+        .padding(.horizontal, 36)
+        .padding(.top, 30)
+        // In una finestra alta resta spazio sotto, così anche l'ultimo esercizio arriva in cima.
+        .padding(.bottom, max(30, visibile - 560))
+        .frame(maxWidth: .infinity)
+    }
 
     /// Le parti della lezione, sempre a portata di mano. In una finestra stretta gli esercizi si
     /// riducono al numero.

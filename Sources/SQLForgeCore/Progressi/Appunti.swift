@@ -24,13 +24,17 @@ public struct Appunto: Codable, Hashable, Sendable, Identifiable {
 
     public var vuoto: Bool { testo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-    /// Cerca in titolo e testo ignorando maiuscole e accenti.
-    public func contiene(_ ricerca: String) -> Bool {
-        let parole = ricerca.split(separator: " ")
-        return parole.allSatisfy { parola in
-            [titolo, testo].contains {
-                $0.range(of: parola, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-            }
+    public func contiene(_ ricerca: String) -> Bool { [titolo, testo].contengono(ricerca) }
+}
+
+extension [String] {
+    /// Vero se ogni parola cercata compare in almeno uno dei testi. Maiuscole, accenti e forma
+    /// dell'apostrofo non contano: il corso scrive ’, la tastiera '.
+    public func contengono(_ ricerca: String) -> Bool {
+        func semplice(_ testo: String) -> String { testo.replacingOccurrences(of: "’", with: "'") }
+        let testi = map(semplice)
+        return semplice(ricerca).split(whereSeparator: \.isWhitespace).allSatisfy { parola in
+            testi.contains { $0.range(of: parola, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
         }
     }
 }

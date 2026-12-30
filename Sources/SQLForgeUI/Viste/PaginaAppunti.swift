@@ -151,7 +151,8 @@ struct FoglioAppunto: View {
                     if let lezione = appunto.lezione {
                         Button("Apri") { modello.vai(.lezione(lezione)) }.help("Apri la lezione collegata")
                     }
-                    Button { modello.stampa { $0.appunti([appunto]) } } label: { Image(systemName: "printer") }
+                    // Dal modello e non da qui: questa vista si aggiorna solo quando si smette di scrivere.
+                    Button { modello.stampa { $0.appunti(modello.appunti.filter { $0.id == appunto.id }) } } label: { Image(systemName: "printer") }
                         .help("Stampa l’appunto").accessibilityLabel("Stampa l’appunto")
                     Button { chiediElimina = true } label: { Image(systemName: "trash") }
                         .help("Elimina l’appunto").accessibilityLabel("Elimina l’appunto")

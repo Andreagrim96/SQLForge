@@ -114,6 +114,9 @@ public struct EsitoVerifica: Codable, Hashable, Sendable {
         self.serie.first { $0.serie == serie }
     }
 
+    /// La prima serie su cui la risposta si è interrotta. Di solito l'errore è lo stesso su entrambe.
+    public var interrotta: EsitoSerie? { serie.first { $0.errore != nil } }
+
     /// Una frase che riassume la correzione.
     public var sintesi: String {
         switch giudizio {
@@ -136,4 +139,25 @@ public struct ElementiPunteggio: Codable, Hashable, Sendable {
     public var risultatoVariante: StatoCriterio
     /// Motivo mostrato accanto a ciascun punto.
     public var motivi: [String: String]
+}
+
+extension String {
+    /// Per continuare una frase dopo i due punti. Le parole tutte maiuscole restano come sono.
+    var conInizialeMinuscola: String {
+        dropFirst().first?.isUppercase == true ? self : prefix(1).lowercased() + dropFirst()
+    }
+}
+
+extension [String] {
+    /// «id», «id e nome», «id, nome e citta».
+    var inParole: String {
+        guard let ultimo = last, count > 1 else { return first ?? "" }
+        return dropLast().joined(separator: ", ") + " e " + ultimo
+    }
+
+    /// Ogni voce una volta sola, nell’ordine in cui compare.
+    var senzaRipetizioni: [String] {
+        var viste: Set<String> = []
+        return filter { viste.insert($0).inserted }
+    }
 }

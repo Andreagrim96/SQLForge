@@ -9,6 +9,9 @@ struct ConfrontoLettura {
         case arrotondamento
         case numeriComeTesto
         case ripetizioni(mancanti: Int, inPiu: Int)
+        /// Le righe sono tante quante ne servono, ma alcune contengono valori diversi. La colonna c’è
+        /// solo quando è una: per nome, oppure per posizione se il nome è un calcolo.
+        case valori(righe: Int, su: Int, colonna: String?)
         case righe(mancanti: Int, inPiu: Int)
     }
 
@@ -16,12 +19,14 @@ struct ConfrontoLettura {
     /// Le righe sono nella sequenza attesa. Ha senso solo quando `differenza` è `.nessuna`.
     let stessaSequenza: Bool
 
-    init(_ trovata: Tabella, _ attesa: Tabella, decimali: Int?) {
+    /// - Parameter arrotondata: la risposta usa ROUND, quindi le cifre possono essere meno del dovuto.
+    init(_ trovata: Tabella, _ attesa: Tabella, decimali: Int?, arrotondata: Bool = false) {
         stessaSequenza = Confronto.stessaSequenza(trovata.righe, attesa.righe) && !trovata.troncata
-        differenza = Self.differenza(trovata, attesa, decimali)
+        differenza = Self.differenza(trovata, attesa, decimali, arrotondata)
     }
 
-    private static func differenza(_ trovata: Tabella, _ attesa: Tabella, _ decimali: Int?) -> Differenza {
+    private static func differenza(_ trovata: Tabella, _ attesa: Tabella, _ decimali: Int?,
+                                   _ arrotondata: Bool) -> Differenza {
         guard trovata.colonne.count == attesa.colonne.count else {
             return .numeroColonne(attese: attesa.colonne.count, trovate: trovata.colonne.count)
         }
@@ -34,7 +39,8 @@ struct ConfrontoLettura {
         if inPiu.isEmpty, mancanti.isEmpty { return .nessuna }
 
         if let decimali, trovata.righe.count == attesa.righe.count,
-           Confronto.stesseRighe(arrotonda(trovata.righe, decimali), attesa.righe) {
+           Confronto.stesseRighe(arrotonda(trovata.righe, decimali), attesa.righe)
+            || arrotondata && menoCifre(trovata.righe, attesa.righe, decimali) {
             return .arrotondamento
         }
         if attesa.colonne.count > 1,
@@ -50,7 +56,43 @@ struct ConfrontoLettura {
         if distinteTrovate == distinteAttese {
             return .ripetizioni(mancanti: mancanti.count, inPiu: inPiu.count)
         }
+        if trovata.righe.count == attesa.righe.count {
+            return .valori(righe: inPiu.count, su: trovata.righe.count, colonna: colonnaSbagliata(trovata, attesa))
+        }
         return .righe(mancanti: mancanti.count, inPiu: inPiu.count)
+    }
+
+    /// L’unica colonna con valori diversi: senza quella, il resto coincide.
+    private static func colonnaSbagliata(_ trovata: Tabella, _ attesa: Tabella) -> String? {
+        // Un elenco di soli nomi con un nome diverso ha una riga sbagliata, non un valore sbagliato.
+        guard attesa.colonne.count > 1 || attesa.righe.count == 1 else { return nil }
+        func senza(_ i: Int, _ righe: [[ValoreSQL]]) -> [[ValoreSQL]] {
+            righe.map { riga in riga.indices.filter { $0 != i }.map { riga[$0] } }
+        }
+        guard let i = attesa.colonne.indices.first(where: {
+            Confronto.stesseRighe(senza($0, trovata.righe), senza($0, attesa.righe))
+        }) else { return nil }
+        let nome = trovata.colonne[i]
+        return nome.wholeMatch(of: #/[\p{L}_][\p{L}\d_]*/#) == nil ? "\(i + 1)" : nome
+    }
+
+    /// Vero se i valori sono quelli attesi, arrotondati a meno cifre del richiesto.
+    private static func menoCifre(_ trovate: [[ValoreSQL]], _ attese: [[ValoreSQL]], _ decimali: Int) -> Bool {
+        guard let cifre = (0..<decimali).first(where: { Confronto.stesseRighe(arrotonda(trovate, $0), trovate) })
+        else { return false }
+        // I valori attesi sono già arrotondati: i due scarti si sommano.
+        let margine = 0.5 * (pow(10, -Double(cifre)) + pow(10, -Double(decimali))) + 1e-9
+        var residue = attese
+        return trovate.allSatisfy { riga in
+            guard let i = residue.firstIndex(where: { attesa in
+                zip(riga, attesa).allSatisfy { a, b in
+                    if case .reale(let x) = a, case .reale(let y) = b { return abs(x - y) <= margine }
+                    return a.equivale(a: b)
+                }
+            }) else { return false }
+            residue.remove(at: i)
+            return true
+        }
     }
 
     static func arrotonda(_ righe: [[ValoreSQL]], _ decimali: Int) -> [[ValoreSQL]] {
@@ -73,7 +115,7 @@ struct ConfrontoLettura {
     }
 
     /// Spiega la differenza senza rivelare i valori attesi.
-    static func descrivi(_ differenza: Differenza, colonne: [String]) -> String {
+    static func descrivi(_ differenza: Differenza) -> String {
         func righe(_ n: Int) -> String { n == 1 ? "1 riga" : "\(n) righe" }
         switch differenza {
         case .nessuna:
@@ -84,7 +126,7 @@ struct ConfrontoLettura {
         case .ordineColonne:
             return "I valori ci sono tutti, ma le colonne non sono nell’ordine della consegna."
         case .arrotondamento:
-            return "I valori sono giusti, ma manca l’arrotondamento richiesto."
+            return "I valori sono giusti, ma l’arrotondamento non è quello richiesto."
         case .numeriComeTesto:
             return "I valori sembrano giusti, ma alcuni sono testo mentre dovrebbero essere numeri, o viceversa."
         case .ripetizioni(let mancanti, let inPiu):
@@ -93,8 +135,19 @@ struct ConfrontoLettura {
                     + "Qui le righe uguali vanno conservate."
             }
             return "Alcune righe compaiono troppe volte: \(righe(inPiu)) in più."
+        case .valori(_, 1, let colonna):
+            return "La riga è una sola, come richiesto, ma "
+                + (colonna.map { "la colonna \($0) non ha il valore giusto." } ?? "i valori non sono quelli giusti.")
+        case .valori(let n, _, let colonna?):
+            return "Il numero di righe è giusto, ma in \(righe(n)) la colonna \(colonna) ha un valore diverso "
+                + "da quello richiesto."
+        case .valori(let n, _, nil):
+            return "Il numero di righe è giusto, ma \(righe(n)) non "
+                + "\(n == 1 ? "corrisponde" : "corrispondono") alla consegna."
         case .righe(let mancanti, let inPiu):
-            if mancanti == 0 { return "Ci sono \(righe(inPiu)) in più rispetto alla consegna." }
+            if mancanti == 0 {
+                return "\(inPiu == 1 ? "C’è 1 riga" : "Ci sono \(inPiu) righe") in più rispetto alla consegna."
+            }
             if inPiu == 0 {
                 return mancanti == 1 ? "Manca 1 riga richiesta dalla consegna."
                     : "Mancano \(mancanti) righe richieste dalla consegna."

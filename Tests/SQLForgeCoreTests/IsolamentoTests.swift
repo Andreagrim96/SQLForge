@@ -60,15 +60,6 @@ private func sessioneConLimite(_ secondi: Double, _ politica: PoliticaSQL = .lab
         database: "negozio", politica: politica, limiti: LimitiEsecuzione(secondi: secondi))
 }
 
-/// Preme «Interrompi» da un altro thread, come fa l'interfaccia. Il thread è dedicato: nella coda
-/// globale la richiesta aspetterebbe che si liberi un core occupato dalle altre prove.
-private func interrompi(_ sessione: SessioneSQL, fra attesa: Double) {
-    Thread.detachNewThread {
-        Thread.sleep(forTimeInterval: attesa)
-        sessione.interrompi()
-    }
-}
-
 /// Esegue il lavoro su un thread secondario con la pila predefinita di 512 KB, come quelli usati da
 /// `Task` e dalle code di GCD, e ne aspetta la fine.
 func suThreadSecondario(_ lavoro: @escaping () -> Void) {
@@ -932,7 +923,7 @@ struct ConcorrenzaTests {
 
     @Test("Interrompere una sessione non ferma le altre")
     func interruzioneMirata() throws {
-        let ferma = try sessioneConLimite(20, .lettura), libera = try sessioneConLimite(20, .lettura)
+        let ferma = try sessioneConLimite(20 * lentezza, .lettura), libera = try sessioneConLimite(20 * lentezza, .lettura)
         let esiti = Raccolta<(String, EsitoEsecuzione)>()
         interrompi(ferma, fra: 0.2)
         DispatchQueue.concurrentPerform(iterations: 2) { i in

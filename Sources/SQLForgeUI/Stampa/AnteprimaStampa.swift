@@ -100,6 +100,7 @@ struct TitoloDocumento: View {
 
 /// Il foglio con l'anteprima, aperto dalle pagine che stampano un solo documento.
 struct FoglioAnteprima: View {
+    @EnvironmentObject private var modello: ModelloApp
     @Environment(\.dismiss) private var chiudi
     let documento: DocumentoStampa
     @State private var dati: Data?
@@ -118,6 +119,12 @@ struct FoglioAnteprima: View {
         }
         .frame(width: 720, height: 640)
         .background(Colori.scheda)
-        .task { dati = ImpaginatoreStampa(documento).pdf() }
+        .mostraAvvisi(modello)
+        .task {
+            let pdf = ImpaginatoreStampa(documento).pdf()
+            dati = pdf
+            modello.inAnteprima = (pdf, documento.titolo)
+        }
+        .onDisappear { modello.inAnteprima = nil }
     }
 }

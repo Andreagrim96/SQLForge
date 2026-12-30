@@ -75,10 +75,10 @@ final class ImpaginatoreStampa {
         documento = DocumentoStampa(titolo: "", blocchi: blocchi)
         foglio = CGSize(width: larghezza, height: 100_000)
         soloMisura = true
+        // Appena sotto il bordo: il primo blocco conserva così lo spazio che lo separa da ciò che precede.
+        y = 0.01
         disponi(blocchi)
     }
-
-    var numeroPagine: Int { pagine.count }
 
     // MARK: PDF
 
@@ -271,25 +271,24 @@ final class ImpaginatoreStampa {
     private func disponi(_ tabella: Tabella) {
         guard !tabella.colonne.isEmpty else { return }
         spazio(3)
-        let imbottitura: CGFloat = 6
+        // Con molte colonne il carattere si riduce, così date e numeri restano interi.
+        let corpo = tabella.colonne.count > 10 ? max(5.5, 88 / CGFloat(tabella.colonne.count)) : 8.8
+        let imbottitura: CGFloat = tabella.colonne.count > 10 ? 3 : 6
         let numeriche = tabella.colonne.indices.map { colonna in
             let valori = tabella.righe.compactMap { colonna < $0.count ? $0[colonna] : nil }.filter { !$0.eNullo }
             return !valori.isEmpty && valori.allSatisfy(\.eNumero)
         }
-        let intestazioni = zip(tabella.colonne, numeriche).map { Tinta.testata($0, aDestra: $1) }
-        let righe = tabella.righe.map { riga in zip(riga, numeriche).map { Tinta.cella($0, aDestra: $1) } }
-        var larghezze = tabella.colonne.indices.map { colonna -> CGFloat in
-            let celle = [intestazioni[colonna]] + righe.prefix(300).map { colonna < $0.count ? $0[colonna] : NSAttributedString() }
-            return ceil(celle.map { $0.size().width }.max() ?? 0) + imbottitura * 2 + 1
+        let intestazioni = zip(tabella.colonne, numeriche).map { Tinta.testata($0, corpo, aDestra: $1) }
+        let righe = tabella.righe.map { riga in zip(riga, numeriche).map { Tinta.cella($0, corpo, aDestra: $1) } }
+        let colonne = tabella.colonne.indices.map { colonna in
+            [intestazioni[colonna]] + righe.prefix(300).compactMap { colonna < $0.count ? $0[colonna] : nil }
         }
-        let totale = larghezze.reduce(0, +)
-        if totale > larghezza {
-            // Le colonne larghe cedono spazio e vanno a capo; quelle strette restano leggibili.
-            let minima = min(44, larghezza / CGFloat(larghezze.count))
-            let equa = larghezza / CGFloat(larghezze.count)
-            let strette = larghezze.filter { $0 <= equa }.reduce(0, +)
-            let larghe = larghezze.filter { $0 > equa }.reduce(0, +)
-            larghezze = larghezze.map { $0 <= equa ? $0 : max(minima, $0 * (larghezza - strette) / larghe) }
+        func massima(_ misura: (NSAttributedString) -> CGFloat) -> [CGFloat] {
+            colonne.map { celle in ceil(celle.map(misura).max() ?? 0) + imbottitura * 2 + 1 }
+        }
+        var larghezze = massima { $0.size().width }
+        if larghezze.reduce(0, +) > larghezza {
+            larghezze = Self.stringi(larghezze, parole: massima(\.parolaPiuLarga), in: larghezza)
         }
 
         func altezzaRiga(_ celle: [NSAttributedString]) -> CGFloat {
@@ -333,6 +332,25 @@ final class ImpaginatoreStampa {
                     prima: 4, dopo: 0)
         }
         spazio(10)
+    }
+
+    /// Le larghezze delle colonne quando insieme non ci stanno.
+    ///
+    /// Prima vanno a capo i testi con più parole. Se non basta si spezzano le parole, dalle più lunghe:
+    /// date e numeri restano interi finché si può.
+    static func stringi(_ intere: [CGFloat], parole: [CGFloat], in larghezza: CGFloat) -> [CGFloat] {
+        let minime = parole.reduce(0, +)
+        if minime <= larghezza {
+            let quota = (larghezza - minime) / max(1, intere.reduce(0, +) - minime)
+            return zip(intere, parole).map { $1 + ($0 - $1) * quota }
+        }
+        var resto = larghezza, mancano = CGFloat(parole.count), limite = larghezza
+        for parola in parole.sorted() {
+            guard parola * mancano <= resto else { limite = resto / mancano; break }
+            resto -= parola
+            mancano -= 1
+        }
+        return parole.map { min($0, limite) }
     }
 
     // MARK: Aspetto
@@ -389,25 +407,25 @@ final class ImpaginatoreStampa {
             return stile
         }
 
-        static func testata(_ nome: String, aDestra: Bool) -> NSAttributedString {
+        static func testata(_ nome: String, _ corpo: CGFloat, aDestra: Bool) -> NSAttributedString {
             NSAttributedString(string: nome, attributes: [
-                .font: NSFont.systemFont(ofSize: 8.8, weight: .semibold), .foregroundColor: notte,
+                .font: NSFont.systemFont(ofSize: corpo, weight: .semibold), .foregroundColor: notte,
                 .paragraphStyle: stileCella(aDestra),
             ])
         }
 
-        static func cella(_ valore: ValoreSQL, aDestra: Bool) -> NSAttributedString {
+        static func cella(_ valore: ValoreSQL, _ corpo: CGFloat, aDestra: Bool) -> NSAttributedString {
             let stile = stileCella(aDestra)
             if valore.eNullo {
-                let corsivo = NSFontManager.shared.convert(NSFont.systemFont(ofSize: 8.8), toHaveTrait: .italicFontMask)
+                let corsivo = NSFontManager.shared.convert(NSFont.systemFont(ofSize: corpo), toHaveTrait: .italicFontMask)
                 return NSAttributedString(string: "NULL", attributes: [
                     .font: corsivo, .foregroundColor: arancio, .paragraphStyle: stile,
                 ])
             }
             let descrizione = valore.descrizione
             return NSAttributedString(string: descrizione.isEmpty ? "(testo vuoto)" : descrizione, attributes: [
-                .font: descrizione.isEmpty ? NSFont.systemFont(ofSize: 8.4)
-                    : NSFont.monospacedSystemFont(ofSize: 8.8, weight: .regular),
+                .font: descrizione.isEmpty ? NSFont.systemFont(ofSize: corpo - 0.4)
+                    : NSFont.monospacedSystemFont(ofSize: corpo, weight: .regular),
                 .foregroundColor: descrizione.isEmpty ? grigio : scuro, .paragraphStyle: stile,
             ])
         }
@@ -440,5 +458,21 @@ final class ImpaginatoreStampa {
             }
             return copia
         }
+    }
+}
+
+private extension NSAttributedString {
+    /// La larghezza della parola più lunga, sotto la quale il testo si spezza.
+    var parolaPiuLarga: CGFloat {
+        var massima: CGFloat = 0
+        (string as NSString).enumerateSubstrings(in: NSRange(location: 0, length: length), options: .byLines) { _, riga, _, _ in
+            var inizio = riga.location
+            for parola in (self.string as NSString).substring(with: riga).split(separator: " ", omittingEmptySubsequences: false) {
+                let lunga = (parola as NSString).length
+                massima = max(massima, self.attributedSubstring(from: NSRange(location: inizio, length: lunga)).size().width)
+                inizio += lunga + 1
+            }
+        }
+        return massima
     }
 }

@@ -35,7 +35,6 @@ struct ProvaCorrente: Identifiable {
         return "SQL da zero"
     }
 
-    var nomeCorto: String { eEsame ? "esame" : "verifica" }
     var eEsame: Bool { id == Revisore.esame }
 
     var quiz: [Quiz] {

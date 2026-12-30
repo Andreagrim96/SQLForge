@@ -66,6 +66,12 @@ public final class ModelloApp: ObservableObject {
     @Published var controlloAperto = false
     /// Un documento pronto da stampare, che apre l'anteprima.
     @Published var documento: DocumentoStampa?
+    /// Il PDF che si sta guardando, nel foglio dell'anteprima o nella pagina di stampa.
+    var inAnteprima: (dati: Data, titolo: String)?
+    /// Che cosa fare del PDF scelto con «Stampa…». I test lo sostituiscono: non possono aprire il pannello.
+    var stampante: @MainActor (Data, String) -> Void = { Stampante.stampa($0, titolo: $1) }
+    /// La consegna scelta nella revisione di una prova. Senza una scelta si vede l'ultima.
+    @Published var consegnaScelta: UUID?
     /// La lezione da proporre aprendo la pagina di stampa.
     var lezioneDaStampare: String?
 
@@ -78,6 +84,12 @@ public final class ModelloApp: ObservableObject {
     private var salvataggio: DispatchWorkItem?
     private var aggiornamentoElenco: DispatchWorkItem?
     private let coda = DispatchQueue(label: "sqlforge.salvataggio", qos: .utility)
+    private enum FileDati: String, CaseIterable { case progressi = "i progressi", appunti = "gli appunti" }
+    /// I file cambiati dopo l'ultimo salvataggio riuscito.
+    private var daSalvare: Set<FileDati> = []
+    private var primaModifica: Date?
+    /// I file che non si riescono a scrivere e di cui chi studia è già stato avvisato.
+    private var nonScritti: Set<FileDati> = []
 
     /// - Parameters:
     ///   - materiali: la cartella Corso_SQL. Nell'app è dentro il pacchetto.
@@ -102,7 +114,7 @@ public final class ModelloApp: ObservableObject {
         progressi = letti
         let (note, danneggiati) = archivioAppunti.carica()
         appunti = note.sorted { $0.modificato > $1.modificato }
-        destinazione = letti.primaVolta ? .inizio
+        destinazione = letti.vuoti ? .inizio
             : letti.ultimaSchermata.flatMap(Destinazione.init(codice:)) ?? .inizio
 
         switch provenienza {
@@ -129,13 +141,13 @@ public final class ModelloApp: ObservableObject {
     }
 
     /// Il modello dell'app installata.
-    public static func predefinito() -> ModelloApp {
-        let ambiente = ProcessInfo.processInfo.environment
-        let dati = ambiente["SQLFORGE_DATI"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    static func predefinito() -> ModelloApp { ModelloApp(materiali: cartellaMateriali, dati: cartellaDatiPredefinita) }
+
+    /// Dove l'app installata conserva i dati. La variabile d'ambiente serve al collaudo.
+    static let cartellaDatiPredefinita: URL =
+        ProcessInfo.processInfo.environment["SQLFORGE_DATI"].map { URL(fileURLWithPath: $0, isDirectory: true) }
             ?? (try? ArchivioProgressi.cartellaPredefinita())
             ?? FileManager.default.temporaryDirectory.appendingPathComponent("SQLForge")
-        return ModelloApp(materiali: cartellaMateriali, dati: dati)
-    }
 
     /// I materiali dentro il pacchetto. La variabile d'ambiente serve solo durante lo sviluppo.
     public nonisolated static var cartellaMateriali: URL? {
@@ -160,33 +172,100 @@ public final class ModelloApp: ObservableObject {
     var puoTornareIndietro: Bool { !indietro.isEmpty }
     var puoAndareAvanti: Bool { !avanti.isEmpty }
 
+    /// - Parameter punto: dove portare la lezione. Se manca, una lezione non finita si apre dove la si
+    ///   era lasciata; una già completata dall'inizio, perché di solito la si riapre per rileggerla.
     func vai(_ nuova: Destinazione, punto: String? = nil) {
-        puntoRichiesto = punto
         guard nuova != destinazione else { return }
         indietro.append(destinazione)
         avanti.removeAll()
-        apri(nuova)
+        var completata = false
+        if case .lezione(let id) = nuova { completata = corso?.contenuti.lezione(id).map(stato) == .completata }
+        apri(nuova, punto: punto ?? (completata ? nil : ultimoPunto(nuova)))
     }
 
+    /// Chi torna indietro ritrova la pagina com'era.
     func tornaIndietro() {
         guard let precedente = indietro.popLast() else { return }
         avanti.append(destinazione)
-        apri(precedente)
+        apri(precedente, punto: ultimoPunto(precedente))
     }
 
     func vaiAvanti() {
         guard let successiva = avanti.popLast() else { return }
         indietro.append(destinazione)
-        apri(successiva)
+        apri(successiva, punto: ultimoPunto(successiva))
     }
 
-    private func apri(_ nuova: Destinazione) {
+    private func ultimoPunto(_ pagina: Destinazione) -> String? {
+        if case .lezione(let id) = pagina { return progressi.puntoLezione[id] }
+        return nil
+    }
+
+    private func apri(_ nuova: Destinazione, punto: String? = nil) {
+        puntoRichiesto = punto
         areaAttiva = nuova == .simulatore ? simulatore : nil
+        consegnaScelta = nil
         destinazione = nuova
         aggiorna { progressi in
             progressi.ultimaSchermata = nuova.codice
             if case .lezione(let id) = nuova { progressi.lezioniAperte[id] = Date() }
         }
+    }
+
+    // MARK: Salvataggio
+
+    /// Salva alla prima pausa. Chi scrive senza fermarsi viene salvato comunque entro 3 secondi.
+    private func pianificaSalvataggio(_ file: FileDati) {
+        daSalvare.insert(file)
+        let adesso = Date(), prima = primaModifica ?? adesso
+        primaModifica = prima
+        salvataggio?.cancel()
+        let lavoro = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.salva() }
+        }
+        salvataggio = lavoro
+        let attesa = min(0.6, max(0, 3 - adesso.timeIntervalSince(prima)))
+        DispatchQueue.main.asyncAfter(deadline: .now() + attesa, execute: lavoro)
+    }
+
+    /// Scrive solo i file cambiati.
+    private func salva() {
+        let quali = daSalvare
+        daSalvare = []
+        primaModifica = nil
+        guard !quali.isEmpty else { return }
+        let progressi = progressi, appunti = appunti
+        let archivioProgressi = archivioProgressi, archivioAppunti = archivioAppunti
+        coda.async { [weak self] in
+            var errori: [FileDati: String] = [:]
+            for file in quali {
+                do {
+                    switch file {
+                    case .progressi: try archivioProgressi.salva(progressi)
+                    case .appunti: try archivioAppunti.salva(appunti)
+                    }
+                } catch { errori[file] = error.localizedDescription }
+            }
+            Task { @MainActor [errori] in self?.concludi(quali, errori) }
+        }
+    }
+
+    /// Ciò che non si è potuto scrivere si ritenta alla modifica seguente e alla chiusura. L'avviso
+    /// compare una volta, non a ogni tentativo.
+    private func concludi(_ provati: Set<FileDati>, _ errori: [FileDati: String]) {
+        daSalvare.formUnion(errori.keys)
+        let nuovi = FileDati.allCases.filter { errori[$0] != nil && !nonScritti.contains($0) }
+        nonScritti = nonScritti.subtracting(provati).union(errori.keys)
+        guard let motivo = nuovi.first.flatMap({ errori[$0] }) else { return }
+        avviso = "Non riesco a salvare \(nuovi.map(\.rawValue).joined(separator: " e ")). \(motivo)\n\n"
+            + "Ciò che hai scritto resta nell’app finché è aperta. Riprovo alla prossima modifica."
+    }
+
+    /// Salva senza aspettare. Va chiamato prima di chiudere l'app.
+    public func salvaSubito() {
+        salvataggio?.cancel()
+        salva()
+        coda.sync {}
     }
 
     // MARK: Progressi
@@ -196,7 +275,7 @@ public final class ModelloApp: ObservableObject {
     func aggiorna(silenzioso: Bool = false, _ modifica: (inout Progressi) -> Void) {
         if !silenzioso { objectWillChange.send() }
         modifica(&progressi)
-        pianificaSalvataggio()
+        pianificaSalvataggio(.progressi)
     }
 
     func aggiornaEsercizio(_ id: String, silenzioso: Bool = false, _ modifica: (inout ProgressoEsercizio) -> Void) {
@@ -229,47 +308,24 @@ public final class ModelloApp: ObservableObject {
     /// Il consiglio del corso per quando una query non trova righe.
     var risultatoVuoto: Voce? { corso?.contenuti.diagnosi.first { $0.titolo == "Risultato vuoto" } }
 
-    private func pianificaSalvataggio() {
-        salvataggio?.cancel()
-        let lavoro = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated { self?.salva() }
-        }
-        salvataggio = lavoro
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: lavoro)
-    }
-
-    private func salva() {
-        let progressi = progressi, appunti = appunti
-        let archivioProgressi = archivioProgressi, archivioAppunti = archivioAppunti
-        coda.async { [weak self] in
-            do {
-                try archivioProgressi.salva(progressi)
-                try archivioAppunti.salva(appunti)
-            } catch {
-                let motivo = error.localizedDescription
-                Task { @MainActor in self?.avviso = "Non riesco a salvare i progressi: \(motivo)" }
-            }
-        }
-    }
-
-    /// Salva senza aspettare. Va chiamato prima di chiudere l'app.
-    public func salvaSubito() {
-        salvataggio?.cancel()
-        salva()
-        coda.sync {}
-    }
-
     /// Prima di sostituire i progressi ne mette da parte una copia, che si può reimportare.
-    private func conservaCopia() {
-        guard !progressi.primaVolta else { return }
-        let istante = Date().formatted(.iso8601.timeZone(separator: .omitted).time(includingFractionalSeconds: false))
-        let nome = "copia dei progressi \(istante.filter { !":Z".contains($0) }).json"
-        try? archivioProgressi.esporta(progressi, in: cartellaDati.appendingPathComponent(nome))
+    private func conservaCopia() throws {
+        guard !progressi.vuoti else { return }
+        let formato = Date.ISO8601FormatStyle(timeZone: .current).year().month().day().dateTimeSeparator(.space)
+            .time(includingFractionalSeconds: false)
+        let nome = "copia dei progressi \(Date().formatted(formato).replacingOccurrences(of: ":", with: ".")).json"
+        do {
+            try FileManager.default.createDirectory(at: cartellaDati, withIntermediateDirectories: true)
+            try archivioProgressi.esporta(progressi, in: cartellaDati.appendingPathComponent(nome))
+        } catch {
+            throw ErroreMotore(messaggio: "Non riesco a mettere da parte una copia dei progressi attuali, perciò restano come sono. "
+                               + error.localizedDescription)
+        }
     }
 
-    func azzeraProgressi() {
+    func azzeraProgressi() throws {
         guard let corso else { return }
-        conservaCopia()
+        try conservaCopia()
         aggiorna { $0 = Progressi(versioneCorso: corso.contenuti.versione) }
         simulatore = creaSimulatore()
         indietro.removeAll()
@@ -282,7 +338,7 @@ public final class ModelloApp: ObservableObject {
 
     func importa(da file: URL) throws {
         let letti = try archivioProgressi.importa(da: file)
-        conservaCopia()
+        try conservaCopia()
         aggiorna { $0 = letti }
         simulatore = creaSimulatore()
         apri(.inizio)
@@ -299,7 +355,7 @@ public final class ModelloApp: ObservableObject {
         }
         objectWillChange.send()
         appunti.insert(appunto, at: 0)
-        pianificaSalvataggio()
+        pianificaSalvataggio(.appunti)
         return appunto.id
     }
 
@@ -308,7 +364,7 @@ public final class ModelloApp: ObservableObject {
         objectWillChange.send()
         modifica(&appunti[indice])
         appunti[indice].modificato = Date()
-        pianificaSalvataggio()
+        pianificaSalvataggio(.appunti)
     }
 
     /// Registra ciò che si sta scrivendo senza ridisegnare a ogni tasto: l'elenco si aggiorna
@@ -318,7 +374,7 @@ public final class ModelloApp: ObservableObject {
         appunti[indice].rtf = rtf
         appunti[indice].testo = testo
         appunti[indice].modificato = Date()
-        pianificaSalvataggio()
+        pianificaSalvataggio(.appunti)
         aggiornamentoElenco?.cancel()
         let lavoro = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.objectWillChange.send() } }
         aggiornamentoElenco = lavoro
@@ -329,7 +385,7 @@ public final class ModelloApp: ObservableObject {
         objectWillChange.send()
         appunti.removeAll { $0.id == id }
         if appuntoAperto == id { appuntoAperto = nil }
-        pianificaSalvataggio()
+        pianificaSalvataggio(.appunti)
     }
 
     func appunto(dellaLezione id: String) -> Appunto? { appunti.first { $0.lezione == id } }
@@ -360,6 +416,48 @@ public final class ModelloApp: ObservableObject {
         }
     }
 
+    // MARK: Editor
+
+    /// Scrive un nome nell'editor in uso, se è a video: in una lezione ce ne sono quattro, e quello
+    /// usato per ultimo può essere rimasto più su, dove nessuno si accorgerebbe della modifica.
+    func scriviNellEditor(_ nome: String) {
+        guard let areaAttiva else { return }
+        if areaAttiva.inVista {
+            areaAttiva.inserisci(nome)
+        } else {
+            avviso = "Fai clic nell’editor in cui vuoi scrivere, poi sul nome."
+        }
+    }
+
+    /// Un editor esce di scena.
+    func congeda(_ area: AreaLavoro) {
+        area.congeda()
+        if areaAttiva === area { areaAttiva = nil }
+    }
+
+    // MARK: Prove
+
+    /// Le prove in correzione. Può durare qualche secondo e nel frattempo si può cambiare pagina.
+    @Published private(set) var inCorrezione: Set<String> = []
+
+    /// Corregge il foglio aperto e registra la consegna.
+    func consegna(_ prova: ProvaCorrente) {
+        guard let foglio = progressi.verifiche[prova.id]?.foglio, inCorrezione.insert(prova.id).inserted else { return }
+        Task {
+            let risultato = await inSottofondo { Result { try prova.correggi(foglio) } }
+            inCorrezione.remove(prova.id)
+            // I progressi possono essere stati azzerati o sostituiti: quel foglio non c'è più.
+            guard progressi.verifiche[prova.id]?.foglio?.iniziato == foglio.iniziato else { return }
+            switch risultato {
+            case .success(let consegna):
+                aggiornaVerifica(prova.id) { $0.consegne.append(consegna); $0.foglio = nil }
+            case .failure(let problema):
+                avviso = "La correzione non è riuscita. \(problema.localizedDescription)\n\n"
+                    + "Le tue risposte sono salve: puoi consegnare di nuovo."
+            }
+        }
+    }
+
     // MARK: Stampa
 
     func stampa(_ componi: (CompositoreStampa) -> DocumentoStampa) {
@@ -367,22 +465,28 @@ public final class ModelloApp: ObservableObject {
         documento = componi(compositore)
     }
 
+    /// La consegna aperta nella revisione di una prova, se non c'è un foglio da finire.
+    func consegnaInVista(_ prova: String) -> Consegna? {
+        guard let progresso = progressi.verifiche[prova], progresso.foglio == nil else { return nil }
+        return progresso.consegne.first { $0.id == consegnaScelta } ?? progresso.ultima
+    }
+
     /// Stampa ciò che si sta guardando.
     func stampaAttuale() {
         guard let corso else { return }
+        if documento != nil || destinazione == .stampa {
+            if let inAnteprima { stampante(inAnteprima.dati, inAnteprima.titolo) }
+            return
+        }
         switch destinazione {
         case .lezione(let id):
             lezioneDaStampare = id
             vai(.stampa)
         case .verifica(let id):
             guard let modulo = corso.contenuti.modulo(id) else { return }
-            let progresso = progressi.verifiche[id]
-            if progresso?.foglio == nil, let consegna = progresso?.ultima { stampa { $0.revisione(consegna) } }
-            else { stampa { $0.fogliProve([modulo]) } }
+            if let consegna = consegnaInVista(id) { stampa { $0.revisione(consegna) } } else { stampa { $0.fogliProve([modulo]) } }
         case .esame:
-            let progresso = progressi.verifiche[Revisore.esame]
-            if progresso?.foglio == nil, let consegna = progresso?.ultima { stampa { $0.revisione(consegna) } }
-            else { stampa { $0.fogliEsame() } }
+            if let consegna = consegnaInVista(Revisore.esame) { stampa { $0.revisione(consegna) } } else { stampa { $0.fogliEsame() } }
         case .appunti where appunti.contains { $0.id == appuntoAperto }:
             stampa { $0.appunti(appunti.filter { $0.id == appuntoAperto }) }
         case .schede:
@@ -396,10 +500,25 @@ public final class ModelloApp: ObservableObject {
 
     // MARK: Simulatore
 
+    /// Passa a un altro archivio o all'altra serie di dati. Ogni archivio conserva il proprio testo.
+    func apriNelSimulatore(_ archivio: String, _ serie: SerieDati) {
+        let prima = progressi.simulatore
+        guard archivio != prima.archivio || serie != prima.serie else { return }
+        aggiorna { $0.simulatore.archivio = archivio; $0.simulatore.serie = serie }
+        simulatore.cambia(database: progressi.simulatore.database, serie: serie,
+                          testo: archivio == prima.archivio ? nil : prima.bozze[archivio] ?? "")
+    }
+
+    /// Riporta nell'editor un comando della cronologia, nel suo archivio. Ciò che c'era torna con ⌘Z.
+    func riprendi(_ comando: ComandoEseguito) {
+        apriNelSimulatore(comando.archivio, progressi.simulatore.serie)
+        simulatore.sostituisci(comando.sql)
+    }
+
     private func creaSimulatore() -> AreaLavoro {
         let stato = progressi.simulatore
         return AreaLavoro(
-            id: "simulatore", database: stato.archivio, serie: stato.serie, politica: .laboratorio,
+            id: "simulatore", database: stato.database, serie: stato.serie, politica: .laboratorio,
             limiti: .simulatore, testo: stato.bozze[stato.archivio] ?? "", corso: corso
         ) { [weak self] testo in
             self?.aggiorna(silenzioso: true) { $0.simulatore.bozze[$0.simulatore.archivio] = testo }
@@ -417,7 +536,7 @@ extension NSAttributedString {
 extension Appunto {
     var contenuto: NSAttributedString {
         (try? NSAttributedString(data: rtf, options: [.documentType: NSAttributedString.DocumentType.rtf],
-                                 documentAttributes: nil))
+                                 documentAttributes: nil)).map(FormatoAppunti.pulito)
             ?? NSAttributedString(string: testo, attributes: FormatoAppunti.corpo)
     }
 }

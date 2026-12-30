@@ -38,16 +38,27 @@ jobs:
           mkdir -p .build/foto-dmg
           hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/disco" dist/*.dmg
           cp -R "$RUNNER_TEMP/disco/SQLForge.app" /Applications/
-          hdiutil detach -quiet "$RUNNER_TEMP/disco"
           open /Applications/SQLForge.app
           sleep 20
           screencapture -x .build/foto-dmg/app-installata.png
           pgrep -x SQLForge
+      - name: Aprendo l'app anche dal DMG resta aperta solo la prima, e torna davanti
+        if: ${{ !cancelled() }}
+        run: |
+          prima=$(pgrep -x SQLForge)
+          open -a TextEdit
+          sleep 5
+          open -n "$RUNNER_TEMP/disco/SQLForge.app"
+          sleep 10
+          screencapture -x .build/foto-dmg/seconda-copia.png
+          [ "$(pgrep -x SQLForge)" = "$prima" ]
+          lsappinfo info -only pid "$(lsappinfo front)" | tee /dev/stderr | grep -Eq "= ?$prima( |\$)"
           pkill -x SQLForge
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: schermate-${{ inputs.mac }}
+          include-hidden-files: true
           path: |
             .build/foto-dmg/*.png
             .build/foto-dmg/*.log

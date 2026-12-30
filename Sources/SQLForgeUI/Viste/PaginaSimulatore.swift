@@ -9,7 +9,7 @@ struct PaginaSimulatore: View {
     @State private var oggetti: [OggettoArchivio] = []
     @State private var cronologiaAperta = false
 
-    private static let vuoto = "vuoto"
+    private static let vuoto = ProgressoSimulatore.vuoto
 
     var body: some View {
         VStack(spacing: 0) {
@@ -18,7 +18,7 @@ struct PaginaSimulatore: View {
             HSplitView {
                 struttura.frame(minWidth: 180, idealWidth: 220, maxWidth: 320, maxHeight: .infinity)
                 VSplitView {
-                    EditorSQL(area: area, segnaposto: "Scrivi un comando, per esempio SELECT * FROM \(oggetti.first?.nome ?? "prodotti");",
+                    EditorSQL(area: area, segnaposto: "Scrivi un comando, per esempio \(comandoDiEsempio)",
                               righeMinime: 5, elastico: true, esegui: esegui, quandoAttivo: attiva)
                         .padding(14)
                         .frame(minHeight: 130, idealHeight: 230)
@@ -35,6 +35,12 @@ struct PaginaSimulatore: View {
         }
         .onDisappear { area.azioneEsegui = nil }
         .onChange(of: area.revisione) { _ in aggiornaStruttura() }
+    }
+
+    /// Un comando che funziona sull'archivio aperto, com'è adesso.
+    private var comandoDiEsempio: String {
+        let nome = oggetti.first?.nome ?? area.scenario?.tabelle.first?.nome
+        return nome.map { "SELECT * FROM \($0);" } ?? "CREATE TABLE libri (id INTEGER PRIMARY KEY, titolo TEXT);"
     }
 
     // MARK: Barra
@@ -163,7 +169,7 @@ struct PaginaSimulatore: View {
 
     private func esegui() {
         attiva()
-        let archivio = area.database ?? Self.vuoto, sql = area.selezione ?? area.testo
+        let archivio = area.database ?? Self.vuoto, sql = area.selezione?.testo ?? area.testo
         area.esegui { esito in
             let comando = ComandoEseguito(archivio: archivio, sql: sql.trimmingCharacters(in: .whitespacesAndNewlines),
                                           riuscito: esito.errore == nil)
@@ -171,22 +177,16 @@ struct PaginaSimulatore: View {
         }
     }
 
-    /// Ogni archivio conserva il proprio testo: cambiando scenario non si perde nulla.
-    private func cambia(_ nuovo: String, _ serie: SerieDati) {
-        guard nuovo != (area.database ?? Self.vuoto) || serie != area.serie else { return }
-        let stessoArchivio = nuovo == (area.database ?? Self.vuoto)
-        modello.aggiorna { $0.simulatore.archivio = nuovo; $0.simulatore.serie = serie }
-        area.cambia(database: nuovo == Self.vuoto ? nil : nuovo, serie: serie,
-                    testo: stessoArchivio ? nil : modello.progressi.simulatore.bozze[nuovo] ?? "")
+    private func cambia(_ archivio: String, _ serie: SerieDati) {
+        modello.apriNelSimulatore(archivio, serie)
         attiva()
     }
 
     private func riprendi(_ comando: ComandoEseguito) {
         cronologiaAperta = false
-        cambia(comando.archivio, area.serie)
-        area.testo = comando.sql
+        modello.riprendi(comando)
+        attiva()
     }
-
 }
 
 /// Una tabella o vista dell'archivio, con i campi e le righe presenti adesso.

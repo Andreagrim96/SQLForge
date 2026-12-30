@@ -49,6 +49,16 @@ public struct MaterialeCorso: Sendable {
     public func scenario(_ database: String) -> Scenario? {
         scenari.first { $0.database == database }
     }
+
+    /// Quante righe lasciare su un foglio per rispondere a mano, andando a capo come nelle lezioni.
+    ///
+    /// Seguono la lunghezza della soluzione, ma per fasce larghe: così non la rivelano.
+    public func righePerScrivere(_ attivita: String) -> Int {
+        // A mano in una riga stanno circa 55 caratteri.
+        let servono = FormattatoreSQL.formatta(chiavi.soluzioni[attivita]?.sql ?? "").split(separator: "\n")
+            .reduce(0) { $0 + ($1.count + 54) / 55 }
+        return [5, 7, 9, 12, 16, 22].first { $0 > servono } ?? servono + 1
+    }
 }
 
 public enum CaricatoreCorso {
@@ -106,9 +116,9 @@ public enum CaricatoreCorso {
         var controllo = ControlloImportazione(
             corso: corso, scenari: scenari, valutazione: valutazione, chiavi: chiavi, archivi: archivi)
         controllo.esegui()
-        for (file, percorso) in [(File.soluzioni, [String]()), (File.variante, [])] {
+        for file in [File.soluzioni, File.variante] {
             guard let dati = lettore.dati(file) else { continue }
-            let ripetute = Dictionary(grouping: OrdineChiavi.leggi(dati, percorso: percorso)) { $0 }
+            let ripetute = Dictionary(grouping: OrdineChiavi.leggi(dati)) { $0 }
                 .filter { $0.value.count > 1 }.keys.sorted()
             for id in ripetute { lettore.segnala(file, id, "ID presente più volte") }
         }

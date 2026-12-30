@@ -172,6 +172,8 @@ public struct TabellaScenario: Decodable, Hashable, Sendable, Identifiable {
     public let anteprima: [[ValoreSQL]]
     public let definizione: String
     public var id: String { nome }
+
+    func haCampo(_ nome: String) -> Bool { campi.contains { uguali($0, nome) } }
 }
 
 public struct Scenario: Decodable, Hashable, Sendable, Identifiable {

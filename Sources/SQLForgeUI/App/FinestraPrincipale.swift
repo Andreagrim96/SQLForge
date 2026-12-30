@@ -18,13 +18,20 @@ public struct FinestraPrincipale: View {
         .environmentObject(modello)
         .tint(Colori.accento)
         .onChange(of: aspetto) { $0.applica() }
-        .alert("Avviso", isPresented: Binding(get: { modello.avviso != nil }, set: { if !$0 { modello.avviso = nil } })) {
+        .mostraAvvisi(modello, quando: modello.documento == nil && !modello.controlloAperto)
+        .sheet(item: $modello.documento) { FoglioAnteprima(documento: $0).environmentObject(modello) }
+        .sheet(isPresented: $modello.controlloAperto) { FoglioAutoverifica().environmentObject(modello) }
+    }
+}
+
+extension View {
+    /// Gli avvisi dell'app. Con un foglio aperto li mostra il foglio: dietro non si vedrebbero.
+    func mostraAvvisi(_ modello: ModelloApp, quando attivi: Bool = true) -> some View {
+        alert("Avviso", isPresented: Binding(get: { attivi && modello.avviso != nil }, set: { if !$0 { modello.avviso = nil } })) {
             Button("Va bene") { modello.avviso = nil }
         } message: {
             Text(modello.avviso ?? "")
         }
-        .sheet(item: $modello.documento) { FoglioAnteprima(documento: $0).environmentObject(modello) }
-        .sheet(isPresented: $modello.controlloAperto) { FoglioAutoverifica().environmentObject(modello) }
     }
 }
 

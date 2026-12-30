@@ -13,20 +13,29 @@ struct PannelloEsecuzione: View {
     var superato = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if superato { NotaBreve("Hai cambiato il testo dopo questa esecuzione.") }
-            if let esecuzione {
-                let piu = esecuzione.istruzioni.count > 1
-                ForEach(Array(esecuzione.istruzioni.enumerated()), id: \.offset) { indice, istruzione in
-                    IstruzioneView(istruzione: istruzione, titolo: piu ? "Istruzione \(indice + 1)" : titolo,
-                                   mostraTesto: piu, risultatoVuoto: risultatoVuoto,
-                                   elastica: elastico && !piu && errore == nil)
-                }
-                if esecuzione.istruzioni.isEmpty, errore == nil { NotaBreve("Non c’è nessun comando da eseguire.") }
+        Group {
+            // Di uno script lunghissimo si prepara solo ciò che si vede.
+            if let esecuzione, esecuzione.istruzioni.count > 30 {
+                LazyVStack(alignment: .leading, spacing: 14) { contenuto }
+            } else {
+                VStack(alignment: .leading, spacing: 14) { contenuto }
             }
-            if let errore { ErroreView(errore: errore) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var contenuto: some View {
+        if superato { NotaBreve("Hai cambiato il testo dopo questa esecuzione.") }
+        if let esecuzione {
+            let piu = esecuzione.istruzioni.count > 1
+            ForEach(Array(esecuzione.istruzioni.enumerated()), id: \.offset) { indice, istruzione in
+                IstruzioneView(istruzione: istruzione, titolo: piu ? "Istruzione \(indice + 1)" : titolo,
+                               mostraTesto: piu, risultatoVuoto: risultatoVuoto,
+                               elastica: elastico && !piu && errore == nil)
+            }
+            if esecuzione.istruzioni.isEmpty, errore == nil { NotaBreve("Non c’è nessun comando da eseguire.") }
+        }
+        if let errore { ErroreView(errore: errore) }
     }
 }
 
@@ -56,10 +65,7 @@ private struct IstruzioneView: View {
                 Label(istruzione.descrizioneEffetto, systemImage: istruzione.simboloEffetto)
                     .font(.system(size: 14)).foregroundStyle(Colori.testo)
             }
-            if let testo = istruzione.testiFraVirgolette.first {
-                NotaBreve("SQLite ha letto \"\(testo)\" come un testo, perché non c’è una colonna con questo nome. "
-                          + "Per i testi usa gli apici semplici: '\(testo)'.")
-            }
+            ForEach(istruzione.consigli, id: \.self) { NotaBreve($0) }
         }
     }
 }
@@ -81,17 +87,22 @@ extension EsitoIstruzione {
         case .savepoint: return "Punto di salvataggio creato."
         case .rollbackParziale: return "Sei tornato al punto di salvataggio. La transazione è ancora aperta."
         case .release: return "Punto di salvataggio chiuso."
-        case .create: return oggetto == "Indice" ? "Indice creato." : "\(oggetto) creata."
-        case .drop: return oggetto == "Indice" ? "Indice eliminato." : "\(oggetto) eliminata."
+        case .create: return oggetto("creat")
+        case .drop: return oggetto("eliminat")
         case .alter: return "Struttura modificata."
         default: return "Comando eseguito."
         }
     }
 
-    private var oggetto: String {
-        let parole = testo.uppercased().split { !$0.isLetter }
-        if parole.contains("INDEX") { return "Indice" }
-        return parole.prefix(4).contains("VIEW") ? "Vista" : "Tabella"
+    /// «Tabella creata.», «Indice eliminato.»: che cosa riguarda il comando sta scritto subito dopo il verbo.
+    private func oggetto(_ participio: String) -> String {
+        let parole = (AnalisiSQL(testo).istruzioni.first?.elementi ?? []).dropFirst().map(\.maiuscolo)
+        switch parole.first(where: { !["TEMP", "TEMPORARY", "UNIQUE"].contains($0) }) {
+        case "INDEX": return "Indice \(participio)o."
+        case "TRIGGER": return "Trigger \(participio)o."
+        case "VIEW": return "Vista \(participio)a."
+        default: return "Tabella \(participio)a."
+        }
     }
 
     var simboloEffetto: String {

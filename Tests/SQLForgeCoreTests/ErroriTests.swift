@@ -140,7 +140,7 @@ struct ErroriTests {
 
     static let regole: [ErroreTipico] = [
         ErroreTipico(sql: "SELECT nome FROM prodotti WHERE COUNT(*) > 1", messaggio: "misuse of aggregate", titolo: gruppo, contiene: ["WHERE", "HAVING"], indicato: "COUNT"),
-        ErroreTipico(sql: "SELECT nome FROM prodotti WHERE prezzo = MAX(prezzo)", messaggio: "misuse of aggregate", titolo: gruppo, contiene: ["WHERE", "HAVING"], indicato: "MAX"),
+        ErroreTipico(sql: "SELECT nome FROM prodotti WHERE prezzo = MAX(prezzo)", messaggio: "misuse of aggregate", titolo: gruppo, contiene: ["WHERE", "query fra parentesi"], nonContiene: ["HAVING"], indicato: "MAX"),
         ErroreTipico(sql: "SELECT nome FROM prodotti HAVING prezzo > 1", messaggio: "HAVING clause on a non-aggregate", titolo: "HAVING senza gruppi", contiene: ["GROUP BY"]),
         ErroreTipico(sql: "SELECT nome FROM prodotti WHERE ROW_NUMBER() OVER (ORDER BY id) = 1", messaggio: "misuse of window function", titolo: "Funzione finestra nel punto sbagliato", contiene: ["CTE"], indicato: "ROW_NUMBER"),
         ErroreTipico(sql: "INSERT INTO clienti(id, nome, citta) VALUES(1, 'Ada', 'Roma')", messaggio: "UNIQUE constraint failed", titolo: regola, contiene: ["clienti.id esiste già"], consiglio: "constraint failed"),
@@ -351,8 +351,8 @@ struct ErroriTests {
         let giusta = Materiali.soluzione(id).sql, conVirgolette = giusta.replacingOccurrences(of: "'", with: "\"")
         #expect(giusta != conVirgolette)
         let esito = try Materiali.valuta(id, conVirgolette)
-        #expect(esito.giudizio == .corretta && esito.note.contains { $0.contains("apici semplici") }, "\(esito.note)")
-        #expect(try Materiali.valuta(id, giusta).note.allSatisfy { !$0.contains("apici semplici") })
+        #expect(esito.giudizio == .corretta && esito.note.contains { $0.contains("apici singoli") }, "\(esito.note)")
+        #expect(try Materiali.valuta(id, giusta).note.allSatisfy { !$0.contains("apici singoli") })
     }
 
     @Test("Il nome suggerito è vicino a quello scritto")

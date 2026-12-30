@@ -6,9 +6,23 @@ import SwiftUI
 public enum Avvio {
     @MainActor
     public static func esegui() {
-        let argomenti = CommandLine.arguments
-        if argomenti.contains("--autoverifica") { autoverifica() }
+        if CommandLine.arguments.contains("--autoverifica") { autoverifica() }
+        if let aperta = CopiaUnica.riserva(ModelloApp.cartellaDatiPredefinita) {
+            mostra(aperta)
+            exit(0)
+        }
         AppSQLForge.main()
+    }
+
+    /// Porta davanti la copia già aperta, invece di aprirne una seconda sugli stessi dati.
+    private static func mostra(_ processo: pid_t) {
+        // Il collaudo ha dati suoi e lavora in disparte: non deve togliere la tastiera a chi usa il Mac.
+        guard ProcessInfo.processInfo.environment["SQLFORGE_DATI"] == nil,
+              let pacchetto = NSRunningApplication(processIdentifier: processo)?.bundleURL else { return }
+        let apri = Process()
+        apri.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        apri.arguments = [pacchetto.path]
+        if (try? apri.run()) != nil { apri.waitUntilExit() }
     }
 
     /// Controlla l'installazione dal Terminale, senza aprire finestre.

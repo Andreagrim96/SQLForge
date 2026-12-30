@@ -16,11 +16,15 @@ if git rev-parse --verify --quiet origin/main > /dev/null; then
   git merge-base --is-ancestor origin/main HEAD || errore "Su GitHub ci sono commit che qui mancano: prima esegui git pull."
 fi
 
+commit=$(git rev-parse HEAD)
 versione=$(versione)
 dmg="dist/SQLForge-$versione.dmg"
 scripts/prova.sh
 scripts/costruisci.sh "$versione"
 scripts/prova-dmg.sh "$dmg" inizio contorno pratica simulatore stampa
+# Le prove durano minuti: il DMG deve contenere proprio il commit che si pubblica.
+[ "$(git rev-parse HEAD)" = "$commit" ] && [ -z "$(git status --porcelain)" ] ||
+  errore "Il progetto è cambiato durante le prove: rilancia lo script."
 
 # Prima il commit, attraverso la sua etichetta, poi il DMG e infine main: quando il controllo su
 # GitHub parte, la versione c'è già. Un deposito ancora vuoto ha bisogno di main per primo.

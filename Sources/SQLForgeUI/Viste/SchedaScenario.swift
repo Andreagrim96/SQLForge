@@ -76,7 +76,7 @@ private struct Nome: View {
 
     var body: some View {
         if modello.areaAttiva != nil {
-            Button { modello.areaAttiva?.inserisci(testo) } label: { etichetta }
+            Button { modello.scriviNellEditor(testo) } label: { etichetta }
                 .buttonStyle(.plain)
                 .help("Scrivi «\(testo)» nell’editor")
                 .accessibilityLabel("Scrivi \(testo) nell’editor")

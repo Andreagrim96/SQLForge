@@ -171,3 +171,8 @@ final class ConnessioneSQLite {
 func nomeSQL(_ nome: String) -> String {
     "\"" + nome.replacingOccurrences(of: "\"", with: "\"\"") + "\""
 }
+
+/// Racchiude un testo fra apici, raddoppiando quelli interni: 'L''isola'.
+func testoSQL(_ testo: String) -> String {
+    "'" + testo.replacingOccurrences(of: "'", with: "''") + "'"
+}

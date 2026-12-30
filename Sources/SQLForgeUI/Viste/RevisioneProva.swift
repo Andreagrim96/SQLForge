@@ -7,7 +7,6 @@ struct RevisioneProva: View {
     let prova: ProvaCorrente
     let consegna: Consegna
     let tutte: [Consegna]
-    @Binding var scelta: UUID?
     let ripeti: (FoglioProva) -> Void
 
     private var contenuti: SQLForgeCore.Corso { prova.corso.contenuti }
@@ -58,7 +57,7 @@ struct RevisioneProva: View {
                             .font(.didascalia).foregroundStyle(Colori.secondario)
                     }
                 }
-                Text(origine).font(.system(size: 14)).foregroundStyle(Colori.secondario)
+                Text(esito.origine).font(.system(size: 14)).foregroundStyle(Colori.secondario)
                 VStack(alignment: .leading, spacing: 7) {
                     ForEach(esito.requisiti) { requisito in
                         Label(requisito.descrizione, systemImage: requisito.soddisfatto ? "checkmark.circle.fill" : "xmark.circle.fill")
@@ -78,9 +77,9 @@ struct RevisioneProva: View {
                     Button { modello.stampa { $0.revisione(consegna) } } label: { Label("Stampa la revisione", systemImage: "printer") }
                         .buttonStyle(StilePulsante())
                     if tutte.count > 1 {
-                        Picker("Consegna", selection: Binding(get: { consegna.id }, set: { scelta = $0 })) {
+                        Picker("Consegna", selection: Binding(get: { consegna.id }, set: { modello.consegnaScelta = $0 })) {
                             ForEach(tutte.reversed()) { voce in
-                                Text("\(voce.data.formatted(date: .abbreviated, time: .shortened)), \(voce.esito.totale) punti").tag(voce.id)
+                                Text("\(voce.data.formatted(date: .abbreviated, time: .shortened)), \(voce.esito.totale) su \(voce.esito.massimo) punti").tag(voce.id)
                             }
                         }
                         .labelsHidden().frame(width: 240)
@@ -93,14 +92,6 @@ struct RevisioneProva: View {
     /// L'esame non superato si può ripetere solo dove serve, come prevede il corso.
     private var compitiDeboli: Bool {
         prova.eEsame && !esito.stato.raggiunta && consegna.punteggi.contains { $0.totale == $0.massimo }
-    }
-
-    /// Chiarisce quanti punti ha accertato il programma e quanti li ha dichiarati chi studia.
-    private var origine: String {
-        var testo = "\(esito.puntiVerificati) punti verificati dal programma"
-        testo += esito.puntiDichiarati > 0 ? ", \(esito.puntiDichiarati) dichiarati nell’autovalutazione." : "."
-        if esito.puntiInAttesa > 0 { testo += " \(esito.puntiInAttesa) in attesa della tua autovalutazione." }
-        return testo
     }
 
     private var colore: Color {
@@ -200,6 +191,7 @@ private struct RevisioneCompito: View {
 
     private var correzione: EsitoVerifica? { consegna.correzione(compito.id) }
     private var risposta: String { consegna.risposte[compito.id] ?? "" }
+    private var inBianco: Bool { risposta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         Riquadro {
@@ -213,7 +205,7 @@ private struct RevisioneCompito: View {
                 }
                 Paragrafo(compito.consegna)
                 Text("La tua risposta").font(.titoloScheda).foregroundStyle(Colori.testo)
-                if risposta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if inBianco {
                     Text("Nessuna risposta.").font(.system(size: 14)).foregroundStyle(Colori.secondario)
                 } else {
                     BloccoSQL(sql: risposta)
@@ -227,7 +219,7 @@ private struct RevisioneCompito: View {
                     Avviso(.errore, "Compito azzerato",
                            "La risposta ha modificato qualcosa che la consegna non chiede. \(prova.corso.regole.modificaEstranea)")
                 }
-                griglia
+                if !inBianco { griglia }
                 if let controllo = prova.corso.regole.controlliEsame[compito.id] {
                     Avviso(.nota, "Che cosa controllare", controllo)
                 }
@@ -242,12 +234,14 @@ private struct RevisioneCompito: View {
     }
 
     @ViewBuilder private var risultati: some View {
-        ForEach(correzione?.serie ?? [], id: \.serie) { serie in
-            if let tabella = serie.lettura ?? serie.controllo {
-                Tendina("Il tuo risultato: \(serie.serie.titolo.lowercased())") { GrigliaRisultati(tabella: tabella, righeVisibili: 8) }
-            } else if let errore = serie.errore {
-                Avviso(.errore, "\(serie.serie.titolo): la risposta si è interrotta", errore.messaggio)
+        ForEach(correzione?.serie ?? [], id: \.serie) { esito in
+            if let tabella = esito.lettura ?? esito.controllo {
+                Tendina("Il tuo risultato: \(esito.serie.titolo.lowercased())") { GrigliaRisultati(tabella: tabella, righeVisibili: 8) }
             }
+        }
+        if let interrotta = correzione?.interrotta, let errore = interrotta.errore {
+            if interrotta.serie == .variante { NotaBreve("Sulla seconda serie di dati la risposta si è interrotta.") }
+            ErroreView(errore: prova.corso.spiegatore.spiega(errore, sql: risposta, database: compito.database))
         }
     }
 

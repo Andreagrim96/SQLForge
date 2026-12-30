@@ -85,8 +85,10 @@ struct CompositoreStampa {
             blocchi.append(.sezione("Esercizi"))
             blocchi += lezione.esercizi.flatMap { esercizio($0, opzioni) }
         }
-        if opzioni.appunti, let appunto = appunti.first(where: { $0.lezione == lezione.id }), !appunto.vuoto {
-            blocchi.append(.sezione("I miei appunti"))
+        let scritti = opzioni.appunti ? appunti.filter { $0.lezione == lezione.id && !$0.vuoto } : []
+        if !scritti.isEmpty { blocchi.append(.sezione("I miei appunti")) }
+        for appunto in scritti {
+            if scritti.count > 1 { blocchi.append(.etichetta(appunto.titolo.isEmpty ? "Senza titolo" : appunto.titolo)) }
             blocchi.append(.formattato(appunto.contenuto))
         }
         return blocchi
@@ -98,27 +100,37 @@ struct CompositoreStampa {
             .etichetta("\(esercizio.id) · Scenario \(nome(esercizio.database))"),
             .testo(esercizio.consegna),
         ]
-        if opzioni.suggerimenti { consegna.append(.nota("Suggerimento: \(esercizio.suggerimento)")) }
+        // Come le soluzioni: la stampa contiene solo gli aiuti già chiesti.
+        if opzioni.suggerimenti, progresso.cicli.contains(where: { $0.suggerimento != nil }) {
+            consegna.append(.nota("Suggerimento: \(esercizio.suggerimento)"))
+        }
         var blocchi: [BloccoStampa] = []
         switch opzioni.risposte {
-        case .spazio:
-            blocchi.append(.insieme(consegna + [.righe(esercizio.criterio == .statoEPassaggi ? 6 : 5)]))
-        case .mie:
-            let risposta = progresso.bozza.isEmpty ? progresso.attuale.tentativi.last?.sql ?? "" : progresso.bozza
-            blocchi.append(.insieme(consegna + (risposta.isEmpty
-                ? [.nota("Non ancora svolto.")] : [.codice(risposta), .nota(giudizio(progresso))])))
-        case .nessuna:
-            blocchi.append(.insieme(consegna))
+        case .spazio: blocchi.append(.insieme(consegna + [.righe(corso.materiale.righePerScrivere(esercizio.id))]))
+        case .mie: blocchi.append(.insieme(consegna + risposta(progresso)))
+        case .nessuna: blocchi.append(.insieme(consegna))
         }
         if opzioni.soluzioni { blocchi += soluzione(esercizio, progresso) }
         return blocchi
     }
 
-    private func giudizio(_ progresso: ProgressoEsercizio) -> String {
-        switch progresso.stato {
-        case .autonomo: return "Svolto senza consultare la soluzione."
-        case .conSoluzione: return "Svolto dopo aver consultato la soluzione."
-        default: return "Non ancora verificato come corretto."
+    /// L'ultima risposta scritta, con un giudizio che riguarda proprio quel testo.
+    private func risposta(_ progresso: ProgressoEsercizio) -> [BloccoStampa] {
+        if !AnalisiSQL(progresso.bozza).vuota { return [.codice(progresso.bozza), .nota(giudizio(progresso.bozza, progresso))] }
+        if let ultima = progresso.rispostePrecedenti.first { return [.codice(ultima.sql), .nota(giudizio(ultima.sql, progresso))] }
+        return [.nota(progresso.risposteRiservate
+            ? "Da ripetere. Le risposte scritte dopo aver visto la soluzione tornano visibili quando risolvi l’esercizio."
+            : "Non ancora svolto.")]
+    }
+
+    private func giudizio(_ sql: String, _ progresso: ProgressoEsercizio) -> String {
+        guard let tentativo = progresso.ultimoTentativo(con: sql) else { return "Risposta mai verificata." }
+        switch tentativo.giudizio {
+        case .nonCorretta: return "Risposta non corretta."
+        case .daRivedere where !progresso.confermata(sql): return "Risposta da rivedere."
+        case .corretta, .daRivedere:
+            return "Svolto \(tentativo.conSoluzione ? "dopo aver consultato" : "senza consultare") la soluzione"
+                + (tentativo.giudizio == .daRivedere ? ", con autovalutazione." : ".")
         }
     }
 
@@ -165,7 +177,8 @@ struct CompositoreStampa {
         blocchi.append(.sezione("Compiti"))
         for prova in corso.contenuti.esame.prove {
             blocchi.append(.insieme([
-                .etichetta("\(prova.id) · Scenario \(nome(prova.database))"), .testo(prova.consegna), .righe(7),
+                .etichetta("\(prova.id) · Scenario \(nome(prova.database))"), .testo(prova.consegna),
+                .righe(corso.materiale.righePerScrivere(prova.id)),
                 .nota("In una frase, che cosa rappresenta una riga o che cosa cambia?"), .righe(1),
             ]))
         }
@@ -173,7 +186,8 @@ struct CompositoreStampa {
     }
 
     private func consegnaVuota(_ prova: Prova) -> BloccoStampa {
-        .insieme([.etichetta("\(prova.id) · Scenario \(nome(prova.database))"), .testo(prova.consegna), .righe(7)])
+        .insieme([.etichetta("\(prova.id) · Scenario \(nome(prova.database))"), .testo(prova.consegna),
+                  .righe(corso.materiale.righePerScrivere(prova.id))])
     }
 
     /// La revisione di una prova consegnata: risposte, motivazioni, punti e ripassi.
@@ -184,8 +198,7 @@ struct CompositoreStampa {
         var blocchi: [BloccoStampa] = [
             .etichetta("Revisione del \(consegna.data.formatted(date: .long, time: .shortened))"),
             .titolo(titolo),
-            .testo("\(esito.stato.descrizione(esame: modulo == nil)). Punti: \(esito.totale) su \(esito.massimo), di cui "
-                   + "\(esito.puntiVerificati) verificati e \(esito.puntiDichiarati) dichiarati."),
+            .testo("\(esito.stato.descrizione(esame: modulo == nil)). Punti: \(esito.totale) su \(esito.massimo). \(esito.origine)"),
         ]
         blocchi += esito.requisiti.map { .nota(($0.soddisfatto ? "✓  " : "✗  ") + $0.descrizione) }
         if !consegna.quiz.isEmpty {
@@ -205,11 +218,15 @@ struct CompositoreStampa {
             guard let prova = corso.contenuti.prova(punteggio.id) else { continue }
             blocchi.append(.etichetta("\(prova.id) · \(punteggio.totale) su \(punteggio.massimo) punti"))
             blocchi.append(.testo(prova.consegna))
-            let risposta = consegna.risposte[prova.id] ?? ""
-            blocchi.append(risposta.isEmpty ? .nota("Nessuna risposta.") : .codice(risposta))
+            let risposta = consegna.risposte[prova.id] ?? "", inBianco = risposta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            blocchi.append(inBianco ? .nota("Nessuna risposta.") : .codice(risposta))
             if let frase = consegna.frasi[prova.id], !frase.isEmpty { blocchi.append(.testo("Spiegazione: \(frase)")) }
-            blocchi += punteggio.voci.map { voce in
-                .nota("\(voce.titolo): \(voce.descrizionePunti). \(voce.motivo)")
+            if let interrotta = consegna.correzione(prova.id)?.interrotta, let errore = interrotta.errore {
+                if interrotta.serie == .variante { blocchi.append(.nota("Sulla seconda serie di dati la risposta si è interrotta.")) }
+                blocchi.append(spiegazione(errore, risposta, prova.database))
+            }
+            if !inBianco {
+                blocchi += punteggio.voci.map { .nota("\($0.titolo): \($0.descrizionePunti). \($0.motivo)") }
             }
             if let soluzione = corso.revisore.soluzione(prova: prova.id, dopo: consegna) {
                 blocchi.append(.insieme([.etichetta("Soluzione"), .codice(soluzione.sqlImpaginato), .testo(soluzione.spiegazione)]))
@@ -263,13 +280,24 @@ struct CompositoreStampa {
             .etichetta("Scenario \(scenario?.titolo ?? "vuoto")"), .titolo(titolo), .codice(sql),
         ]
         for istruzione in esecuzione?.istruzioni ?? [] {
-            guard let tabella = istruzione.tabella else { continue }
+            guard let tabella = istruzione.tabella else {
+                blocchi.append(.nota(istruzione.descrizioneEffetto))
+                continue
+            }
             blocchi.append(.etichetta("Risultato · \(tabella.righeTotali == 1 ? "1 riga" : "\(tabella.righeTotali) righe")"))
             blocchi.append(.tabella(Tabella(colonne: tabella.colonne, righe: Array(tabella.righe.prefix(500)),
                                             righeTotali: tabella.righeTotali)))
         }
-        if let errore = esecuzione?.errore { blocchi.append(.avviso(titolo: "Errore", testo: errore.messaggio)) }
+        if let errore = esecuzione?.errore { blocchi.append(spiegazione(errore, sql, scenario?.database)) }
         return DocumentoStampa(titolo: titolo, blocchi: blocchi)
+    }
+
+    /// Le stesse informazioni del riquadro che spiega l'errore a video.
+    private func spiegazione(_ errore: ErroreSQL, _ sql: String, _ database: String?) -> BloccoStampa {
+        let voce = corso.spiegatore.spiega(errore, sql: sql, database: database)
+        let riga = voce.riga.map { ", riga \($0)" } ?? ""
+        return .avviso(titolo: voce.titolo, testo: [voce.spiegazione, voce.consiglio?.testo, "Messaggio di SQLite\(riga): \(errore.messaggio)."]
+            .compactMap { $0 }.joined(separator: " "))
     }
 
     private func nome(_ database: String) -> String { corso.materiale.scenario(database)?.titolo ?? database }

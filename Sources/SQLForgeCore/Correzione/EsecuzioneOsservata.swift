@@ -65,9 +65,9 @@ struct ProvaDiControllo {
     }
 
     /// La prima differenza rispetto alla soluzione, in parole. Assente se fanno le stesse cose.
-    func differenza(da soluzione: ProvaDiControllo) -> String? {
+    func differenza(da soluzione: ProvaDiControllo, _ comuni: ControlliComuni) -> String? {
         if let errore = osservata.esecuzione.errore {
-            return "la risposta si interrompe. " + ControlliComuni.descrivi(errore, serie: .iniziale)
+            return "la risposta si interrompe. " + comuni.spiega(errore, .iniziale)
         }
         if let testo = Self.differenza(osservata.variazioni, soluzione.osservata.variazioni) { return testo }
         if let attese = soluzione.osservata.interne.last,

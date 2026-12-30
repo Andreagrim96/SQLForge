@@ -57,6 +57,17 @@ final class Automa {
         try await pausa(0.6)
     }
 
+    /// Cambia l'altezza della finestra, anche oltre quella dello schermo.
+    func ridimensiona(altezza: CGFloat) async throws {
+        // macOS tiene dentro lo schermo solo le finestre che si possono allargare con il mouse.
+        finestra.styleMask.remove(.resizable)
+        finestra.setContentSize(NSSize(width: 1280, height: altezza))
+        try await pausa(0.5)
+        let ottenuta = finestra.contentRect(forFrameRect: finestra.frame).height
+        finestra.styleMask.insert(.resizable)
+        guard abs(ottenuta - altezza) < 1 else { throw Problema("La finestra è alta \(ottenuta) punti invece di \(altezza).") }
+    }
+
     /// Toglie dalla vista un foglio o un'altra finestra aperta dalla prova.
     func nascondi(_ finestra: NSWindow?) { if !Self.aSchermo { finestra?.alphaValue = 0 } }
 
@@ -192,6 +203,10 @@ final class Automa {
         if !finestra.performKeyEquivalent(with: evento) { finestra.sendEvent(evento) }
         try await pausa(0.1)
     }
+
+    /// «Annulla» del menu Modifica. Con l'app in secondo piano macOS lo tiene spento: si manda quindi
+    /// lo stesso comando all'editor in uso.
+    func annulla() { finestra.firstResponder?.tryToPerform(Selector(("undo:")), with: nil) }
 
     /// Una voce della barra dei menu, scelta come farebbe l'utente. Più nomi valgono come alternative.
     func menu(_ voci: String...) throws {

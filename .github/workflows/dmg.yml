@@ -1,7 +1,8 @@
 name: DMG di ogni commit
 
 # Ogni commit su main ha la sua versione con il DMG. Di solito la pubblica scripts/pubblica.sh dal Mac
-# di chi sviluppa: qui si controlla che ci sia e la si costruisce solo se manca.
+# di chi sviluppa: qui si controlla che ci sia, anche per i commit inviati insieme, e la si costruisce
+# solo se manca.
 on:
   push:
     branches: [main]
@@ -14,8 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      versione: ${{ steps.cerca.outputs.versione }}
-      manca: ${{ steps.cerca.outputs.manca }}
+      mancanti: ${{ steps.cerca.outputs.mancanti }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -23,29 +23,26 @@ jobs:
       - id: cerca
         env:
           GH_TOKEN: ${{ github.token }}
+          PRIMA: ${{ github.event.before }}
         run: |
-          . scripts/ambiente.sh
-          versione=$(versione)
-          manca=si
-          # Una pubblicazione dal Mac può essere ancora in corso.
-          for tentativo in 1 2 3 4 5 6; do
-            if gh release view "v$versione" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.dmg$'; then
-              manca=no
-              break
-            fi
-            sleep 15
-          done
-          echo "Versione $versione, da costruire: $manca"
-          echo "versione=$versione" >> "$GITHUB_OUTPUT"
-          echo "manca=$manca" >> "$GITHUB_OUTPUT"
+          mancanti=$(scripts/senza-dmg.sh "$PRIMA" "$GITHUB_SHA")
+          echo "Da costruire: $mancanti"
+          echo "mancanti=$mancanti" >> "$GITHUB_OUTPUT"
 
   costruisci:
     needs: controlla
-    if: needs.controlla.outputs.manca == 'si'
+    if: needs.controlla.outputs.mancanti != '[]'
+    strategy:
+      # Uno alla volta, dal più vecchio.
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.controlla.outputs.mancanti) }}
+    name: SQLForge ${{ matrix.versione }}
     runs-on: macos-26
     timeout-minutes: 45
     env:
-      VERSIONE: ${{ needs.controlla.outputs.versione }}
+      VERSIONE: ${{ matrix.versione }}
       GH_TOKEN: ${{ github.token }}
       # I Mac di GitHub sono lenti: i test aspettano di più.
       COLLAUDO_LENTEZZA: 4
@@ -53,6 +50,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ matrix.commit }}
       - run: scripts/prova.sh --senza-interfaccia
       - run: scripts/costruisci.sh "$VERSIONE"
       - run: rm -rf .build/collaudo && scripts/prova-dmg.sh "dist/SQLForge-$VERSIONE.dmg"

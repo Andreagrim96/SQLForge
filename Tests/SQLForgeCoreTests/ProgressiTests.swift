@@ -218,7 +218,25 @@ struct RegoleEserciziTests {
         aiutato.mostraSoluzione()
         aiutato.registra(esito(.daRivedere), sql: "SELECT 1")
         aiutato.dichiaraCorretto()
-        #expect(aiutato.stato == .conSoluzione)
+        #expect(aiutato.stato == .conSoluzione && !aiutato.soloDichiarato)
+    }
+
+    @Test("La conferma vale solo per la risposta confermata, e ripetere l'esercizio non la trasforma in una verifica")
+    func confermaMirata() throws {
+        var e = ProgressoEsercizio()
+        e.registra(esito(.daRivedere), sql: "SELECT 1", data: istante(1))
+        #expect(!e.confermata("SELECT 1"))
+        e.dichiaraCorretto(data: istante(2))
+        e.registra(esito(.daRivedere), sql: "SELECT 2", data: istante(3))
+        e.dichiaraCorretto(data: istante(4))
+        #expect(e.confermata("SELECT 1") && !e.confermata("SELECT 2"))
+        e.registra(esito(.daRivedere), sql: "SELECT 1", data: istante(5))
+        #expect(e.confermata("SELECT 1"), "verificarla di nuovo non toglie la conferma")
+        #expect(e.stato == .autonomo && e.soloDichiarato)
+        e.ricomincia()
+        #expect(e.stato == .autonomo && e.soloDichiarato)
+        e.registra(esito(.corretta), sql: "SELECT 3", data: istante(6))
+        #expect(!e.soloDichiarato)
     }
 
     @Test("Una verifica del programma non risulta dichiarata dall'utente")
@@ -705,9 +723,20 @@ struct AppuntiTests {
 
     @Test("La ricerca ignora maiuscole e accenti e vuole tutte le parole")
     func ricerca() {
-        let appunto = Appunto(titolo: "Perché GROUP BY", testo: "Raggruppa le città dei clienti.\nHAVING filtra i gruppi.")
-        for si in ["perche", "CITTA", "group clienti", "  having  ", "", "à"] { #expect(appunto.contiene(si), "«\(si)»") }
+        let appunto = Appunto(titolo: "Perché GROUP BY", testo: "Raggruppa le città dei clienti.\nHAVING filtra i gruppi dell’archivio.")
+        for si in ["perche", "CITTA", "group clienti", "  having  ", "", "à", "l'archivio", "l’archivio"] {
+            #expect(appunto.contiene(si), "«\(si)»")
+        }
         for no in ["join", "group join", "clienti prodotti"] { #expect(!appunto.contiene(no), "«\(no)»") }
+    }
+
+    @Test("I dati appartengono a una copia dell'app per volta")
+    func copiaUnica() {
+        let cartella = CartellaProgressi()
+        #expect(CopiaUnica.riserva(cartella.url) == nil)
+        #expect(CopiaUnica.riserva(cartella.url, pazienza: 0.1) == getpid(), "la seconda sa chi li sta usando")
+        #expect(CopiaUnica.riserva(CartellaProgressi().url) == nil, "un'altra cartella è libera")
+        #expect(CopiaUnica.riserva(URL(fileURLWithPath: "/dev/null/impossibile")) == nil, "se il blocco non si può mettere, l'app si apre")
     }
 
     @Test("Appunti e progressi stanno in file separati")

@@ -433,6 +433,21 @@ struct PunteggiTests {
         #expect(mute.isEmpty, "Ogni voce della revisione deve dire il motivo: \(mute)")
     }
 
+    @Test("Nelle verifiche il motivo del risultato dice a quale serie di dati si riferisce", arguments: [
+        ("SELECT titolo, anno FROM libri;", "Dati iniziali: 8 righe non corrispondono alla consegna e ne mancano 6. "
+            + "Seconda serie di dati: 9 righe non corrispondono alla consegna e ne mancano 7."),
+        ("SELECT id, titolo FROM libri WHERE id IN (2, 3, 4, 5, 7, 8) ORDER BY anno, id;",
+         "Seconda serie di dati: manca 1 riga richiesta dalla consegna."),
+        // Ciò che vale per entrambe si dice una volta sola.
+        ("SELECT id, titolo FROM libri WHERE anno >= 2020;", "Le righe sono giuste, ma non nell’ordine richiesto."),
+        ("SELECT id, titolo FROM libri WHERE anno >= 2020 ORDER BY anno, id;", "Il risultato è completo: colonne, nomi e righe."),
+        ("SELECT id, titolo FROM libro;", "La risposta si interrompe prima della fine."),
+    ])
+    func motivoDelRisultato(_ sql: String, _ motivo: String) throws {
+        let punteggio = try #require(Self.verifica("M1", giuste: 4, ["T1.1": sql]).punteggio("T1.1"))
+        #expect(punteggio.voci.last?.motivo == motivo)
+    }
+
     /// Compiti d'esame: tabelle e collegamenti, condizioni, tecnica, risultato base, risultato variante.
     @Test("I cinque punti di un compito d’esame sono indipendenti", arguments: [
         CasoPunti("F1", "SELECT id, oggetto, apertura FROM ticket WHERE priorita = 1 ORDER BY apertura, id;", [1, 0, 0, 0, 0], "ticket chiusi compresi"),
@@ -581,6 +596,19 @@ struct PunteggiTests {
         #expect(confermato.esito.puntiInAttesa == 1 && confermato.esito.stato == .nonSuperata)
         let forzato = revisore.autovaluta(confermato, prova: "F3", criterio: criterio, soddisfatto: true)
         #expect(forzato.esito.totale >= 32 && forzato.esito.stato == .nonSuperata)
+    }
+
+    @Test("Un esame superato conta più di uno con più punti a cui manca un requisito")
+    func esameMigliore() throws {
+        let bocciato = try Self.esameFinale(["F6": Parziali.f6Commit])
+        let superato = try Self.esameFinale(["F2": Parziali.f2, "F4": Parziali.f4, "F5": Parziali.f5])
+        #expect(!bocciato.esito.stato.raggiunta && superato.esito.stato.raggiunta)
+        #expect(bocciato.esito.totale > superato.esito.totale)
+        for ordine in [[bocciato, superato], [superato, bocciato]] {
+            var progresso = ProgressoVerifica()
+            progresso.consegne = ordine
+            #expect(progresso.migliore?.id == superato.id)
+        }
     }
 
     @Test("Le voci già decise dal programma non si possono cambiare")

@@ -35,23 +35,27 @@ public struct PunteggioProva: Codable, Hashable, Sendable, Identifiable {
     /// completo su entrambe le serie.
     static func modulo(_ esito: EsitoVerifica, punti: Int) -> PunteggioProva {
         let p = esito.punti
-        func motivo(_ criteri: [(CriterioPunto, StatoCriterio)]) -> String {
-            let stato = peggiore(criteri.map(\.1))
-            let testi = criteri.filter { $0.1 == stato }.compactMap { p.motivi[$0.0.rawValue] }
-            return (NSOrderedSet(array: testi).array as? [String] ?? testi).joined(separator: " ")
+        typealias Parte = (criterio: CriterioPunto, stato: StatoCriterio, dove: SerieDati?)
+        func motivo(_ parti: [Parte]) -> String {
+            let testi = parti.map { p.motivi[$0.criterio.rawValue] ?? "" }
+            // Ciò che vale per tutte le parti si dice una volta sola.
+            if Set(testi).count == 1 { return testi[0] }
+            let stato = peggiore(parti.map(\.stato))
+            return zip(parti, testi).filter { $0.0.stato == stato }
+                .map { parte, testo in parte.dove.map { "\($0.titolo): \(testo.conInizialeMinuscola)" } ?? testo }
+                .joined(separator: " ")
         }
-        let risultati = [(CriterioPunto.risultatoIniziale, p.risultatoIniziale),
-                         (.risultatoVariante, p.risultatoVariante)]
-        let logica = [(CriterioPunto.condizioni, p.condizioni), (.tecnica, p.tecnica)]
+        let risultati: [Parte] = [(.risultatoIniziale, p.risultatoIniziale, .iniziale), (.risultatoVariante, p.risultatoVariante, .variante)]
+        let logica: [Parte] = [(.condizioni, p.condizioni, nil), (.tecnica, p.tecnica, nil)]
         // Il file assegna tre punti a tre voci di uguale peso.
         let peso = punti / 3
         return PunteggioProva(id: esito.attivita, voci: [
             VocePunteggio(criterio: "tabelle", titolo: "Tabelle e legami", massimo: peso,
-                          stato: p.tabelleELegami, motivo: motivo([(.tabelleELegami, p.tabelleELegami)])),
+                          stato: p.tabelleELegami, motivo: p.motivi[CriterioPunto.tabelleELegami.rawValue] ?? ""),
             VocePunteggio(criterio: "logica", titolo: "Logica della richiesta", massimo: peso,
-                          stato: peggiore(logica.map(\.1)), motivo: motivo(logica)),
+                          stato: peggiore(logica.map(\.stato)), motivo: motivo(logica)),
             VocePunteggio(criterio: "risultato", titolo: "Risultato completo sulle due serie", massimo: peso,
-                          stato: peggiore(risultati.map(\.1)), motivo: motivo(risultati)),
+                          stato: peggiore(risultati.map(\.stato)), motivo: motivo(risultati)),
         ], azzerata: esito.modificaEstranea, annullamentoEffettivo: esito.annullamentoEffettivo)
     }
 
@@ -103,6 +107,15 @@ public struct EsitoProva: Codable, Hashable, Sendable {
     public let requisiti: [Requisito]
 
     public var totale: Int { puntiVerificati + puntiDichiarati }
+
+    /// Quanti punti ha accertato il programma e quanti li ha dichiarati chi studia.
+    public var origine: String {
+        var testo = (puntiVerificati == 1 ? "1 punto verificato" : "\(puntiVerificati) punti verificati") + " dal programma"
+        if puntiDichiarati > 0 {
+            testo += ", \(puntiDichiarati) \(puntiDichiarati == 1 ? "dichiarato" : "dichiarati") nell’autovalutazione"
+        }
+        return testo + (puntiInAttesa > 0 ? ". \(puntiInAttesa) in attesa della tua autovalutazione." : ".")
+    }
 }
 
 /// Applica le regole di valutazione.json. Ogni soglia viene dal file.

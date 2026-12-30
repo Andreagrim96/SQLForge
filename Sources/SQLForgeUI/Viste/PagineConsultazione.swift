@@ -70,14 +70,7 @@ struct PaginaVoci: View {
     let voci: [Voce]
     @State private var ricerca = ""
 
-    private var trovate: [Voce] {
-        guard !ricerca.isEmpty else { return voci }
-        return voci.filter { voce in
-            [voce.titolo, voce.testo].contains {
-                $0.range(of: ricerca, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-            }
-        }
-    }
+    private var trovate: [Voce] { voci.filter { [$0.titolo, $0.testo].contengono(ricerca) } }
 
     var body: some View {
         Pagina {

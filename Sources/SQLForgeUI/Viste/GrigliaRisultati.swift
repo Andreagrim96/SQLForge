@@ -54,7 +54,8 @@ struct TabellaStatica: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Tabella con \(tabella.colonne.count) colonne e \(tabella.righeTotali) righe")
+        .accessibilityLabel("Tabella con \(tabella.righeTotali == 1 ? "1 riga" : "\(tabella.righeTotali) righe") e "
+                            + (tabella.colonne.count == 1 ? "1 colonna" : "\(tabella.colonne.count) colonne"))
     }
 
     private func numerica(_ colonna: Int) -> Bool {

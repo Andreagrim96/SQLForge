@@ -8,6 +8,16 @@ let lentezza = Double(ProcessInfo.processInfo.environment["COLLAUDO_LENTEZZA"] ?
 /// L'app usa l'SQLite di macOS, che cambia con il sistema: 3.39 in macOS 13, 3.43 in macOS 14 e 15.
 let versioneSQLite = sqlite3_libversion_number()
 
+/// Annuncia l'esecuzione e preme «Interrompi» da un altro thread, come fa l'interfaccia. Il thread è
+/// dedicato: nella coda globale la richiesta aspetterebbe che si liberi un core occupato dalle altre prove.
+func interrompi(_ sessione: SessioneSQL, fra attesa: Double) {
+    sessione.annuncia()
+    Thread.detachNewThread {
+        Thread.sleep(forTimeInterval: attesa)
+        sessione.interrompi()
+    }
+}
+
 /// I materiali del corso nella cartella del progetto. Solo i test conoscono questo percorso:
 /// l'app li cerca nel proprio pacchetto.
 enum Materiali {

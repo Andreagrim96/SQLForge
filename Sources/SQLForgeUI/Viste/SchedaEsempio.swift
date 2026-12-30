@@ -59,7 +59,7 @@ struct SchedaEsempio: View {
             }
         }
         .onAppear { area.azioneEsegui = esegui }
-        .onDisappear { area.congeda() }
+        .onDisappear { modello.congeda(area) }
     }
 
     @ViewBuilder private var riferimento: some View {
@@ -103,10 +103,11 @@ struct SchedaEsempio: View {
         modello.archivioInVista = esempio.database
     }
 
-    /// Ogni esecuzione dell'esempio riparte da dati puliti, così il risultato si può ripetere.
+    /// L'esempio intero riparte ogni volta da dati puliti, così il risultato si può ripetere. Una
+    /// parte selezionata o una transazione aperta continuano invece sulla stessa copia.
     private func esegui() {
         attiva()
         modello.segnaPunto(lezione.id, "esempio")
-        area.esegui(ricomincia: true)
+        area.esegui(ricomincia: area.selezione == nil && !area.transazioneAperta)
     }
 }

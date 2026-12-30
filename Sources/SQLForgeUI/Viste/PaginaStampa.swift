@@ -50,6 +50,7 @@ struct PaginaStampa: View {
             .background(Colori.sfondo)
         }
         .onAppear(perform: prepara)
+        .onDisappear { modello.inAnteprima = nil }
         .task(id: Richiesta(contenuto: contenuto, lezioni: lezioni, moduli: moduli, archivi: archivi,
                             esclusi: esclusi, opzioni: opzioni)) { await componi() }
     }
@@ -94,7 +95,7 @@ struct PaginaStampa: View {
             Picker("Risposte", selection: $opzioni.risposte) {
                 ForEach(OpzioniStampa.Risposte.allCases) { Text($0.titolo).tag($0) }
             }
-            Toggle("Suggerimenti", isOn: $opzioni.suggerimenti)
+            Toggle("Suggerimenti già aperti", isOn: $opzioni.suggerimenti)
             Toggle("Soluzioni già aperte o trovate", isOn: $opzioni.soluzioni)
             Toggle("I miei appunti della lezione", isOn: $opzioni.appunti)
         }
@@ -185,13 +186,11 @@ struct PaginaStampa: View {
     private func componi() async {
         try? await Task.sleep(nanoseconds: 120_000_000)
         guard !Task.isCancelled, let compositore = CompositoreStampa(modello) else { return }
-        guard let nuovo = nuovoDocumento(compositore) else {
-            documento = nil
-            dati = nil
-            return
-        }
+        let nuovo = nuovoDocumento(compositore)
+        let pdf = nuovo.map { ImpaginatoreStampa($0).pdf() }
         documento = nuovo
-        dati = ImpaginatoreStampa(nuovo).pdf()
+        dati = pdf
+        modello.inAnteprima = pdf.map { ($0, nuovo?.titolo ?? "") }
     }
 
     private func nuovoDocumento(_ compositore: CompositoreStampa) -> DocumentoStampa? {

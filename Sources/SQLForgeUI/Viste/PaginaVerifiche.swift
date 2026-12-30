@@ -42,17 +42,15 @@ struct PaginaVerifiche: View {
 struct PaginaProva: View {
     @EnvironmentObject private var modello: ModelloApp
     let prova: ProvaCorrente
-    @State private var consegnaScelta: UUID?
-
-    private var progresso: ProgressoVerifica { modello.progressi.verifiche[prova.id] ?? ProgressoVerifica() }
 
     var body: some View {
         Group {
-            if progresso.foglio != nil {
-                SvolgimentoProva(prova: prova).id(progresso.foglio?.iniziato)
-            } else if let consegna = progresso.consegne.first(where: { $0.id == consegnaScelta }) ?? progresso.ultima {
-                RevisioneProva(prova: prova, consegna: consegna, tutte: progresso.consegne, scelta: $consegnaScelta) { foglio in
-                    consegnaScelta = nil
+            let progresso = modello.progressi.verifiche[prova.id]
+            if let foglio = progresso?.foglio {
+                SvolgimentoProva(prova: prova).id(foglio.iniziato)
+            } else if let progresso, let consegna = modello.consegnaInVista(prova.id) {
+                RevisioneProva(prova: prova, consegna: consegna, tutte: progresso.consegne) { foglio in
+                    modello.consegnaScelta = nil
                     inizia(foglio)
                 }
             } else {
@@ -118,9 +116,8 @@ private struct SvolgimentoProva: View {
     let prova: ProvaCorrente
     @State private var chiediConsegna = false
     @State private var chiediAbbandono = false
-    @State private var correzioneInCorso = false
-    @State private var errore: String?
 
+    private var correzioneInCorso: Bool { modello.inCorrezione.contains(prova.id) }
     private var foglio: FoglioProva { modello.progressi.verifiche[prova.id]?.foglio ?? FoglioProva() }
     private var totale: Int { prova.quiz.count + prova.prove.count }
 
@@ -139,7 +136,6 @@ private struct SvolgimentoProva: View {
                 TitoloSezione("Prove SQL")
             }
             ForEach(prova.prove) { SchedaProva(prova: $0, contenitore: prova, modello: modello) }
-            if let errore { Avviso(.errore, "La correzione non è riuscita", errore) }
             Divider()
             Fila(spazio: 10) {
                 Button { chiediConsegna = true } label: {
@@ -151,7 +147,7 @@ private struct SvolgimentoProva: View {
             }
         }
         .confirmationDialog("Vuoi consegnare?", isPresented: $chiediConsegna) {
-            Button("Consegna") { consegna() }
+            Button("Consegna") { modello.consegna(prova) }
             Button("Continua a rispondere", role: .cancel) {}
         } message: {
             Text(messaggioConsegna)
@@ -172,22 +168,6 @@ private struct SvolgimentoProva: View {
         guard date < totale else { return base }
         let mancano = totale - date
         return (mancano == 1 ? "Manca 1 risposta" : "Mancano \(mancano) risposte") + " su \(totale). " + base
-    }
-
-    private func consegna() {
-        let foglio = foglio, prova = prova
-        correzioneInCorso = true
-        errore = nil
-        Task {
-            let risultato = await inSottofondo { Result { try prova.correggi(foglio) } }
-            correzioneInCorso = false
-            switch risultato {
-            case .success(let consegna):
-                modello.aggiornaVerifica(prova.id) { $0.consegne.append(consegna); $0.foglio = nil }
-            case .failure(let problema):
-                errore = problema.localizedDescription
-            }
-        }
     }
 }
 
@@ -278,7 +258,7 @@ private struct SchedaProva: View {
             }
         }
         .onAppear { area.azioneEsegui = esegui }
-        .onDisappear { area.congeda() }
+        .onDisappear { modello.congeda(area) }
     }
 
     private func attiva() {

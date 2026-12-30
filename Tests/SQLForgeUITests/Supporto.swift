@@ -16,6 +16,11 @@ final class CartellaProvvisoria {
 
     @MainActor func modello() -> ModelloApp { ModelloApp(materiali: materiali, dati: url) }
     var file: [String] { (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? [] }
+
+    /// Falso per simulare un disco su cui non si può scrivere.
+    var scrivibile = true {
+        didSet { try? FileManager.default.setAttributes([.posixPermissions: scrivibile ? 0o755 : 0o555], ofItemAtPath: url.path) }
+    }
 }
 
 struct Scaduto: Error, CustomStringConvertible {

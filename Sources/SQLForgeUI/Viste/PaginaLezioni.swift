@@ -30,11 +30,7 @@ struct PaginaLezioni: View {
     }
 
     private func corrisponde(_ lezione: Lezione) -> Bool {
-        let parole = ricerca.split(separator: " ")
-        let testi = [lezione.titolo, lezione.esempio.sql, lezione.attenzione] + lezione.teoria
-        return parole.allSatisfy { parola in
-            testi.contains { $0.range(of: parola, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
-        }
+        ([lezione.titolo, lezione.esempio.sql, lezione.attenzione] + lezione.teoria).contengono(ricerca)
     }
 
     private func riprendi(_ lezione: Lezione) -> some View {
@@ -46,9 +42,7 @@ struct PaginaLezioni: View {
                     .foregroundStyle(Colori.testo)
             }
             Spacer()
-            Button(iniziata ? "Riprendi" : "Apri la lezione") {
-                modello.vai(.lezione(lezione.id), punto: modello.progressi.puntoLezione[lezione.id])
-            }
+            Button(iniziata ? "Riprendi" : "Apri la lezione") { modello.vai(.lezione(lezione.id)) }
             .buttonStyle(StilePulsante(principale: true, grande: true))
         }
         .padding(18)
@@ -124,13 +118,14 @@ struct RigaLezione: View {
 
 extension EtichettaStato {
     static func verifica(_ progresso: ProgressoVerifica?, esame: Bool = false) -> EtichettaStato {
+        let aperta = progresso?.foglio != nil
         if let migliore = progresso?.migliore, progresso?.superata == true {
-            return .init(testo: "\(esame ? "Superato" : "Superata"), \(migliore.esito.totale) su \(migliore.esito.massimo)",
-                         simbolo: "checkmark.circle.fill", colore: Colori.successo)
+            let esito = "\(esame ? "Superato" : "Superata"), \(migliore.esito.totale) su \(migliore.esito.massimo)"
+            return aperta
+                ? .init(testo: esito + ", di nuovo in corso", simbolo: "circle.lefthalf.filled", colore: Colori.arancio)
+                : .init(testo: esito, simbolo: "checkmark.circle.fill", colore: Colori.successo)
         }
-        if progresso?.foglio != nil {
-            return .init(testo: "In corso", simbolo: "circle.lefthalf.filled", colore: Colori.arancio)
-        }
+        if aperta { return .init(testo: "In corso", simbolo: "circle.lefthalf.filled", colore: Colori.arancio) }
         if let ultima = progresso?.ultima {
             let attesa = ultima.esito.stato == .daCompletare
             return .init(testo: attesa ? "Da completare" : "Da ripetere, \(ultima.esito.totale) su \(ultima.esito.massimo)",

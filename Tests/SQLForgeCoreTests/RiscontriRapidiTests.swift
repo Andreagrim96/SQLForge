@@ -229,6 +229,32 @@ struct RiscontriRapidiTests {
         #expect(esito.esito(.iniziale)?.lettura?.righeTotali == 10)
     }
 
+    @Test("La correzione spiega gli errori in italiano, con il messaggio di SQLite")
+    func erroreSpiegato() throws {
+        let spiegazione = "Colonna non trovata. Nessuna delle tabelle usate ha una colonna chiamata nme. Forse cercavi nome. "
+            + "Messaggio di SQLite: no such column: nme."
+        let esercizio = try Materiali.valuta("E01.1", "SELECT nme FROM prodotti;")
+        #expect(esercizio.riscontro(.esecuzione)?.spiegazione == spiegazione)
+
+        // Nella revisione l'errore si spiega una volta, in un riquadro: le voci lo ricordano soltanto.
+        for (id, sql) in [("F2", "SELECT nme FROM tecnici;"), ("F6", "UPDATE tiket SET tecnico_id = 5;")] {
+            let compito = try Materiali.valuta(id, sql)
+            #expect(compito.interrotta?.serie == .iniziale)
+            for criterio in [CriterioPunto.condizioni, .risultatoIniziale, .risultatoVariante] {
+                #expect(compito.punti.motivi[criterio.rawValue] == "La risposta si interrompe prima della fine.", "\(id) \(criterio)")
+            }
+        }
+
+        // Lo stesso per le modifiche, e per una vista creata ma illeggibile.
+        let modifica = try Materiali.valuta("E25.1", "UPDATE prodoti SET scorte = 0;")
+        #expect(modifica.riscontro(.esecuzione)?.spiegazione.hasPrefix("Tabella non trovata. ") == true)
+        for id in Materiali.corso.corso.lezioni.flatMap(\.esercizi).map(\.id) + ["T7.1", "T8.1", "F6", "F7"] {
+            let esito = try Materiali.valuta(id, "SELECT nme FROM prodotti; COMIT;")
+            let testi = esito.riscontri.map(\.spiegazione) + esito.punti.motivi.values
+            #expect(!testi.contains { $0.contains("SQLite segnala") || $0.hasPrefix("no such") }, "\(id)")
+        }
+    }
+
     @Test("Una query senza fine viene fermata e la correzione successiva funziona")
     func tempoScaduto() throws {
         let infinita = "WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c) SELECT COUNT(*) FROM c;"
@@ -240,17 +266,10 @@ struct RiscontriRapidiTests {
     }
 
     @Test("«Interrompi» ferma la query in corso e la sessione resta utilizzabile")
-    func interruzione() async throws {
+    func interruzione() throws {
         let sessione = try Materiali.sessione("negozio")
-        let arresto = Task.detached {
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 20_000_000)
-                sessione.interrompi()
-            }
-        }
+        interrompi(sessione, fra: 0.1)
         let esito = sessione.esegui("WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c) SELECT COUNT(*) FROM c;")
-        arresto.cancel()
-        await arresto.value
         #expect(esito.errore?.genere == .interrotto)
         #expect(sessione.esegui("SELECT nome FROM prodotti;").letture.last?.tabella?.righeTotali == 10)
     }

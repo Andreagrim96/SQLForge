@@ -15,7 +15,7 @@ Funziona con macOS 13 o successivi, su Mac Intel e Apple Silicon.
 ## Che cosa contiene
 
 - 32 lezioni in 8 moduli: teoria, esempio da eseguire e modificare, errori da evitare e tre esercizi ciascuna.
-- 8 verifiche di modulo e una prova finale, con la revisione di ogni risposta.
+- 8 verifiche di modulo e un esame finale, con la revisione di ogni risposta.
 - Un simulatore per scrivere qualsiasi interrogazione sui tre archivi del corso: negozio, biblioteca e assistenza.
 - Correzione automatica: conta il risultato, non la forma della scrittura.
 - Appunti personali, collegati alle lezioni.

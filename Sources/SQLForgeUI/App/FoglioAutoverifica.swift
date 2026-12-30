@@ -32,6 +32,7 @@ struct FoglioAutoverifica: View {
         .padding(22)
         .frame(width: 560)
         .background(Colori.scheda)
+        .mostraAvvisi(modello)
         .task { await esegui() }
     }
 

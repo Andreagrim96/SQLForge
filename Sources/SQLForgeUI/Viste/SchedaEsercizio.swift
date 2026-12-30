@@ -30,12 +30,21 @@ struct SchedaEsercizio: View {
     private var ciclo: Ciclo { progresso.attuale }
     private var haProvato: Bool { ciclo.provato != nil }
 
+    /// Chi studia ha confermato proprio la risposta a cui si riferisce la correzione a video.
+    private var verificaConfermata: Bool { testoVerificato.map(progresso.confermata) ?? false }
+
+    /// Un esercizio già svolto non ha bisogno di un'altra conferma.
+    private var conferma: (() -> Void)? {
+        guard ciclo.superato == nil else { return nil }
+        return { modello.aggiornaEsercizio(esercizio.id) { $0.dichiaraCorretto() } }
+    }
+
     var body: some View {
         Riquadro {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 10) {
                     Sovratitolo(esercizio.id)
-                    EtichettaStato.esercizio(progresso.stato, dichiarato: ciclo.dichiarato)
+                    EtichettaStato.esercizio(progresso.stato, dichiarato: progresso.soloDichiarato)
                     Spacer()
                     EtichettaArchivio(scenario: area.scenario, serie: area.serie)
                 }
@@ -61,9 +70,7 @@ struct SchedaEsercizio: View {
                         .buttonStyle(StileCollegamento())
                 }
                 if let esito {
-                    EsitoVerificaView(esito: esito, dichiarato: ciclo.dichiarato) {
-                        modello.aggiornaEsercizio(esercizio.id) { $0.dichiaraCorretto() }
-                    }
+                    EsitoVerificaView(esito: esito, dichiarato: verificaConfermata, conferma: conferma)
                     if testoVerificato != area.testo { NotaBreve("Hai cambiato il testo dopo questa verifica.") }
                 }
                 if let erroreInterno { Avviso(.errore, "La verifica non è riuscita", erroreInterno) }
@@ -74,7 +81,7 @@ struct SchedaEsercizio: View {
             area.azioneEsegui = esegui
             area.azioneVerifica = verifica
         }
-        .onDisappear { area.congeda() }
+        .onDisappear { modello.congeda(area) }
         .confirmationDialog("Aprire la soluzione?", isPresented: $chiediSoluzione) {
             Button("Apri la soluzione") { modello.aggiornaEsercizio(esercizio.id) { $0.mostraSoluzione() } }
             Button("Continuo da solo", role: .cancel) {}
@@ -122,6 +129,8 @@ struct SchedaEsercizio: View {
                         Label("Ripeti su dati diversi", systemImage: "arrow.2.squarepath")
                     }
                     .buttonStyle(StilePulsante())
+                    // L'esito in arrivo riguarda la risposta di adesso, non quella ancora da scrivere.
+                    .disabled(verificaInCorso)
                     .help("Svuota l’editor, chiude gli aiuti e passa alla seconda serie di dati")
                 }
             }

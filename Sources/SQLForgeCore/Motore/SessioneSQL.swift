@@ -223,9 +223,7 @@ public final class SessioneSQL: @unchecked Sendable {
 
     /// Come `leggiFidato`, per una lettura che passa da una vista scritta dall'utente: può durare
     /// all'infinito, quindi valgono gli stessi limiti di «Esegui».
-    func leggiVista(_ sql: String, secondi: Double? = nil) throws -> Tabella {
-        var limiti = limiti
-        limiti.secondi = min(limiti.secondi, secondi ?? limiti.secondi)
+    func leggiVista(_ sql: String) throws -> Tabella {
         interruttore.avvia(limiti)
         defer { interruttore.disattiva() }
         return try leggiFidato(sql)
@@ -249,7 +247,9 @@ public final class SessioneSQL: @unchecked Sendable {
                 guard case .testo(let tipo) = riga[0], case .testo(let nome) = riga[1] else { return nil }
                 // Una vista rimasta senza la sua tabella non è leggibile: la si elenca comunque.
                 let campi = (try? connessione.leggi("PRAGMA main.table_info(\(nomeSQL(nome)))"))?.righe ?? []
-                let numero = try? leggiVista("SELECT COUNT(*) FROM main.\(nomeSQL(nome))", secondi: 1).righe.first?.first
+                // Una vista non contiene righe: per contarle bisognerebbe eseguire la sua query, che può non finire mai.
+                let numero = tipo == "view" ? nil
+                    : try? connessione.leggi("SELECT COUNT(*) FROM main.\(nomeSQL(nome))").righe.first?.first
                 var righe: Int?
                 if case .intero(let n)? = numero { righe = Int(n) }
                 return OggettoArchivio(

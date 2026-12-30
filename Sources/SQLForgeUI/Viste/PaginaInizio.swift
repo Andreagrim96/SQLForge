@@ -51,11 +51,19 @@ struct PaginaInizio: View {
                         .font(.system(size: 16)).foregroundStyle(Colori.secondario)
                 }
                 Fila(spazio: 10) {
-                    Button { modello.vai(.lezione(lezione.id), punto: modello.progressi.puntoLezione[lezione.id]) } label: {
+                    Button { modello.vai(.lezione(lezione.id)) } label: {
                         Label(iniziata ? "Riprendi la lezione" : "Apri la lezione", systemImage: "arrow.right")
                     }
                     .buttonStyle(StilePulsante(principale: true, grande: true))
                     Button("Apri il simulatore") { modello.vai(.simulatore) }.buttonStyle(StilePulsante(grande: true))
+                }
+            } else if let esame = modello.progressi.verifiche[Revisore.esame], esame.superata, let migliore = esame.migliore {
+                IntestazionePagina("Hai completato il corso", testo: "Esame finale superato con \(migliore.esito.totale) punti su "
+                                   + "\(migliore.esito.massimo). Nel simulatore puoi continuare a esercitarti; le lezioni restano qui per ripassare.")
+                Fila(spazio: 10) {
+                    Button("Apri il simulatore") { modello.vai(.simulatore) }
+                        .buttonStyle(StilePulsante(principale: true, grande: true))
+                    Button("Rivedi l’esame") { modello.vai(.esame) }.buttonStyle(StilePulsante(grande: true))
                 }
             } else {
                 IntestazionePagina("Hai completato tutte le lezioni", testo: "Ora puoi affrontare l’esame finale o ripassare le parti che vuoi.")
@@ -64,7 +72,9 @@ struct PaginaInizio: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 ProgressView(value: Double(completate), total: Double(totale)).tint(Colori.accento)
-                NotaBreve("\(completate) lezioni completate su \(totale), \(verificheSuperate) verifiche superate su \(corso.contenuti.moduli.count).")
+                NotaBreve("\(completate) \(completate == 1 ? "lezione completata" : "lezioni completate") su \(totale), "
+                          + "\(verificheSuperate) \(verificheSuperate == 1 ? "verifica superata" : "verifiche superate") "
+                          + "su \(corso.contenuti.moduli.count).")
             }
             .frame(maxWidth: 460, alignment: .leading)
         }

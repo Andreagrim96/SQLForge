@@ -6,6 +6,7 @@ import SQLForgeUI
 // Parti: inizio, 1-32 (un intervallo di lezioni), pratica, aiuti, verifica, esame, simulatore, appunti, stampa,
 //        contorno (installazione, impostazioni, menu), stretta (finestra piccola),
 //        scrivi-e-chiudi e poi ripresa (con lo stesso profilo).
+// seconda-copia non è una parte: la avvia «scrivi-e-chiudi» per aprire l'app due volte sugli stessi dati.
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let argomenti = CommandLine.arguments
@@ -18,7 +19,7 @@ let parte = argomenti[2]
 let profilo = argomenti.count > 3 ? argomenti[3] : "profilo-\(parte)"
 let dati = cartella.appendingPathComponent(profilo)
 try FileManager.default.createDirectory(at: cartella, withIntermediateDirectories: true)
-if parte != "ripresa" { try? FileManager.default.removeItem(at: dati) }
+if !["ripresa", "seconda-copia"].contains(parte) { try? FileManager.default.removeItem(at: dati) }
 // L'app legge i progressi da qui invece che dal profilo di chi usa il Mac.
 setenv("SQLFORGE_DATI", dati.path, 1)
 
@@ -33,6 +34,11 @@ DispatchQueue.global().asyncAfter(deadline: .now() + limite) {
 }
 
 MainActor.assumeIsolated {
+    if parte == "seconda-copia" {
+        // Deve chiudersi da sola. Se invece si apre, lo dice con un'uscita diversa da zero.
+        DispatchQueue.main.async { exit(4) }
+        return Avvio.esegui()
+    }
     Task { @MainActor in
         do {
             NSApp.setActivationPolicy(.accessory)

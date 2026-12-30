@@ -37,15 +37,17 @@ public struct SpiegatoreErrori: Sendable {
 
     private func consiglio(_ inizio: String) -> Voce? { diagnosi.first { $0.titolo.hasPrefix(inizio) } }
 
-    /// - Parameter sql: il testo eseguito, a cui si riferisce la posizione dell'errore.
-    public func spiega(_ errore: ErroreSQL, sql: String, database: String?) -> SpiegazioneErrore {
+    /// - Parameters:
+    ///   - sql: il testo eseguito, a cui si riferisce la posizione dell'errore.
+    ///   - righePrima: quante righe dell'editor lo precedono, se ne è stata eseguita solo una parte.
+    public func spiega(_ errore: ErroreSQL, sql: String, database: String?, righePrima: Int = 0) -> SpiegazioneErrore {
         let elementi = LettoreSQL.leggi(sql)
         var intervallo: Range<String.Index>?
         var riga: Int?
         if let posizione = errore.posizione, posizione <= sql.utf8.count {
             let indice = sql.utf8.index(sql.utf8.startIndex, offsetBy: posizione)
             // Si contano i byte: per Swift «\r\n» è un carattere solo, diverso da «\n».
-            riga = sql.utf8[..<indice].filter { $0 == UInt8(ascii: "\n") }.count + 1
+            riga = righePrima + sql.utf8[..<indice].filter { $0 == UInt8(ascii: "\n") }.count + 1
             intervallo = elementi.first { $0.intervallo.contains(indice) }?.intervallo
         }
         let testo: Testo
@@ -66,60 +68,16 @@ public struct SpiegatoreErrori: Sendable {
                      consiglio("Totale troppo alto"))
         case .sqlite:
             let significativi = elementi.filter { $0.tipo != .spazio && $0.tipo != .commento }
-            testo = sqlite(Caso(
-                messaggio: errore.messaggio,
-                scenario: scenari.first { $0.database == database },
-                elementi: significativi,
-                punto: intervallo.flatMap { qui in significativi.firstIndex { $0.intervallo == qui } }))
+            testo = sqlite(CasoErrore(
+                errore, elementi: significativi,
+                qui: intervallo.flatMap { qui in significativi.firstIndex { $0.intervallo == qui } },
+                scenario: scenari.first { $0.database == database }))
         }
         return SpiegazioneErrore(titolo: testo.titolo, spiegazione: testo.spiegazione, consiglio: testo.consiglio,
                                  messaggioSQLite: errore.messaggio, intervallo: intervallo, riga: riga)
     }
 
-    /// Ciò che si sa di un errore segnalato da SQLite.
-    private struct Caso {
-        let messaggio: String
-        let scenario: Scenario?
-        /// Gli elementi del testo, senza spazi né commenti.
-        let elementi: [TokenSQL]
-        /// L'elemento su cui SQLite si è fermato.
-        let punto: Int?
-
-        func contiene(_ parti: String...) -> Bool { parti.contains { messaggio.contains($0) } }
-
-        func dopo(_ prefisso: String) -> String? {
-            messaggio.hasPrefix(prefisso) ? String(messaggio.dropFirst(prefisso.count)) : nil
-        }
-
-        func fra(_ inizio: String, _ fine: String) -> String? {
-            guard let a = messaggio.range(of: inizio),
-                  let b = messaggio.range(of: fine, range: a.upperBound..<messaggio.endIndex) else { return nil }
-            return String(messaggio[a.upperBound..<b.lowerBound])
-        }
-
-        /// «clienti.nome» non funziona dopo «FROM clienti c»: da lì in poi la tabella si chiama c.
-        func alias(di colonna: String) -> String? {
-            let parti = colonna.components(separatedBy: ".")
-            guard parti.count == 2, scenario?.tabella(parti[0]) != nil else { return nil }
-            for i in elementi.indices.dropFirst() where elementi[i].eNome && uguali(elementi[i].nomePulito, parti[0]) {
-                guard elementi[i - 1].e("FROM") || elementi[i - 1].e("JOIN") || elementi[i - 1].tipo == .virgola else { continue }
-                let resto = elementi[(i + 1)...].drop { $0.e("AS") }
-                guard let alias = resto.first, alias.eNome else { return nil }
-                return "In questa query la tabella \(parti[0]) si chiama \(alias.testo): scrivi \(alias.testo).\(parti[1])."
-            }
-            return nil
-        }
-
-        /// La parte della query in cui si trova l'errore: SELECT, WHERE, ORDER…
-        var clausola: String? {
-            guard let punto else { return nil }
-            return elementi[..<punto].last {
-                $0.tipo == .parolaChiave && ["SELECT", "SET", "WHERE", "GROUP", "HAVING", "ORDER"].contains($0.maiuscolo)
-            }?.maiuscolo
-        }
-    }
-
-    private func sqlite(_ caso: Caso) -> Testo {
+    private func sqlite(_ caso: CasoErrore) -> Testo {
         caratteri(caso) ?? nomi(caso) ?? scrittura(caso) ?? funzioni(caso) ?? modifiche(caso) ?? risultato(caso)
             ?? ("SQLite non può eseguire il comando",
                 caso.punto == nil
@@ -129,19 +87,19 @@ public struct SpiegatoreErrori: Sendable {
 
     // MARK: Caratteri che SQL non riconosce
 
-    private func caratteri(_ caso: Caso) -> Testo? {
-        if caso.elementi.contains(where: \.conVirgoletteTipografiche) {
+    private func caratteri(_ caso: CasoErrore) -> Testo? {
+        if caso.comando.contains(where: \.conVirgoletteTipografiche) {
             return ("Virgolette tipografiche",
                     "Nel testo ci sono virgolette o apici curvi (‘ ’ “ ”), che SQL non riconosce. "
-                    + "Riscrivili come apici semplici: 'Roma'.", consiglio("near"))
+                    + "Riscrivili come apici singoli: 'Roma'.", consiglio("near"))
         }
-        if caso.elementi.contains(where: \.conSpazioSpeciale) {
+        if caso.comando.contains(where: \.conSpazioSpeciale) {
             return ("Spazio non riconosciuto",
                     "Nel testo c’è uno spazio speciale, che sembra normale ma per SQL fa parte di un nome. "
                     + "Capita copiando da una pagina web: cancellalo e scrivi uno spazio.", consiglio("near"))
         }
         guard caso.contiene("unrecognized token") else { return nil }
-        let nonChiuso = caso.elementi.last { $0.tipo == .sconosciuto }?.testo.first
+        let nonChiuso = caso.comando.last { $0.tipo == .sconosciuto }?.testo.first
         let spiegazione: String
         switch nonChiuso {
         case "'":
@@ -157,12 +115,23 @@ public struct SpiegatoreErrori: Sendable {
 
     // MARK: Nomi
 
-    private func nomi(_ caso: Caso) -> Testo? {
+    private func nomi(_ caso: CasoErrore) -> Testo? {
         if let nome = caso.dopo("no such table: ") {
-            return ("Tabella non trovata", tabellaNonTrovata(nome, caso.scenario), consiglio("no such table"))
+            return ("Tabella non trovata", tabellaNonTrovata(nome, caso), consiglio("no such table"))
         }
-        if let nome = caso.dopo("no such column: ") ?? caso.messaggio.components(separatedBy: " has no column named ").dropFirst().first {
-            return ("Colonna non trovata", caso.alias(di: nome) ?? colonnaNonTrovata(nome, caso.scenario), consiglio("no such column"))
+        if let testo = caso.dopo("no such column: ") ?? caso.messaggio.components(separatedBy: " has no column named ").dropFirst().first {
+            // Alcune versioni di SQLite aggiungono un consiglio in inglese dopo il nome.
+            let nome = testo.components(separatedBy: " - ")[0]
+            // Senza FROM nessuna colonna si può trovare: il consiglio sui nomi porterebbe fuori strada.
+            if let punto = caso.punto, senzaFrom(caso, punto) {
+                let query = caso.aperte(prima: punto).contains { caso.elemento($0 + 1)?.e("SELECT") == true }
+                    ? "La query fra parentesi" : "La query"
+                return ("Manca FROM", caso.seguente?.e("FROM") == true
+                        ? "Il punto e virgola prima di FROM ha già chiuso il comando: toglilo."
+                        : "\(query) nomina la colonna \(nome), ma non dice da quale tabella leggerla. "
+                          + "Dopo le colonne scrivi FROM e il nome della tabella.", nil)
+            }
+            return ("Colonna non trovata", colonnaNonTrovata(nome, caso), consiglio("no such column"))
         }
         if let nome = caso.dopo("ambiguous column name: ") {
             return ("Nome di colonna ambiguo",
@@ -170,9 +139,17 @@ public struct SpiegatoreErrori: Sendable {
                     consiglio("ambiguous"))
         }
         if let nome = caso.dopo("no such function: ") {
+            // «citta ('Bari', 'Roma')»: davanti alla parentesi c'è una colonna.
+            if caso.citate.contains(where: { $0.tabella.haCampo(nome) }) {
+                let condizione = caso.punto.map(caso.inCondizione) ?? false
+                return ("Funzione non trovata", "\(nome) è una colonna, non una funzione. "
+                        + (condizione ? "Per confrontarla con più valori scrivi \(nome) IN, poi l’elenco fra parentesi."
+                            : "Prima della parentesi manca qualcosa, per esempio una virgola."), nil)
+            }
+            let simile = Self.piuSimile(nome, Self.funzioniNote + ["NOT"]).map { "Forse volevi scrivere \($0)." }
             return ("Funzione non trovata",
-                    "SQLite non conosce la funzione \(nome). Controlla come è scritta. "
-                    + "Alcune funzioni esistono in altri database, ma non in SQLite.", nil)
+                    "SQLite non conosce la funzione \(nome). " + (simile ?? "Controlla come è scritta. "
+                    + "Alcune funzioni esistono in altri database, ma non in SQLite."), nil)
         }
         if let nome = caso.dopo("no such view: ") { return ("Vista non trovata", "Non c’è una vista chiamata \(nome).", nil) }
         if let nome = caso.dopo("no such index: ") { return ("Indice non trovato", "Non c’è un indice chiamato \(nome).", nil) }
@@ -193,17 +170,27 @@ public struct SpiegatoreErrori: Sendable {
         return nil
     }
 
-    private func tabellaNonTrovata(_ nomeCompleto: String, _ scenario: Scenario?) -> String {
+    private static let funzioniNote = [
+        "COUNT", "SUM", "AVG", "MIN", "MAX", "ROUND", "ABS", "UPPER", "LOWER", "LENGTH", "TRIM", "SUBSTR", "REPLACE", "COALESCE",
+        "IFNULL", "NULLIF", "DATE", "STRFTIME", "JULIANDAY", "ROW_NUMBER", "RANK", "DENSE_RANK", "GROUP_CONCAT",
+    ]
+
+    private func tabellaNonTrovata(_ nomeCompleto: String, _ caso: CasoErrore) -> String {
         let parti = nomeCompleto.components(separatedBy: ".")
         let nome = parti.last ?? nomeCompleto
         if parti.count > 1, !["main", "temp"].contains(parti[0].lowercased()) {
             return "Davanti al punto c’è \(parti[0]), che qui non indica un archivio. Scrivi soltanto il nome della tabella."
         }
-        guard let scenario else { return "La tabella \(nome) non esiste in questa copia." }
+        // «IN 'Bari'» per SQLite cerca le righe della tabella Bari.
+        let comando = caso.comando
+        if let i = comando.indices.dropFirst().first(where: { comando[$0 - 1].e("IN") && uguali(comando[$0].valoreTesto ?? "", nome) }) {
+            return "Dopo IN i valori vanno fra parentesi: IN (\(comando[i].testo))."
+        }
+        guard let scenario = caso.scenario else { return "La tabella \(nome) non esiste in questa copia." }
         var testo = "Nell’archivio \(scenario.titolo) non c’è una tabella chiamata \(nome)."
         if let altro = scenari.first(where: { $0.database != scenario.database && $0.tabella(nome) != nil }) {
             testo += " Si trova nell’archivio \(altro.titolo): qui lo scenario attivo è un altro."
-        } else if let simile = Self.piuSimile(nome, scenario.tabelle.map(\.nome)) {
+        } else if let simile = Self.piuSimile(nome, caso.nomiCTE + caso.creati + scenario.tabelle.map(\.nome)) {
             testo += " Forse cercavi \(simile)."
         } else {
             testo += " Le tabelle sono \(scenario.tabelle.map(\.nome).joined(separator: ", "))."
@@ -211,44 +198,133 @@ public struct SpiegatoreErrori: Sendable {
         return testo
     }
 
-    private func colonnaNonTrovata(_ nomeCompleto: String, _ scenario: Scenario?) -> String {
-        // Alcune versioni di SQLite aggiungono un consiglio in inglese dopo il nome.
-        let pulito = nomeCompleto.components(separatedBy: " - ").first ?? nomeCompleto
-        let nome = (pulito.components(separatedBy: ".").last ?? pulito).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+    /// Vero se la query che nomina la colonna non legge alcuna tabella. Una sottoquery può usare quelle esterne.
+    private func senzaFrom(_ caso: CasoErrore, _ punto: Int) -> Bool {
+        let query = caso.query(attornoA: punto)
+        return caso.elemento(query.lowerBound)?.e("SELECT") == true
+            && !caso.parole(query).contains { $0.testo == "FROM" }
+    }
+
+    private func colonnaNonTrovata(_ nomeCompleto: String, _ caso: CasoErrore) -> String {
+        let parti = nomeCompleto.components(separatedBy: ".").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "\"")) }
+        let nome = parti.last ?? nomeCompleto
+        if parti.count > 1 { return colonnaNonTrovata(nome, di: parti[parti.count - 2], caso) }
+
+        let punto = caso.punto ?? caso.comando.indices.first {
+            caso.comando[$0].eNome && uguali(caso.comando[$0].nomePulito, nome) && caso.elemento($0 - 1)?.tipo != .punto
+        }
+        if let testo = ErroreDiScrittura(caso).funzioneSenzaParentesi { return testo }
+        if ErroreDiScrittura.funzioni.contains(nome.uppercased()) {
+            return "\(nome) è una funzione: dopo il nome vanno le parentesi, per esempio \(nome)(…)."
+        }
+        // Le colonne della tabella che si sta creando.
+        if caso.verbo == "CREATE", caso.comando.contains(where: { $0.e("TABLE") }) {
+            let colonne = caso.comando.indices.dropFirst().filter { i in
+                caso.comando[i].eNome && caso.comando[i].profondita == 1 && [.apre, .virgola].contains(caso.comando[i - 1].tipo)
+            }.map { caso.comando[$0].nomePulito }
+            return "La tabella che stai creando non ha una colonna chiamata \(nome)."
+                + (Self.piuSimile(nome, colonne).map { " Forse cercavi \($0)." } ?? "")
+        }
+        // «SELECT o id»: davanti c'è il nome di una tabella.
+        if let citata = caso.citate.first(where: { uguali($0.alias ?? $0.tabella.nome, nome) }) {
+            let tabella = citata.tabella, breve = citata.alias != nil
+            let indica = breve ? "\(nome) indica la tabella \(tabella.nome), non una colonna. " : "\(nome) è una tabella, non una colonna. "
+            if let colonna = punto.flatMap({ caso.elemento($0 + 1) }), colonna.eNome, tabella.haCampo(colonna.nomePulito) {
+                return indica + "Fra \(nome) e \(colonna.testo) manca il punto: \(nome).\(colonna.testo)."
+            }
+            if breve {
+                return indica + "Per leggere una sua colonna scrivi il punto e il nome, per esempio "
+                    + "\(nome).\(tabella.campi.first ?? "id")."
+            }
+        }
+
         var testo = "Nessuna delle tabelle usate ha una colonna chiamata \(nome)."
-        let campi = Array(Set(scenario?.tabelle.flatMap(\.campi) ?? []))
-        if let campo = campi.first(where: { uguali($0, nome) }), let scenario {
-            let tabelle = scenario.tabelle.filter { $0.campi.contains(campo) }.map(\.nome)
-            testo = "La colonna \(nome) esiste in \(tabelle.joined(separator: ", ")), "
-                + "che questa parte della query non legge\(pulito.contains(".") ? " con quel nome" : "")."
-        } else if let simile = Self.piuSimile(nome, campi) {
-            testo += " Forse cercavi \(simile)."
-        } else if nome.first?.isUppercase == true {
-            testo += " Se è un testo da cercare, scrivilo fra apici singoli: '\(nome)'."
+        let prima = punto.flatMap { caso.elemento($0 - 1) }
+        if prima?.e("SELECT") == true, Self.piuSimile(nome, ["DISTINCT"]) != nil {
+            return testo + " Forse volevi scrivere DISTINCT."
+        }
+        if prima?.e("IS") == true || prima?.e("NOT") == true, Self.piuSimile(nome, ["NULL"]) != nil {
+            return testo + " Forse volevi scrivere NULL."
+        }
+        let citate = caso.citate.map(\.tabella)
+        let valore = punto.map(caso.attendeUnValore) ?? false
+        let apici = "scrivilo fra apici singoli: \(testoSQL(punto.map(caso.testoContinuo) ?? nome))."
+        if let scenario = caso.scenario, !citate.contains(where: { $0.haCampo(nome) }),
+           case let altre = scenario.tabelle.filter({ $0.haCampo(nome) }), !altre.isEmpty {
+            testo = "La colonna \(nome) esiste in \(altre.map(\.nome).joined(separator: ", ")), che questa parte della query non legge."
+        } else if citate.contains(where: { $0.haCampo(nome) }) {
+            testo = "La colonna \(nome) esiste in \(citate.filter { $0.haCampo(nome) }.map(\.nome).joined(separator: ", ")), "
+                + "ma non arriva fino a questa parte della query."
+        } else if let simile = Self.piuSimile(nome, citate.flatMap(\.campi) + caso.nomiDati) {
+            testo += " Forse cercavi \(simile)." + (valore ? " Se invece è un testo, " + apici : "")
+        } else if valore {
+            testo += " Se è un testo, " + apici
+        } else if citate.count == 1 {
+            testo += " Le colonne di \(citate[0].nome) sono \(citate[0].campi.joined(separator: ", "))."
         }
         return testo
     }
 
+    /// Per «o.id», dove `davanti` è ciò che precede il punto.
+    private func colonnaNonTrovata(_ nome: String, di davanti: String, _ caso: CasoErrore) -> String {
+        let citate = caso.citate
+        // «clienti.nome» non funziona dopo «FROM clienti c»: da lì in poi la tabella si chiama c.
+        if let citata = citate.first(where: { uguali($0.tabella.nome, davanti) }), let alias = citata.alias,
+           !citate.contains(where: { uguali($0.tabella.nome, davanti) && $0.alias == nil }) {
+            return "In questa query la tabella \(citata.tabella.nome) si chiama \(alias): scrivi \(alias).\(nome)."
+        }
+        if let tabella = citate.first(where: { uguali($0.alias ?? $0.tabella.nome, davanti) })?.tabella {
+            if tabella.haCampo(nome) {
+                return "\(davanti).\(nome) esiste, ma non arriva fino a questa parte della query."
+            }
+            return "La tabella \(tabella.nome) non ha una colonna chiamata \(nome). "
+                + (Self.piuSimile(nome, tabella.campi).map { "Forse cercavi \($0)." }
+                    ?? "Le sue colonne sono \(tabella.campi.joined(separator: ", ")).")
+        }
+        if let tabella = caso.scenario?.tabella(davanti) {
+            return "Il comando non legge la tabella \(tabella.nome)." + (caso.comando.contains { $0.e("FROM") } ? " Collegala con JOIN." : "")
+        }
+        // Una CTE o una sottoquery con un nome: le sue colonne sono quelle della query che la definisce.
+        let definita = caso.comando.indices.dropFirst().contains { i in
+            caso.comando[i].eNome && uguali(caso.comando[i].nomePulito, davanti) && caso.elemento(i + 1)?.tipo != .punto
+        }
+        if definita { return "\(davanti) non mostra una colonna chiamata \(nome). Aggiungila alla query che definisce \(davanti)." }
+        let testo = "Davanti al punto c’è \(davanti), che in questa query non è il nome di una tabella."
+        if let simile = Self.piuSimile(davanti, citate.map { $0.alias ?? $0.tabella.nome } + caso.nomiCTE) {
+            return testo + " Forse cercavi \(simile)."
+        }
+        // «FROM ordini WHERE o.stato»: manca l'abbreviazione dopo la tabella.
+        let possibili = davanti.count > 3 ? [] : citate.filter { $0.alias == nil && $0.tabella.haCampo(nome) }.map(\.tabella.nome)
+        let breve = possibili.first { $0.hasPrefix(davanti.lowercased()) } ?? (possibili.count == 1 ? possibili[0] : nil)
+        return testo + (breve.map { " Se \(davanti) abbrevia \($0), scrivilo subito dopo il nome della tabella: \($0) \(davanti)." } ?? "")
+    }
+
     // MARK: Scrittura del comando
 
-    private func scrittura(_ caso: Caso) -> Testo? {
-        if caso.contiene("syntax error") {
-            guard let vicino = caso.fra("near \"", "\": syntax"), !vicino.isEmpty else {
-                return ("Il comando non è scritto correttamente", "SQLite non riesce a leggere il comando.", consiglio("near"))
-            }
-            let causa = ipotesi(caso).map { " " + $0 } ?? ""
-            return ("Il comando non è scritto correttamente", "SQLite si è fermato vicino a \(vicino).\(causa)", consiglio("near"))
-        }
-        if caso.contiene("incomplete input"), caso.elementi.contains(where: { $0.e("LIKE") }), caso.elementi.last?.testo == "%" {
-            return ("Il comando è incompleto", "Il modello da cercare con LIKE va fra apici: LIKE 'Pen%'.", consiglio("near"))
-        }
-        if caso.contiene("incomplete input") {
+    private func scrittura(_ caso: CasoErrore) -> Testo? {
+        let errore = ErroreDiScrittura(caso)
+        // Con il punto e virgola finale SQLite scrive «near ";"», senza scrive «incomplete input»: è lo stesso errore.
+        if caso.contiene("incomplete input") || caso.contiene("near \";\": syntax error") && errore.incompleta {
             return ("Il comando è incompleto",
-                    "Il testo finisce prima di quanto SQLite si aspetta. Controlla se manca una parentesi chiusa, "
-                    + "un END oppure l’ultima parte di una condizione.", consiglio("near"))
+                    "Il comando finisce prima del previsto. " + (errore.causa ?? "Controlla se manca una parentesi chiusa, "
+                    + "un END oppure l’ultima parte di una condizione."), consiglio("near"))
+        }
+        if caso.contiene("syntax error") {
+            let titolo = "Il comando non è scritto correttamente"
+            guard let vicino = caso.fra("near \"", "\": syntax"), !vicino.isEmpty else {
+                return (titolo, "SQLite non riesce a leggere il comando.", consiglio("near"))
+            }
+            let causa = caso.punto == nil ? nil : errore.causa
+            // Un segno da solo, come una virgola, si confonderebbe con la punteggiatura della frase.
+            let segno = !vicino.contains { $0.isLetter || $0.isNumber }
+            return (titolo, "SQLite si è fermato vicino a \(segno ? "«\(vicino)»" : vicino)."
+                    + (causa.map { " " + $0 } ?? ""), consiglio("near"))
         }
         if caso.contiene("no tables specified") {
             return ("Manca FROM", "Con l’asterisco devi indicare da quale tabella leggere, per esempio SELECT * FROM prodotti;", nil)
+        }
+        if caso.contiene("JOIN clause is required before ON") {
+            return ("Manca JOIN", "ON segue JOIN e il nome della tabella da collegare.", nil)
         }
         if caso.contiene("clause should come after") {
             return ("L’ordinamento va in fondo",
@@ -257,72 +333,23 @@ public struct SpiegatoreErrori: Sendable {
         return nil
     }
 
-    private static let clausole: Set<String> = ["FROM", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT"]
-
-    /// Un'ipotesi sulla causa, ricavata da ciò che circonda il punto dell'errore.
-    private func ipotesi(_ caso: Caso) -> String? {
-        guard let i = caso.punto, i > 0 else { return nil }
-        let qui = caso.elementi[i], prima = caso.elementi[i - 1], precedenti = caso.elementi[..<i]
-        let clausola = qui.tipo == .parolaChiave && Self.clausole.contains(qui.maiuscolo)
-
-        if qui.e("SELECT"), prima.tipo == .virgola || prima.tipo == .operatore || prima.e("EXISTS") || prima.e("IN") || prima.e("AS") {
-            return "Una query dentro un’altra va scritta fra parentesi."
-        }
-        if prima.tipo == .testo, qui.eNome, prima.intervallo.upperBound == qui.intervallo.lowerBound {
-            return "Un apostrofo dentro un testo si scrive doppio: 'L''isola'."
-        }
-        if qui.tipo == .virgola, prima.tipo == .numero, i + 1 < caso.elementi.count, caso.elementi[i + 1].tipo == .numero {
-            return "I decimali si scrivono con il punto: 2.5."
-        }
-        if qui.e("DISTINCT") { return "DISTINCT si scrive una volta sola, subito dopo SELECT." }
-        if qui.e("ORDER") || qui.e("GROUP"), i + 1 == caso.elementi.count || !caso.elementi[i + 1].e("BY") {
-            return "\(qui.testo) è una parola riservata di SQL. Come nome scegline un altro."
-        }
-        if prima.e("ORDER") || prima.e("GROUP") { return "Dopo \(prima.maiuscolo) manca BY." }
-        if prima.testo == "=", qui.testo == ">" || qui.testo == "<" {
-            return "Maggiore o uguale si scrive >= e minore o uguale si scrive <=."
-        }
-        if precedenti.filter({ $0.e("CASE") }).count > precedenti.filter({ $0.e("END") }).count, clausola {
-            return "Manca END alla fine di CASE."
-        }
-        if clausola || qui.e("ON") || qui.e("SET") {
-            if prima.e("SELECT") { return "Dopo SELECT mancano le colonne da leggere." }
-            if prima.e("FROM") || prima.e("JOIN") || prima.e("UPDATE") { return "Dopo \(prima.maiuscolo) manca il nome della tabella." }
-            if prima.e("WHERE") || prima.e("ON") || prima.e("HAVING") || prima.e("AND") || prima.e("OR") {
-                return "Dopo \(prima.maiuscolo) manca una condizione."
-            }
-        }
-        if prima.tipo == .virgola { return "Subito prima c’è una virgola di troppo." }
-        if clausola {
-            // Dentro una parentesi che non contiene una sottoquery, una clausola non può cominciare.
-            let aperta = precedenti.lastIndex { $0.tipo == .apre && $0.profondita < qui.profondita }
-            if let aperta, !caso.elementi[aperta + 1].e("SELECT"), !caso.elementi[aperta + 1].e("WITH") {
-                return "Prima di questo punto manca una parentesi chiusa."
-            }
-            return "Le parti di una query vanno in quest’ordine: SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT."
-        }
-        if ["SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "BEGIN"].contains(qui.maiuscolo) {
-            return "Forse manca il punto e virgola che chiude l’istruzione precedente."
-        }
-        return nil
-    }
-
     // MARK: Funzioni e gruppi
 
-    private func funzioni(_ caso: Caso) -> Testo? {
+    private func funzioni(_ caso: CasoErrore) -> Testo? {
         let gruppo = "Funzione di gruppo nel punto sbagliato"
         if caso.contiene("not allowed in the GROUP BY clause") {
             return (gruppo, "In GROUP BY vanno le colonne che formano i gruppi. Totali e conteggi si calcolano dopo.", nil)
         }
-        if caso.contiene("misuse of aggregate") {
-            return (gruppo,
-                    caso.clausola == "WHERE"
-                        ? "COUNT, SUM, AVG, MIN e MAX riassumono più righe, quindi non possono stare in WHERE. "
-                          + "Per filtrare i gruppi usa HAVING dopo GROUP BY."
-                        : "Qui una funzione di gruppo non si può usare direttamente. "
-                          + "Calcola prima il suo valore in una sottoquery o in una CTE.", nil)
+        if caso.contiene("misuse of aggregate", "misuse of aliased aggregate") {
+            // Una query fra parentesi senza FROM usa le righe di quella esterna.
+            if let punto = caso.punto, caso.clausola(punto) == "SELECT",
+               !caso.parole(caso.query(attornoA: punto)).contains(where: { $0.testo == "FROM" }) {
+                return ("Manca FROM", "La query che usa \(caso.comando[punto].testo) non dice da quale tabella leggere i dati. "
+                        + "Dopo le colonne scrivi FROM e il nome della tabella.", nil)
+            }
+            return (gruppo, aggregato(caso), nil)
         }
-        if caso.contiene("misuse of window function"), !caso.elementi.contains(where: { $0.e("OVER") }) {
+        if caso.contiene("misuse of window function"), !caso.comando.contains(where: { $0.e("OVER") }) {
             return ("Manca OVER", "Una funzione finestra richiede OVER, per esempio ROW_NUMBER() OVER (ORDER BY id).", nil)
         }
         if caso.contiene("misuse of window function", "misuse of aliased window function") {
@@ -333,6 +360,9 @@ public struct SpiegatoreErrori: Sendable {
         if caso.contiene("GROUP BY clause is required before HAVING", "HAVING clause on a non-aggregate") {
             return ("HAVING senza gruppi", "HAVING filtra i gruppi: prima serve GROUP BY.", nil)
         }
+        if caso.contiene("DISTINCT aggregates must have exactly one argument") {
+            return ("Numero di argomenti sbagliato", "Fra le parentesi, dopo DISTINCT va una colonna sola.", nil)
+        }
         if caso.contiene("wrong number of arguments") {
             return ("Numero di argomenti sbagliato",
                     "La funzione \(caso.fra("function ", "(") ?? "usata") riceve troppi o troppo pochi valori "
@@ -341,11 +371,55 @@ public struct SpiegatoreErrori: Sendable {
         return nil
     }
 
+    /// COUNT, SUM, AVG, MIN o MAX dove non si possono usare. Il rimedio dipende da ciò che si vuole fare: HAVING per
+    /// scegliere i gruppi, una query fra parentesi per confrontare ogni riga con un totale.
+    private func aggregato(_ caso: CasoErrore) -> String {
+        guard let punto = caso.punto else {
+            return "Qui una funzione di gruppo non si può usare direttamente. Calcola il suo valore in una query fra parentesi."
+        }
+        let parole = caso.parole(caso.query(attornoA: punto)).map(\.testo)
+        // Dentro le parentesi di un'altra funzione di gruppo, come in MAX(COUNT(*)).
+        let esterna = caso.aperte(prima: punto).last.flatMap { caso.elemento($0 - 1)?.maiuscolo }
+        if let esterna, ["COUNT", "SUM", "AVG", "MIN", "MAX"].contains(esterna) {
+            return "Una funzione di gruppo non può contenerne un’altra. Calcola la prima in una CTE o in una sottoquery, "
+                + "poi la seconda sul suo risultato."
+        }
+        // Se WHERE usa il nome dato con AS, SQLite indica la funzione scritta in SELECT.
+        let clausola = caso.clausola(punto)
+        guard clausola == "WHERE" || clausola == "SELECT" && parole.contains("WHERE") else {
+            return clausola == "ORDER" && !parole.contains("GROUP")
+                ? "Per ordinare in base a un conteggio o a un totale servono i gruppi: aggiungi GROUP BY prima di ORDER BY."
+                : "Qui una funzione di gruppo non si può usare direttamente. Calcola il suo valore in una query fra parentesi."
+        }
+        let gruppi = "Per filtrare i gruppi usa HAVING dopo GROUP BY."
+        if parole.contains("GROUP") {
+            return "WHERE sceglie le righe prima che si formino i gruppi, quindi non può usare COUNT, SUM, AVG, MIN e MAX. " + gruppi
+        }
+        let inizio = "COUNT, SUM, AVG, MIN e MAX riassumono più righe, mentre WHERE ne guarda una per volta. "
+        let confronto = "Per confrontare ogni riga con un totale o con un massimo, calcolalo in una query fra parentesi."
+        return inizio + (clausola == "WHERE" && !confrontaConUnNumero(caso, punto) ? confronto : gruppi + " " + confronto)
+    }
+
+    /// Vero per «COUNT(*) > 1» e «1 < COUNT(*)», falso per «prezzo = MAX(prezzo)».
+    private func confrontaConUnNumero(_ caso: CasoErrore, _ punto: Int) -> Bool {
+        let chiusa = caso.comando.indices.first { $0 > punto + 1 && caso.comando[$0].tipo == .chiude
+            && caso.comando[$0].profondita == caso.comando[punto].profondita }
+        let dopo = chiusa.flatMap { caso.elemento($0 + 1)?.tipo == .operatore ? caso.elemento($0 + 2)?.tipo : nil }
+        let prima = caso.elemento(punto - 1)?.tipo == .operatore ? caso.elemento(punto - 2)?.tipo : nil
+        return dopo == .numero || prima == .numero
+    }
+
     // MARK: Modifiche e transazioni
 
-    private func modifiche(_ caso: Caso) -> Testo? {
+    private func modifiche(_ caso: CasoErrore) -> Testo? {
         if caso.contiene("constraint failed") {
             return ("La modifica viola una regola", vincolo(caso.messaggio), consiglio("constraint failed"))
+        }
+        if caso.contiene("foreign key mismatch"), let tabella = caso.fra("referencing \"", "\"") {
+            let esempio = caso.scenario?.tabella(tabella)?.haCampo("id") == true ? ", per esempio \(tabella)(id)" : ""
+            return ("Riferimento a una colonna senza chiave",
+                    "La chiave esterna indica una colonna di \(tabella) che non è una chiave. "
+                    + "Dopo REFERENCES va la chiave primaria\(esempio).", consiglio("constraint failed"))
         }
         if caso.contiene("cannot start a transaction within a transaction") {
             return ("Una transazione è già aperta",
@@ -371,7 +445,7 @@ public struct SpiegatoreErrori: Sendable {
                     "Una vista mostra dati che stanno in altre tabelle. Modifica la tabella di origine.", nil)
         }
         if caso.contiene("datatype mismatch") {
-            let modifica = caso.elementi.contains { $0.e("INSERT") || $0.e("UPDATE") }
+            let modifica = caso.comando.contains { $0.e("INSERT") || $0.e("UPDATE") }
             return ("Tipo di valore non adatto",
                     modifica ? "Una chiave INTEGER PRIMARY KEY accetta solo numeri interi."
                         : "LIMIT e OFFSET vogliono un numero intero.", nil)
@@ -393,11 +467,12 @@ public struct SpiegatoreErrori: Sendable {
 
     // MARK: Colonne e dimensioni del risultato
 
-    private func risultato(_ caso: Caso) -> Testo? {
+    private func risultato(_ caso: CasoErrore) -> Testo? {
         if caso.contiene("do not have the same number of result columns") {
             return ("Le due query non hanno le stesse colonne",
                     "UNION, UNION ALL, EXCEPT e INTERSECT uniscono risultati con lo stesso numero di colonne.", nil)
         }
+        if caso.contiene("row value misused"), let elenco = elencoFuoriPosto(caso) { return ("Più valori dove ne serve uno", elenco, nil) }
         if caso.contiene("sub-select returns", "row value misused") {
             return ("La sottoquery restituisce troppe colonne", "In questo punto serve una sola colonna.", nil)
         }
@@ -412,30 +487,51 @@ public struct SpiegatoreErrori: Sendable {
         return nil
     }
 
+    /// Un elenco di valori o di colonne fra parentesi dove ne serve uno solo.
+    private func elencoFuoriPosto(_ caso: CasoErrore) -> String? {
+        var elenco = false
+        for i in caso.comando.indices.dropFirst() where caso.comando[i].tipo == .apre {
+            let prima = caso.comando[i - 1], livello = caso.comando[i].profondita + 1
+            let interno = caso.comando[(i + 1)...].prefix { $0.profondita >= livello }
+            guard interno.contains(where: { $0.tipo == .virgola && $0.profondita == livello }), interno.first?.e("SELECT") != true
+            else { continue }
+            elenco = elenco || !prima.eNome && !prima.e("IN") && !prima.e("VALUES")
+            if ["=", "=="].contains(prima.testo) { return "Per confrontare con più valori scrivi IN al posto di \(prima.testo)." }
+            if ["<>", "!="].contains(prima.testo) { return "Per escludere più valori scrivi NOT IN al posto di \(prima.testo)." }
+            if prima.e("BY"), i > 1 { return "Dopo \(caso.comando[i - 2].maiuscolo) BY scrivi le colonne senza parentesi." }
+            if prima.e("SELECT") || prima.e("DISTINCT") { return "Dopo \(prima.maiuscolo) scrivi le colonne senza parentesi." }
+        }
+        return elenco ? "Fra parentesi c’è un elenco, ma in questo punto serve un valore solo." : nil
+    }
+
     // MARK: Nomi simili
 
     /// Il nome più vicino, se la differenza è di una o due lettere.
-    static func piuSimile(_ nome: String, _ candidati: [String]) -> String? {
+    static func piuSimile(_ nome: String, _ candidati: [String], distanza massima: Int? = nil) -> String? {
         let cercato = nome.lowercased().folding(options: .diacriticInsensitive, locale: nil)
         return candidati.map { ($0, distanza(cercato, $0.lowercased())) }
-            .filter { $0.1 <= (cercato.count <= 4 ? 1 : 2) }
-            .min { ($0.1, $0.0) < ($1.1, $1.0) }?.0
+            // Fra nomi di una lettera sola la distanza non dice nulla.
+            .filter { $0.1 < cercato.count && $0.1 <= massima ?? (cercato.count <= 4 ? 1 : 2) }
+            // A parità di distanza vince chi ha la stessa iniziale: DSC è DESC, non ASC.
+            .min { ($0.1, $0.0.first?.lowercased() == cercato.first?.lowercased() ? 0 : 1, $0.0)
+                < ($1.1, $1.0.first?.lowercased() == cercato.first?.lowercased() ? 0 : 1, $1.0) }?.0
     }
 
+    /// Quante lettere cambiano fra due parole. Due lettere scambiate di posto, come in FORM, contano una volta.
     private static func distanza(_ a: String, _ b: String) -> Int {
         let a = Array(a), b = Array(b)
         guard !a.isEmpty, !b.isEmpty else { return max(a.count, b.count) }
-        var riga = Array(0...b.count)
+        var righe = [Array(0...b.count)]
         for i in 1...a.count {
-            var diagonale = riga[0]
-            riga[0] = i
+            var riga = [i]
             for j in 1...b.count {
-                let sopra = riga[j]
-                riga[j] = a[i - 1] == b[j - 1] ? diagonale : 1 + min(diagonale, sopra, riga[j - 1])
-                diagonale = sopra
+                var minimo = min(righe[i - 1][j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1), righe[i - 1][j] + 1, riga[j - 1] + 1)
+                if i > 1, j > 1, a[i - 1] == b[j - 2], a[i - 2] == b[j - 1] { minimo = min(minimo, righe[i - 2][j - 2] + 1) }
+                riga.append(minimo)
             }
+            righe.append(riga)
         }
-        return riga[b.count]
+        return righe[a.count][b.count]
     }
 }
 

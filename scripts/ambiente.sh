@@ -11,12 +11,13 @@ if [ "$(uname)" = Darwin ] && [ -z "${DEVELOPER_DIR:-}" ]; then
     recente=$(for xcode in /Applications/Xcode*.app; do
       [[ $xcode = *beta* ]] || echo "$(versione_xcode "$xcode") $xcode"
     done | sort -V | tail -1)
-    [ "${recente%%.*}" -lt 26 ] || export DEVELOPER_DIR="${recente#* }/Contents/Developer"
+    # Se non ce n'è uno adatto restano le impostazioni del Mac.
+    [ "${recente%%[. ]*}" -ge 26 ] 2>/dev/null && export DEVELOPER_DIR="${recente#* }/Contents/Developer"
   fi
 fi
 
-# Ogni commit ha il suo numero di versione.
-versione() { echo "1.0.$(git rev-list --count HEAD 2>/dev/null || echo 0)"; }
+# Ogni commit ha il suo numero di versione. Uso: versione [commit]
+versione() { echo "1.0.$(git rev-list --count "${1:-HEAD}" 2>/dev/null || echo 0)"; }
 
 errore() { echo "$1" >&2; exit 1; }
 
@@ -30,3 +31,6 @@ dichiara_sdk() {
   mv "$provvisorio" "$1"
   chmod +x "$1"
 }
+
+# Ctrl-C ferma anche i programmi avviati dagli script. Sui server ci pensa GitHub.
+[ -n "${CI:-}" ] || trap 'kill 0' INT

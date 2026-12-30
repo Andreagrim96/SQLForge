@@ -55,8 +55,13 @@ struct StrutturaTabella: Equatable {
         if nomi != attesi {
             let mancanti = attesi.filter { !nomi.contains($0) }
             let inPiu = nomi.filter { !attesi.contains($0) }
-            if !mancanti.isEmpty { elenco.append("manca la colonna \(mancanti.joined(separator: ", "))") }
-            if !inPiu.isEmpty { elenco.append("la colonna \(inPiu.joined(separator: ", ")) non è richiesta") }
+            if !mancanti.isEmpty {
+                elenco.append((mancanti.count == 1 ? "manca la colonna " : "mancano le colonne ") + mancanti.inParole)
+            }
+            if !inPiu.isEmpty {
+                elenco.append(inPiu.count == 1 ? "la colonna \(inPiu[0]) non è richiesta"
+                              : "le colonne \(inPiu.inParole) non sono richieste")
+            }
             if mancanti.isEmpty, inPiu.isEmpty { elenco.append("le colonne sono in un ordine diverso dalla consegna") }
         }
         for richiesta in attesa.colonne {
@@ -76,15 +81,15 @@ struct StrutturaTabella: Equatable {
                 elenco.append("\(reale.nome) ha un valore predefinito non richiesto")
             }
         }
-        for campi in attesa.univoche.subtracting(univoche).map({ $0.joined(separator: " e ") }).sorted() {
+        // Per una colonna con un altro nome basta quello: i suoi vincoli non si possono confrontare.
+        for campi in attesa.univoche.subtracting(univoche).filter({ $0.allSatisfy(nomi.contains) }).map(\.inParole).sorted() {
             elenco.append("\(campi) deve essere univoco (UNIQUE)")
         }
-        for campi in univoche.subtracting(attesa.univoche).map({ $0.joined(separator: " e ") }).sorted() {
+        for campi in univoche.subtracting(attesa.univoche).filter({ $0.allSatisfy(attesi.contains) }).map(\.inParole).sorted() {
             elenco.append("\(campi) è UNIQUE, ma la consegna non lo chiede")
         }
-        for richiesta in attesa.esterne {
-            guard let reale = esterne.first(where: { $0.colonna == richiesta.colonna && $0.tabella == richiesta.tabella }),
-                  reale.destinazione == nil || reale.destinazione == richiesta.destinazione else {
+        for richiesta in attesa.esterne where nomi.contains(richiesta.colonna) {
+            guard let reale = esterna(come: richiesta) else {
                 elenco.append("manca il riferimento da \(richiesta.colonna) a "
                               + "\(richiesta.tabella)(\(richiesta.destinazione ?? "id"))")
                 continue
@@ -93,10 +98,24 @@ struct StrutturaTabella: Equatable {
                 elenco.append("il riferimento a \(reale.tabella) ha regole ON UPDATE o ON DELETE non richieste")
             }
         }
-        for reale in esterne where !attesa.esterne.contains(where: { $0.colonna == reale.colonna && $0.tabella == reale.tabella }) {
+        for reale in esterne where attesi.contains(reale.colonna)
+            && !attesa.esterne.contains(where: { $0.colonna == reale.colonna && $0.tabella == reale.tabella }) {
             elenco.append("il riferimento da \(reale.colonna) a \(reale.tabella) non è richiesto")
         }
         return elenco
+    }
+
+    private func esterna(come richiesta: Esterna) -> Esterna? {
+        esterne.first {
+            $0.colonna == richiesta.colonna && $0.tabella == richiesta.tabella
+                && ($0.destinazione == nil || $0.destinazione == richiesta.destinazione)
+        }
+    }
+
+    /// Vero se le chiavi esterne sono proprio quelle richieste.
+    func stessiRiferimenti(di attesa: StrutturaTabella) -> Bool {
+        esterne.count == attesa.esterne.count
+            && attesa.esterne.allSatisfy { esterna(come: $0)?.regole == $0.regole }
     }
 }
 

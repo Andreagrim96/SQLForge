@@ -294,6 +294,31 @@ public struct AnalisiIstruzione: Sendable {
         return valori.filter { !definiti.contains($0.lowercased()) }
     }
 
+    /// Vero per un UPDATE o un DELETE senza WHERE.
+    var riguardaTutteLeRighe: Bool {
+        (verbo == .update || verbo == .delete) && !elementi.contains { $0.profondita == 0 && $0.e("WHERE") }
+    }
+
+    /// Vero se la risposta tiene solo le prime righe di un ordine, con LIMIT o con una classifica: a
+    /// parità di valore il criterio usato decide quali righe restano.
+    var scegliePerOrdine: Bool {
+        elementi.contains { $0.e("ORDER") } && elementi.contains { $0.e("LIMIT") || $0.e("OVER") }
+    }
+
+    /// Vero se la parola NULL è scritta fra apici, come se fosse un testo.
+    var citaNullComeTesto: Bool { elementi.contains { $0.valoreTesto.map { uguali($0, "NULL") } ?? false } }
+
+    /// Una data scritta senza apici, come 2026-03-10: per SQL sono due sottrazioni.
+    var dataSenzaApici: String? {
+        for i in elementi.indices.dropLast(4) {
+            let parti = elementi[i...(i + 4)]
+            let attaccati = zip(parti, parti.dropFirst()).allSatisfy { $0.intervallo.upperBound == $1.intervallo.lowerBound }
+            let testo = parti.map(\.testo).joined()
+            if attaccati, testo.wholeMatch(of: #/\d{4}-\d{2}-\d{2}/#) != nil { return testo }
+        }
+        return nil
+    }
+
     // MARK: Identificativi scritti a mano
 
     /// I confronti fra una colonna id e un valore preciso: `id = 4`, `id <> 4`, `id IN (4, 9)`,

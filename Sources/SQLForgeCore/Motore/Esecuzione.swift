@@ -63,10 +63,30 @@ public struct EsitoIstruzione: Codable, Hashable, Sendable {
 
     /// I valori scritti fra virgolette doppie. Per SQL sarebbero nomi: SQLite li legge come testi solo
     /// perché una colonna con quel nome non c'è.
-    public var testiFraVirgolette: [String] {
+    var testiFraVirgolette: [String] {
         guard testo.contains("\"") else { return [] }
         return AnalisiSQL(testo).istruzioni.flatMap(\.nomiAlPostoDiValori)
             .filter { !traccia.colonneLette.map(\.colonna).contains($0.lowercased()) }
+    }
+
+    /// Che cosa conviene scrivere diversamente, anche se il comando funziona.
+    public var consigli: [String] {
+        // Un testo enorme non è scritto a mano: analizzarlo a ogni ridisegno costerebbe troppo.
+        guard testo.utf8.count < 20_000 else { return [] }
+        let analisi = AnalisiSQL(testo).istruzioni, virgolette = testiFraVirgolette
+        var elenco: [String] = []
+        if let testo = virgolette.first(where: { !uguali($0, "NULL") }) {
+            elenco.append("SQLite ha letto \"\(testo)\" come un testo, perché non c’è una colonna con questo nome. "
+                          + "Per i testi usa gli apici singoli: \(testoSQL(testo)).")
+        }
+        if analisi.contains(where: \.citaNullComeTesto) || virgolette.contains(where: { uguali($0, "NULL") }) {
+            elenco.append("'NULL' fra apici è un testo. Un dato mancante si scrive NULL, senza apici, "
+                          + "e si cerca con IS NULL o IS NOT NULL.")
+        }
+        if let data = analisi.lazy.compactMap(\.dataSenzaApici).first {
+            elenco.append("Senza apici \(data) è una sottrazione. Una data si scrive fra apici singoli: '\(data)'.")
+        }
+        return elenco
     }
 }
 
@@ -82,21 +102,5 @@ public struct EsitoEsecuzione: Codable, Hashable, Sendable {
     /// Le letture dell'utente, esclusi i piani di EXPLAIN.
     public var letture: [EsitoIstruzione] {
         istruzioni.filter { $0.tabella != nil && $0.verbo != .explain && $0.verbo != .pragma }
-    }
-
-    public var tabelleLette: Set<String> {
-        istruzioni.reduce(into: []) { $0.formUnion($1.traccia.tabelleLette) }
-    }
-
-    public var tabelleScritte: Set<String> {
-        istruzioni.reduce(into: []) { $0.formUnion($1.traccia.tabelleScritte) }
-    }
-
-    public var colonneLette: Set<ColonnaLetta> {
-        istruzioni.reduce(into: []) { $0.formUnion($1.traccia.colonneLette) }
-    }
-
-    public var funzioni: Set<String> {
-        istruzioni.reduce(into: []) { $0.formUnion($1.traccia.funzioni) }
     }
 }

@@ -243,11 +243,6 @@ struct VoceView: View {
     }
 }
 
-extension View {
-    /// Il testo di aiuto che appare fermando il puntatore, letto anche da VoiceOver.
-    func aiuto(_ testo: String) -> some View { help(testo).accessibilityHint(testo) }
-}
-
 /// Mette i pulsanti in fila e li manda a capo quando manca spazio.
 struct Fila: Layout {
     var spazio: CGFloat = 8

@@ -30,6 +30,63 @@ enum FormatoAppunti {
                 .paragraphStyle: stile]
     }
 
+    // MARK: Testo che arriva da altri programmi
+
+    /// Riscrive gli elenchi come quelli dell'app, con numeri e punti nel testo.
+    ///
+    /// Nel testo formattato i segni stanno nello stile del paragrafo: secondo la versione di macOS
+    /// compaiono anche fra i caratteri oppure no, e su carta si perderebbero.
+    static func pulito(_ testo: NSAttributedString) -> NSAttributedString {
+        let copia = NSMutableAttributedString(attributedString: testo)
+        // Le immagini non si salvano: ne resterebbe un quadratino vuoto.
+        copia.mutableString.replaceOccurrences(of: "\u{FFFC}", with: "", range: NSRange(location: 0, length: copia.length))
+        let intero = copia.string as NSString
+        var voci: [(paragrafo: NSRange, segno: String, stile: NSParagraphStyle)] = []
+        var inizio = 0
+        while inizio < intero.length {
+            let paragrafo = intero.paragraphRange(for: NSRange(location: inizio, length: 0))
+            if let stile = copia.attribute(.paragraphStyle, at: inizio, effectiveRange: nil) as? NSParagraphStyle,
+               let elenco = stile.textLists.last {
+                voci.append((paragrafo, elenco.marker(forItemNumber: copia.itemNumber(in: elenco, at: inizio)), stile))
+            }
+            inizio = NSMaxRange(paragrafo)
+        }
+        // Dal fondo, così gli inizi già trovati restano validi.
+        for (paragrafo, segno, stile) in voci.reversed() {
+            let normale = NSMutableParagraphStyle()
+            normale.setParagraphStyle(stile)
+            (normale.textLists, normale.tabStops, normale.firstLineHeadIndent, normale.headIndent) = ([], [], 0, 0)
+            copia.addAttribute(.paragraphStyle, value: normale, range: paragrafo)
+            let rientro = String(repeating: "    ", count: stile.textLists.count - 1)
+            let nuovo = NSAttributedString(string: rientro + segnoSemplice(segno),
+                                           attributes: copia.attributes(at: paragrafo.location, effectiveRange: nil))
+            let scritto = "\t\(segno)\t"
+            let presente = intero.substring(with: paragrafo).hasPrefix(scritto) ? (scritto as NSString).length : 0
+            copia.replaceCharacters(in: NSRange(location: paragrafo.location, length: presente), with: nuovo)
+        }
+        return copia
+    }
+
+    private static func segnoSemplice(_ segno: String) -> String {
+        if segno.contains(where: { $0.isLetter || $0.isNumber }) { return segno.last?.isPunctuation == true ? segno + " " : segno + ". " }
+        return "•◦▪⁃‣-".contains(segno.unicodeScalars.first.map(Character.init) ?? "•") ? VistaAppunti.punto : segno + " "
+    }
+
+    /// Fa seguire al testo l'aspetto chiaro o scuro: colori e sfondi incollati da altri programmi si perdono.
+    static func adatta(_ testo: NSMutableAttributedString, in intervallo: NSRange) {
+        guard intervallo.length > 0 else { return }
+        testo.enumerateAttributes(in: intervallo) { attributi, parte, _ in
+            if attributi[.foregroundColor] as? NSColor != .textColor {
+                testo.addAttribute(.foregroundColor, value: NSColor.textColor, range: parte)
+            }
+            if attributi[.backgroundColor] != nil { testo.removeAttribute(.backgroundColor, range: parte) }
+            for cella in (attributi[.paragraphStyle] as? NSParagraphStyle)?.textBlocks ?? [] {
+                cella.backgroundColor = nil
+                (cella as? NSTextTableBlock)?.table.backgroundColor = nil
+            }
+        }
+    }
+
     /// Un comando con il suo risultato, pronto da incollare negli appunti.
     static func estratto(titolo testo: String, consegna: String? = nil, sql: String, tabella: Tabella?) -> NSAttributedString {
         let blocco = NSMutableAttributedString(string: testo + "\n", attributes: titolo)

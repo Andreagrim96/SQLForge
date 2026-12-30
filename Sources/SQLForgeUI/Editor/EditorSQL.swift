@@ -45,12 +45,13 @@ struct EditorSQL: View {
 
     /// L'errore va evidenziato solo finché il testo è quello che l'ha prodotto.
     private var intervalloErrore: NSRange? {
-        guard let errore = area.errore, let intervallo = errore.intervallo,
-              let eseguito = area.testoEseguito else { return nil }
-        guard let inizio = area.testo.range(of: eseguito)?.lowerBound else { return nil }
-        let base = NSRange(area.testo.startIndex..<inizio, in: area.testo).length
-        let relativo = NSRange(intervallo, in: eseguito)
-        return NSRange(location: base + relativo.location, length: relativo.length)
+        guard let intervallo = area.errore?.intervallo, let eseguito = area.eseguito else { return nil }
+        // Lo stesso comando può comparire più volte: conta quello eseguito.
+        let ora = area.testo as NSString
+        let brano = NSRange(location: eseguito.inizio, length: (eseguito.testo as NSString).length)
+        guard NSMaxRange(brano) <= ora.length, ora.substring(with: brano) == eseguito.testo else { return nil }
+        let relativo = NSRange(intervallo, in: eseguito.testo)
+        return NSRange(location: brano.location + relativo.location, length: relativo.length)
     }
 
     /// Tabelle e campi dell'archivio attivo, da proporre durante la scrittura.
@@ -63,7 +64,7 @@ struct EditorSQL: View {
 private struct TestoSQL: NSViewRepresentable {
     let area: AreaLavoro
     @Binding var testo: String
-    @Binding var selezione: String?
+    @Binding var selezione: Brano?
     @Binding var altezza: CGFloat
     let dimensione: CGFloat
     let errore: NSRange?
@@ -84,7 +85,7 @@ private struct TestoSQL: NSViewRepresentable {
         scorrimento.borderType = .noBorder
 
         let vista = VistaTestoSQL(frame: .zero)
-        vista.delegate = context.coordinator
+        context.coordinator.segui(vista)
         vista.isRichText = false
         vista.importsGraphics = false
         vista.allowsUndo = true
@@ -109,22 +110,22 @@ private struct TestoSQL: NSViewRepresentable {
         vista.textContainer?.widthTracksTextView = true
         vista.setAccessibilityLabel(etichetta)
         scorrimento.documentView = vista
-        context.coordinator.vista = vista
         return scorrimento
     }
 
     func updateNSView(_ scorrimento: ScorrimentoEditor, context: Context) {
         context.coordinator.genitore = self
-        guard let vista = scorrimento.documentView as? VistaTestoSQL, let deposito = vista.textStorage else { return }
+        guard let vista = scorrimento.documentView as? VistaTestoSQL else { return }
         area.vistaTesto = vista
         vista.esegui = esegui
         vista.verifica = verifica
         vista.quandoAttivo = quandoAttivo
         vista.nomi = nomi
         vista.typingAttributes = EvidenziatoreSQL.attributi(dimensione)
-        if vista.string != testo {
+        // Mentre si compone una lettera accentata il testo è provvisorio: riscriverlo la sposterebbe.
+        if vista.string != testo, !vista.hasMarkedText() {
             vista.string = testo
-            vista.undoManager?.removeAllActions(withTarget: deposito)
+            context.coordinator.annullamenti.removeAllActions()
             context.coordinator.colora()
         } else if context.coordinator.dimensioneApplicata != dimensione {
             context.coordinator.colora()
@@ -136,13 +137,27 @@ private struct TestoSQL: NSViewRepresentable {
     @MainActor
     final class Coordinatore: NSObject, NSTextViewDelegate {
         var genitore: TestoSQL
-        weak var vista: VistaTestoSQL?
+        private(set) weak var vista: VistaTestoSQL?
         var dimensioneApplicata: CGFloat = 0
         private var erroreSegnato: NSRange?
+        /// Solo di questo editor: in una pagina ce ne sono diversi, e ⌘Z non deve toccare gli altri.
+        let annullamenti = UndoManager()
 
         init(_ genitore: TestoSQL) { self.genitore = genitore }
 
-        func textDidChange(_ notification: Notification) {
+        func segui(_ vista: VistaTestoSQL) {
+            self.vista = vista
+            vista.delegate = self
+            for avviso in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+                NotificationCenter.default.addObserver(self, selector: #selector(registra), name: avviso, object: annullamenti)
+            }
+        }
+
+        func undoManager(for vista: NSTextView) -> UndoManager? { annullamenti }
+
+        func textDidChange(_ notification: Notification) { registra() }
+
+        @objc private func registra() {
             guard let vista else { return }
             // Durante la composizione di un carattere accentato non si tocca il testo.
             guard !vista.hasMarkedText() else { return }
@@ -160,8 +175,9 @@ private struct TestoSQL: NSViewRepresentable {
         private func comunicaSelezione() {
             guard let vista else { return }
             let intervallo = vista.selectedRange()
-            let parte = intervallo.length > 0 ? (vista.string as NSString).substring(with: intervallo) : nil
-            let nuova = parte.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+            let parte = (vista.string as NSString).substring(with: intervallo)
+            let nuova = parte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? nil : Brano(testo: parte, inizio: intervallo.location)
             if nuova != genitore.selezione { genitore.selezione = nuova }
         }
 

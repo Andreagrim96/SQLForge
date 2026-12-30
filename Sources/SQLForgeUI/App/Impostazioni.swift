@@ -35,7 +35,9 @@ struct Impostazioni: View {
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
         .confirmationDialog("Azzerare tutti i progressi?", isPresented: $chiediAzzera) {
-            Button("Azzera", role: .destructive) { modello.azzeraProgressi(); messaggio = "Progressi azzerati." }
+            Button("Azzera", role: .destructive) {
+                prova(seRiesce: "Progressi azzerati.", altrimenti: "Azzeramento non riuscito.") { try modello.azzeraProgressi() }
+            }
             Button("Annulla", role: .cancel) {}
         } message: {
             Text("Risposte, tentativi, verifiche ed esami ripartono da zero. Una copia resta nella cartella dei dati e si può reimportare.")
@@ -47,10 +49,7 @@ struct Impostazioni: View {
         pannello.allowedContentTypes = [.json]
         pannello.nameFieldStringValue = "Progressi SQLForge.json"
         guard pannello.runModal() == .OK, let file = pannello.url else { return }
-        do {
-            try modello.esporta(in: file)
-            messaggio = "Progressi esportati."
-        } catch { messaggio = "Esportazione non riuscita: \(error.localizedDescription)" }
+        prova(seRiesce: "Progressi esportati.", altrimenti: "Esportazione non riuscita.") { try modello.esporta(in: file) }
     }
 
     private func importa() {
@@ -58,9 +57,13 @@ struct Impostazioni: View {
         pannello.allowedContentTypes = [.json]
         pannello.message = "I progressi importati sostituiscono quelli attuali. Una copia resta nella cartella dei dati."
         guard pannello.runModal() == .OK, let file = pannello.url else { return }
+        prova(seRiesce: "Progressi importati.", altrimenti: "Importazione non riuscita.") { try modello.importa(da: file) }
+    }
+
+    private func prova(seRiesce: String, altrimenti: String, _ azione: () throws -> Void) {
         do {
-            try modello.importa(da: file)
-            messaggio = "Progressi importati."
-        } catch { messaggio = "Importazione non riuscita: \(error.localizedDescription)" }
+            try azione()
+            messaggio = seRiesce
+        } catch { messaggio = "\(altrimenti) \(error.localizedDescription)" }
     }
 }
